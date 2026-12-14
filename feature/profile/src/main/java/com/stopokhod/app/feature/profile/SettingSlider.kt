@@ -1,4 +1,4 @@
-package com.stopokhod.app.feature.settings
+package com.stopokhod.app.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

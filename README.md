@@ -3,9 +3,10 @@
 **Language:** English · [Русский](README.ru.md)
 
 Step tracker app: today's steps, distance, calories, goal, multi-day report,
-profile with body parameters and settings. It detects what the phone can do and
-picks the step source by itself: hardware counter → step detector → accelerometer.
-The launcher icon can be changed right from the settings.
+profile with editable body parameters, app settings and an Info screen. It detects
+what the phone can do and picks the step source by itself: hardware counter → step
+detector → accelerometer. The launcher icon can be changed right from the settings,
+and the foreground notification uses the turtle-head silhouette in the status bar.
 
 - **Name:** Stopokhod / Стопоход
 - **applicationId:** `com.stopokhod.app`
@@ -29,14 +30,16 @@ The launcher icon can be changed right from the settings.
 - **Today** — progress ring towards the goal, steps, distance, calories, the
   real tracking state with Start/Stop control, and the active step source with
   its explanation.
-- **Report** — 7-day totals (sum, average, best day), a bar chart for the week,
-  and the last 30 days as a list with bars.
-- **Profile** — my parameters, phone capabilities (which sensors exist), and a
-  description of how steps are counted.
-- **Settings** (gear icon in the top bar) — UI language (English / Русский),
-  step goal, stride length, weight, sensitivity, icon choice, CSV export,
-  "delete all data", reset of today's counter, local diagnostics and an
-  **About** section with the app version and a GitHub update check.
+- **Report** — 7-day totals (sum, average, best day), a bar chart for the week
+  with calendar-style vertical dividers, a top-3 days rating with gold / silver /
+  bronze turtle-head medals, and the last 30 days as a list with bars.
+- **Profile** — editable personal parameters: daily step goal, step length, weight
+  and sensitivity, set with sliders and saved immediately.
+- **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone
+  capabilities (which sensors exist), the app version and a GitHub update check.
+- **Settings** (gear icon in the header) — UI language (English / Русский), app icon
+  choice, CSV export, "delete all data", reset of today's counter and local
+  diagnostics.
 
 ## Icon and how it is selected
 
@@ -71,8 +74,8 @@ previews in Settings show exactly what the launcher shows (the central 72 dp).
 
 ## How the step source is chosen
 
-`DeviceCapabilities` queries `SensorManager` and shows the sensor list in the
-profile. Then `StepCounterService` takes the best available one:
+`DeviceCapabilities` queries `SensorManager` and shows the sensor list in **Info**.
+Then `StepCounterService` takes the best available one:
 
 | Priority | Sensor | How it counts |
 |---|---|---|
@@ -82,7 +85,7 @@ profile. Then `StepCounterService` takes the best available one:
 | — | nothing available | a warning is shown |
 
 Significant-motion, gyroscope and heart-rate sensors are detected and displayed,
-but are not used yet (stated honestly in the profile).
+but are not used yet (stated honestly in Info).
 
 Counting can be stopped from the Today screen or from the notification action
 and started again later; the pause choice is stored in settings and respected
@@ -134,8 +137,9 @@ core/
 feature/
 ├── today/                         # Today screen, ViewModel, UiState
 ├── report/                        # Report screen, ViewModel, UiState, weekly chart
-├── profile/                       # Profile screen, ViewModel, UiState
-└── settings/                      # Settings screen, ViewModel, UiState (language, data, about)
+├── profile/                       # Profile screen: editable personal parameters
+├── settings/                      # Settings screen: language, icon, data, diagnostics
+└── info/                          # Info screen: how it works, capabilities, about/update check
 
 baselineprofile/                   # Baseline Profile generator
 benchmark/                         # Macrobenchmark startup/report + budgets.json
@@ -258,7 +262,7 @@ absent in release.
 ## Verified
 
 - `./gradlew assembleDebug` — passes;
-- `./gradlew testDebugUnitTest` — 287/287 unit, Robolectric and Compose UI tests
+- `./gradlew testDebugUnitTest` — 302/302 unit, Robolectric and Compose UI tests
   (counting, storage, tracking, ViewModels, screens, screenshots);
 - run on an Android 14 emulator (x86_64): navigation across the three tabs,
   settings behind the gear icon, sensor detection (`Accelerometer — yes`, no
@@ -269,7 +273,7 @@ absent in release.
 - icon switching: selected "Portrait" → `resolve-activity` returned
   `com.stopokhod.app/.ui.LauncherHead`, the new icon appeared on the home screen;
   switched back to "Warm" → `LauncherWarm`, the icon changed back;
-- 1.2.0 on the Android 14 emulator: Settings → About shows the installed version; the
+- 1.2.0 on the Android 14 emulator: Info → About shows the installed version; the
   user-triggered GitHub update check performs the HTTPS request and shows a clear error when no
   public release is available yet, with no crash;
 - 1.1.0 on the Android 14 emulator: upgrade from 1.0.0 kept the 2000-step history and
@@ -286,7 +290,7 @@ absent in release.
 - Acceleration-based counting is approximate: riding in transport may produce
   false steps; the sensitivity setting mitigates it.
 - Aggressive battery savers / Doze on some phones may pause background counting;
-  Profile shows a hint about allowing the app to run in the background.
+  Info shows a hint about allowing the app to run in the background.
 - History lives in Room (`steps_day`), 365 days; the old `step_store.xml` is read
   once on upgrade and is removed by "Delete all data". Settings live in a Proto
   DataStore file; `settings.xml` is imported and deleted on the first start after
@@ -294,14 +298,14 @@ absent in release.
 - Android cloud backup and device-to-device transfer cover only the step database
   and the settings file; crash reports and legacy preferences are excluded.
 - The update check relies on public GitHub Releases in `ruchej-dev/stopokhod`; it only
-  runs when you tap **Check for updates** in Settings → About.
+  runs when you tap **Check for updates** in **Info → About**.
 
 ## Privacy
 
 Stopokhod is local-first: there is no account, no server of its own and no
 telemetry. Step history stays in Room, settings in Proto DataStore, and the only
 diagnostic artifact is an optional local crash report. The app declares
-`INTERNET` solely for the optional update check in **Settings → About**: one
+`INTERNET` solely for the optional update check in **Info → About**: one
 HTTPS request to the public GitHub Releases API when you tap the button. No
 steps, settings or identifiers are sent; like any web request, GitHub sees the
 device IP.
@@ -316,7 +320,7 @@ device IP.
 - **Export and deletion** live in **Settings → Data**: export the full step history as
   CSV through the system document picker, or delete all data (history, settings,
   launcher icon, diagnostics and legacy files) after a confirmation dialog.
-- **Update check** lives in **Settings → About** and runs only when you tap it; see
+- **Update check** lives in **Info → About** and runs only when you tap it; see
   [`docs/RELEASING.md`](docs/RELEASING.md).
 
 Full notes: [`docs/PRIVACY.md`](docs/PRIVACY.md), Play submission package:

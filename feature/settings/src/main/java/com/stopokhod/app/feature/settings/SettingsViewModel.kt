@@ -6,7 +6,6 @@ import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
-import com.stopokhod.app.core.data.update.UpdateChecker
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +33,6 @@ class SettingsViewModel
         private val steps: StepRepository,
         private val crashReporting: CrashReporting,
         private val dataManagement: DataManagement,
-        private val updateChecker: UpdateChecker,
     ) : ViewModel() {
         private val local = MutableStateFlow(LocalState())
 
@@ -51,24 +49,8 @@ class SettingsViewModel
                     lastCrash = lastCrash,
                     dataAction = localState.dataAction,
                     languageChangeFailed = localState.languageChangeFailed,
-                    about = localState.about,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
-
-        init {
-            viewModelScope.launch {
-                val version = updateChecker.appVersion().display
-                local.update { it.copy(about = it.about.copy(version = version)) }
-            }
-        }
-
-        fun setGoal(value: Int) = save { settings.setGoal(value) }
-
-        fun setWeight(kilograms: Float) = save { settings.setWeight(kilograms) }
-
-        fun setStepLength(centimeters: Float) = save { settings.setStepLength(centimeters) }
-
-        fun setSensitivity(points: Int) = save { settings.setSensitivity(points) }
 
         fun setAppIcon(icon: AppIcon) {
             viewModelScope.launch {
@@ -134,49 +116,6 @@ class SettingsViewModel
             }
         }
 
-        /** User-triggered GitHub update check; only one request is in flight at a time. */
-        fun checkForUpdates() {
-            if (local.value.about.updateStatus == UpdateStatus.CHECKING) return
-            viewModelScope.launch {
-                local.update {
-                    it.copy(
-                        about =
-                            it.about.copy(
-                                updateStatus = UpdateStatus.CHECKING,
-                                latestVersion = null,
-                                releaseUrl = null,
-                            ),
-                    )
-                }
-                val result = updateChecker.checkForUpdates()
-                local.update { current ->
-                    val about =
-                        result.fold(
-                            onSuccess = { update ->
-                                current.about.copy(
-                                    updateStatus =
-                                        if (update.updateAvailable) {
-                                            UpdateStatus.UPDATE_AVAILABLE
-                                        } else {
-                                            UpdateStatus.UP_TO_DATE
-                                        },
-                                    latestVersion = update.latestVersion,
-                                    releaseUrl = update.releaseUrl,
-                                )
-                            },
-                            onFailure = {
-                                current.about.copy(
-                                    updateStatus = UpdateStatus.FAILED,
-                                    latestVersion = null,
-                                    releaseUrl = null,
-                                )
-                            },
-                        )
-                    current.copy(about = about)
-                }
-            }
-        }
-
         /** Writes a setting off the main thread and reports failures through [SettingsUiState.saveFailed]. */
         private fun save(action: suspend () -> Result<Unit>) {
             viewModelScope.launch {
@@ -193,7 +132,6 @@ class SettingsViewModel
                 lastCrash = crashReporting.lastReport.value,
                 dataAction = local.value.dataAction,
                 languageChangeFailed = local.value.languageChangeFailed,
-                about = local.value.about,
             )
 
         private data class LocalState(
@@ -201,7 +139,6 @@ class SettingsViewModel
             val iconChangeFailed: Boolean = false,
             val languageChangeFailed: Boolean = false,
             val dataAction: DataActionState = DataActionState(),
-            val about: AboutUiState = AboutUiState(),
         )
 
         private companion object {

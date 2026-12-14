@@ -2,6 +2,7 @@
 <resources>
 <string name="action_back">Back</string>
 <string name="action_settings">Settings</string>
+<string name="action_info">Info</string>
 <string name="unit_km">%1$s km</string>
 <string name="unit_kcal">%1$s kcal</string>
 <string name="unit_kg">%1$s kg</string>

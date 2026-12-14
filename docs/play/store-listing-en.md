@@ -21,20 +21,22 @@ estimated calories, and keeps a 7- and 30-day report — all without an account 
 The only network request is an update check on GitHub that you start yourself.
 
 The app picks the best sensor your phone has: the hardware step counter, the step detector, or
-the accelerometer as a fallback. You can see which source is active in Profile, and stop or
+the accelerometer as a fallback. You can see which source is active in Info, and stop or
 restart counting at any time from the Today screen or the notification.
 
 FEATURES
 • Today: progress ring towards your daily goal, steps, distance and burned calories.
-• Report: weekly totals and average, a bar chart for the week, and the last 30 days as a list.
-• Profile: your parameters, phone sensor capabilities and how steps are counted.
-• Settings: UI language (English / Русский), daily goal, step length, weight, sensitivity,
-  launcher icon, crash reports and analytics opt-in, plus data export and deletion.
+• Report: weekly totals and average, a bar chart for the week, a top-3 days rating with medal
+  icons, and the last 30 days as a list.
+• Profile: your personal parameters (daily goal, step length, weight, sensitivity) with sliders.
+• Info: how steps are counted, phone sensor capabilities, app version and update check.
+• Settings: UI language (English / Русский), launcher icon, crash reports and analytics
+  opt-in, plus data export and deletion.
 • Four launcher icons to choose from.
 • English and Russian, light and dark theme, large font support.
 
 PRIVACY FIRST
-• No accounts, no cloud, no telemetry. The optional update check in Settings → About is the
+• No accounts, no cloud, no telemetry. The optional update check in the Info screen is the
   only network request and runs only when you tap it.
 • Step history and settings stay on the device; Android cloud backup can copy them to your own
   device backup.

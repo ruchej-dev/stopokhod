@@ -45,12 +45,14 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 
 @Composable
 fun TodayRoute(
+    onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TodayScreen(
         state = state,
+        onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
         onStartTracking = viewModel::startTracking,
         onStopTracking = viewModel::stopTracking,
@@ -61,7 +63,8 @@ fun TodayRoute(
 @Composable
 fun TodayScreen(
     state: TodayUiState,
-    onOpenSettings: () -> Unit,
+    onOpenInfo: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onStartTracking: () -> Unit,
     onStopTracking: () -> Unit,
     onAddSteps: (Int) -> Unit = {},
@@ -80,7 +83,11 @@ fun TodayScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = stringResource(R.string.nav_today), onSettings = onOpenSettings)
+        ScreenHeader(
+            title = stringResource(R.string.nav_today),
+            onInfo = onOpenInfo,
+            onSettings = onOpenSettings,
+        )
 
         Spacer(Modifier.height(8.dp))
 

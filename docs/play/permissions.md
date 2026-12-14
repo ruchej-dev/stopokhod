@@ -4,7 +4,7 @@
 
 | Permission | Why | Runtime prompt |
 |---|---|---|
-| `INTERNET` | Only the user-triggered GitHub Releases update check in Settings → About; no background network use | Not a runtime permission |
+| `INTERNET` | Only the user-triggered GitHub Releases update check in Info → About; no background network use | Not a runtime permission |
 | `ACTIVITY_RECOGNITION` | Read `TYPE_STEP_COUNTER`, `TYPE_STEP_DETECTOR` and the accelerometer to count steps; required by the `health` foreground service type on Android 14+ | Requested once on first launch; rationale card and "Open app settings" after denial |
 | `POST_NOTIFICATIONS` | Ongoing tracking notification with today's steps and Start/Stop action | Requested together with activity recognition on Android 13+ |
 | `FOREGROUND_SERVICE` | Keep step counting alive while the app is in the background | Not a runtime permission |

@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,12 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
-import com.stopokhod.app.core.data.settings.SettingsSpec
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
-import com.stopokhod.app.core.designsystem.formatDecimal
-import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatTimestamp
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
@@ -72,10 +68,6 @@ fun SettingsRoute(
     SettingsScreen(
         state = state,
         onBack = onBack,
-        onGoalChange = viewModel::setGoal,
-        onStepLengthChange = viewModel::setStepLength,
-        onWeightChange = viewModel::setWeight,
-        onSensitivityChange = viewModel::setSensitivity,
         onAppIconSelect = viewModel::setAppIcon,
         onLanguageSelect = viewModel::setAppLanguage,
         onResetToday = viewModel::resetToday,
@@ -84,7 +76,6 @@ fun SettingsRoute(
         onClearCrashReport = viewModel::clearCrashReport,
         onExportCsv = { exportLauncher.launch(viewModel.suggestedExportFileName()) },
         onDeleteAllData = viewModel::deleteAllData,
-        onCheckUpdates = viewModel::checkForUpdates,
     )
 }
 
@@ -92,10 +83,6 @@ fun SettingsRoute(
 fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
-    onGoalChange: (Int) -> Unit,
-    onStepLengthChange: (Float) -> Unit,
-    onWeightChange: (Float) -> Unit,
-    onSensitivityChange: (Int) -> Unit,
     onAppIconSelect: (AppIcon) -> Unit,
     onResetToday: () -> Unit,
     onLanguageSelect: (AppLanguage) -> Unit = {},
@@ -104,7 +91,6 @@ fun SettingsScreen(
     onClearCrashReport: () -> Unit = {},
     onExportCsv: () -> Unit = {},
     onDeleteAllData: () -> Unit = {},
-    onCheckUpdates: () -> Unit = {},
 ) {
     val locale = currentLocale()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -132,70 +118,6 @@ fun SettingsScreen(
         Spacer(Modifier.height(8.dp))
 
         LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
-
-        Spacer(Modifier.height(16.dp))
-
-        SectionCard(title = stringResource(R.string.settings_section_goal)) {
-            SettingSlider(
-                title = stringResource(R.string.settings_goal_title),
-                value = state.goal.steps.toFloat(),
-                spec = SettingsSpec.goal,
-                format = { formatInt(it.toInt(), locale) },
-                onValueChange = { onGoalChange(it.toInt()) },
-                description = stringResource(R.string.settings_goal_desc),
-                testTag = "settings_goal",
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            SettingSlider(
-                title = stringResource(R.string.settings_step_length_title),
-                value = state.stepLength.centimeters,
-                spec = SettingsSpec.stepLength,
-                format = { formatDecimal(it, locale, decimals = SettingsSpec.stepLength.decimals) },
-                onValueChange = onStepLengthChange,
-                description = stringResource(R.string.settings_step_length_desc),
-                testTag = "settings_step_length",
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            SettingSlider(
-                title = stringResource(R.string.settings_weight_title),
-                value = state.weight.kilograms,
-                spec = SettingsSpec.weight,
-                format = { formatDecimal(it, locale, decimals = SettingsSpec.weight.decimals) },
-                onValueChange = onWeightChange,
-                description = stringResource(R.string.settings_weight_desc),
-                testTag = "settings_weight",
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        SectionCard(title = stringResource(R.string.settings_section_sensitivity)) {
-            SettingSlider(
-                title = stringResource(R.string.settings_sensitivity_level),
-                value = state.sensitivity.value.toFloat(),
-                spec = SettingsSpec.sensitivity,
-                format = { formatInt(it.toInt(), locale) },
-                onValueChange = { onSensitivityChange(it.toInt()) },
-                description = null,
-                testTag = "settings_sensitivity",
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(state.sensitivity.band().descriptionRes()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.settings_sensitivity_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
 
         Spacer(Modifier.height(16.dp))
 
@@ -252,10 +174,6 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        AboutSection(state = state.about, onCheckUpdates = onCheckUpdates)
-
-        Spacer(Modifier.height(16.dp))
-
         OutlinedButton(
             onClick = onResetToday,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_reset_today"),
@@ -297,12 +215,6 @@ private fun LanguageSection(
         title = stringResource(R.string.settings_section_language),
         modifier = Modifier.testTag("settings_language"),
     ) {
-        Text(
-            text = stringResource(R.string.settings_language_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(4.dp))
         AppLanguage.entries.forEach { language ->
             Row(
                 modifier =
@@ -334,114 +246,6 @@ private fun LanguageSection(
             )
         }
     }
-}
-
-@Composable
-private fun AboutSection(
-    state: AboutUiState,
-    onCheckUpdates: () -> Unit,
-) {
-    val uriHandler = LocalUriHandler.current
-    val checking = state.updateStatus == UpdateStatus.CHECKING
-    SectionCard(
-        title = stringResource(R.string.settings_section_about),
-        modifier = Modifier.testTag("settings_about"),
-    ) {
-        Text(
-            text =
-                stringResource(
-                    R.string.settings_about_version,
-                    state.version.ifBlank { stringResource(com.stopokhod.app.core.designsystem.R.string.value_none) },
-                ),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.testTag("settings_about_version"),
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.settings_about_update_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(
-            onClick = onCheckUpdates,
-            enabled = !checking,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_check_updates"),
-        ) {
-            Text(
-                stringResource(
-                    if (checking) R.string.action_checking_updates else R.string.action_check_updates,
-                ),
-            )
-        }
-        AboutUpdateResult(
-            state = state,
-            onOpenRelease = { url -> uriHandler.openUri(url) },
-        )
-    }
-}
-
-@Composable
-private fun AboutUpdateResult(
-    state: AboutUiState,
-    onOpenRelease: (String) -> Unit,
-) {
-    val secondary = MaterialTheme.colorScheme.secondary
-    when (state.updateStatus) {
-        UpdateStatus.UP_TO_DATE -> {
-            AboutMessage(
-                text = stringResource(R.string.settings_update_up_to_date),
-                color = secondary,
-                testTag = "settings_update_up_to_date",
-            )
-        }
-
-        UpdateStatus.UPDATE_AVAILABLE -> {
-            AboutMessage(
-                text = stringResource(R.string.settings_update_available, state.latestVersion.orEmpty()),
-                color = secondary,
-                testTag = "settings_update_available",
-            )
-            val url = state.releaseUrl
-            if (!url.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { onOpenRelease(url) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_open_release"),
-                ) {
-                    Text(stringResource(R.string.action_open_release))
-                }
-            }
-        }
-
-        UpdateStatus.FAILED -> {
-            AboutMessage(
-                text = stringResource(R.string.settings_update_check_error),
-                color = MaterialTheme.colorScheme.error,
-                testTag = "settings_update_check_error",
-            )
-        }
-
-        UpdateStatus.IDLE, UpdateStatus.CHECKING -> {
-            Unit
-        }
-    }
-}
-
-@Composable
-private fun AboutMessage(
-    text: String,
-    color: Color,
-    testTag: String,
-) {
-    Spacer(Modifier.height(6.dp))
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = color,
-        modifier = Modifier.testTag(testTag),
-    )
 }
 
 @Composable

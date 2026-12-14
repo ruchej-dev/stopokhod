@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="info_title">Info</string>
+    <string name="info_section_how_it_works">How it works</string>
+    <string name="info_section_device">Device capabilities</string>
+    <string name="info_section_about">About</string>
+    <string name="info_source">Step source</string>
+    <string name="info_has_step_counter">Step counter</string>
+    <string name="info_has_step_detector">Step detector</string>
+    <string name="info_has_accelerometer">Accelerometer</string>
+    <string name="info_has_significant_motion">Significant motion sensor</string>
+    <string name="info_has_gyroscope">Gyroscope</string>
+    <string name="info_has_heart_rate">Heart rate sensor</string>
+    <string name="info_sensor_info">Step sensor: %1$s (%2$s)</string>
+    <string name="info_unused_sensors_note">Significant motion, gyroscope and heart rate sensors are detected but not used yet — they are listed for compatibility with future versions.</string>
+    <string name="info_tracking_off_desc">Step counting is not running. Start it on the Today screen.</string>
+    <string name="info_history_note">Steps taken before the app starts counting on a new day cannot be recovered: Android does not report them retroactively.</string>
+    <string name="info_battery_note">Battery savers on some phones may stop background counting during Doze. If steps stop appearing, allow Stopokhod to run in the background in the system battery settings.</string>
+    <string name="info_about_version">Version %1$s</string>
+    <string name="info_about_update_desc">Updates are checked on GitHub only when you tap the button. Nothing is sent except the request itself.</string>
+    <string name="action_check_updates">Check for updates</string>
+    <string name="action_checking_updates">Checking…</string>
+    <string name="info_update_up_to_date">You have the latest version.</string>
+    <string name="info_update_available">Version %1$s is available on GitHub.</string>
+    <string name="action_open_release">Open release page</string>
+    <string name="info_update_check_error">Could not check for updates. Check your connection and try again.</string>
+</resources>

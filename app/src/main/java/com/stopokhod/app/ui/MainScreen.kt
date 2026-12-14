@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.stopokhod.app.feature.info.InfoRoute
 import com.stopokhod.app.feature.profile.ProfileRoute
 import com.stopokhod.app.feature.report.ReportRoute
 import com.stopokhod.app.feature.settings.SettingsRoute
@@ -47,6 +48,9 @@ data object ProfileDestination
 
 @Serializable
 data object SettingsDestination
+
+@Serializable
+data object InfoDestination
 
 private data class TabItem(
     val route: Any,
@@ -73,6 +77,7 @@ fun MainScreen(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val onSettings = currentDestination?.hasRoute(SettingsDestination::class) == true
+    val onInfo = currentDestination?.hasRoute(InfoDestination::class) == true
 
     // Notification tap deep-links to Today even when another tab is open (docs/REFACTOR_PLAN.md R3.5).
     LaunchedEffect(openToday) {
@@ -87,7 +92,7 @@ fun MainScreen(
 
     Scaffold(
         bottomBar = {
-            if (!onSettings) {
+            if (!onSettings && !onInfo) {
                 BottomBar(navController = navController, currentDestination = currentDestination)
             }
         },
@@ -141,22 +146,27 @@ private fun AppNavHost(
 ) {
     fun openSettings() = navController.navigate(SettingsDestination) { launchSingleTop = true }
 
+    fun openInfo() = navController.navigate(InfoDestination) { launchSingleTop = true }
+
     NavHost(
         navController = navController,
         startDestination = TodayDestination,
         modifier = modifier,
     ) {
         composable<TodayDestination> {
-            TodayRoute(onOpenSettings = ::openSettings)
+            TodayRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings)
         }
         composable<ReportDestination> {
-            ReportRoute(onOpenSettings = ::openSettings)
+            ReportRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings)
         }
         composable<ProfileDestination> {
-            ProfileRoute(onOpenSettings = ::openSettings)
+            ProfileRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings)
         }
         composable<SettingsDestination> {
             SettingsRoute(onBack = { navController.popBackStack() })
+        }
+        composable<InfoDestination> {
+            InfoRoute(onBack = { navController.popBackStack() })
         }
     }
 }

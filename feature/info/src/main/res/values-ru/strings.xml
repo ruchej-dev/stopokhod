@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="info_title">Информация</string>
+    <string name="info_section_how_it_works">Как это работает</string>
+    <string name="info_section_device">Возможности телефона</string>
+    <string name="info_section_about">О приложении</string>
+    <string name="info_source">Источник шагов</string>
+    <string name="info_has_step_counter">Счётчик шагов</string>
+    <string name="info_has_step_detector">Детектор шагов</string>
+    <string name="info_has_accelerometer">Акселерометр</string>
+    <string name="info_has_significant_motion">Датчик значимых движений</string>
+    <string name="info_has_gyroscope">Гироскоп</string>
+    <string name="info_has_heart_rate">Пульсометр</string>
+    <string name="info_sensor_info">Шаговый датчик: %1$s (%2$s)</string>
+    <string name="info_unused_sensors_note">Датчики «значимые движения», гироскоп и пульсометр приложение определяет, но пока не использует — они показаны для совместимости с будущими версиями.</string>
+    <string name="info_tracking_off_desc">Подсчёт шагов не запущен. Запустите его на экране «Сегодня».</string>
+    <string name="info_history_note">Шаги, сделанные до того как приложение начало считать в новый день, восстановить нельзя: Android не сообщает их задним числом.</string>
+    <string name="info_battery_note">Энергосбережение на некоторых телефонах может останавливать подсчёт в фоне во время Doze. Если шаги перестали появляться, разрешите «Стопоходу» работать в фоне в системных настройках батареи.</string>
+    <string name="info_about_version">Версия %1$s</string>
+    <string name="info_about_update_desc">Обновления проверяются на GitHub только по нажатию кнопки. Наружу уходит только сам запрос.</string>
+    <string name="action_check_updates">Проверить обновления</string>
+    <string name="action_checking_updates">Проверяем…</string>
+    <string name="info_update_up_to_date">У вас последняя версия.</string>
+    <string name="info_update_available">На GitHub доступна версия %1$s.</string>
+    <string name="action_open_release">Открыть страницу релиза</string>
+    <string name="info_update_check_error">Не удалось проверить обновления. Проверьте подключение и попробуйте ещё раз.</string>
+</resources>

@@ -1,8 +1,10 @@
 package com.stopokhod.app.feature.report
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,17 +50,19 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 
 @Composable
 fun ReportRoute(
+    onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: ReportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ReportScreen(state = state, onOpenSettings = onOpenSettings)
+    ReportScreen(state = state, onOpenInfo = onOpenInfo, onOpenSettings = onOpenSettings)
 }
 
 @Composable
 fun ReportScreen(
     state: ReportUiState,
-    onOpenSettings: () -> Unit,
+    onOpenInfo: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val locale = currentLocale()
 
@@ -65,7 +72,11 @@ fun ReportScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") {
-            ScreenHeader(title = stringResource(R.string.report_title), onSettings = onOpenSettings)
+            ScreenHeader(
+                title = stringResource(R.string.report_title),
+                onInfo = onOpenInfo,
+                onSettings = onOpenSettings,
+            )
         }
         if (state.isEmpty) {
             item(key = "empty") { EmptyReportCard() }
@@ -84,6 +95,9 @@ fun ReportScreen(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp),
             )
+        }
+        if (state.topDays.isNotEmpty()) {
+            item(key = "top_days") { TopDaysCard(topDays = state.topDays, locale = locale) }
         }
         items(items = state.month, key = { it.date }) { day ->
             DayRow(day = day, locale = locale)
@@ -217,3 +231,84 @@ private fun RowScope.DayBar(day: ReportBar) {
         }
     }
 }
+
+@Composable
+private fun TopDaysCard(
+    topDays: List<TopDay>,
+    locale: Locale,
+) {
+    SectionCard(
+        title = stringResource(R.string.report_top_days_title),
+        modifier = Modifier.testTag("report_top_days"),
+    ) {
+        topDays.forEachIndexed { index, day ->
+            if (index > 0) Spacer(Modifier.height(4.dp))
+            TopDayRow(day = day, locale = locale)
+        }
+    }
+}
+
+@Composable
+private fun TopDayRow(
+    day: TopDay,
+    locale: Locale,
+) {
+    val placeLabel = stringResource(placeRes(day.place))
+    val rowDescription =
+        pluralStringResource(
+            R.plurals.report_top_day_a11y,
+            day.steps,
+            placeLabel,
+            formatDate(day.date, locale),
+            formatInt(day.steps, locale),
+        )
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("report_top_day_${day.place}")
+                .semantics(mergeDescendants = true) { contentDescription = rowDescription }
+                .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(medalRes(day.place)),
+            contentDescription = null,
+            modifier = Modifier.size(40.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = formatDate(day.date, locale),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = formatInt(day.steps, locale),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = placeLabel,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun placeRes(place: Int): Int =
+    when (place) {
+        1 -> R.string.report_top_place_1
+        2 -> R.string.report_top_place_2
+        else -> R.string.report_top_place_3
+    }
+
+private fun medalRes(place: Int): Int =
+    when (place) {
+        1 -> R.drawable.ic_medal_gold
+        2 -> R.drawable.ic_medal_silver
+        else -> R.drawable.ic_medal_bronze
+    }

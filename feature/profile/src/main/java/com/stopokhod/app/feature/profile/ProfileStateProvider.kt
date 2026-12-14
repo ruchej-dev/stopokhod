@@ -6,54 +6,40 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
-import com.stopokhod.app.core.model.StepSourceType
-import com.stopokhod.app.core.model.TrackingState
-import com.stopokhod.app.core.sensor.DeviceCapabilities
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.Sensitivity
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.Weight
 
-/** Running and stopped tracking states for previews (docs/AUDIT.md B11). */
+/** Default and save-error states of the profile screen for previews (docs/AUDIT.md B11). */
 class ProfileStateProvider : PreviewParameterProvider<ProfileUiState> {
     override val values =
         sequenceOf(
             ProfileUiState(
-                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
-                capabilities = CAPABILITIES,
+                goal = Goal.of(10_000),
+                weight = Weight.of(72f),
+                stepLength = StepLength.of(75f),
+                sensitivity = Sensitivity.of(50),
             ),
-            ProfileUiState(
-                tracking = TrackingState.Stopped,
-                capabilities = CAPABILITIES.copy(hasStepCounter = false, hasStepDetector = false),
-            ),
+            ProfileUiState(saveFailed = true),
         )
-
-    private companion object {
-        val CAPABILITIES =
-            DeviceCapabilities(
-                hasStepCounter = true,
-                hasStepDetector = true,
-                hasAccelerometer = true,
-                hasSignificantMotion = false,
-                hasGyroscope = true,
-                hasHeartRate = false,
-                stepSensorName = "LSM6DSO Step Counter",
-                stepSensorVendor = "STMicroelectronics",
-            )
-    }
 }
 
-@Preview(name = "Profile · light", showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(name = "Profile · light", showBackground = true, widthDp = 360, heightDp = 900)
 @Preview(
     name = "Profile · dark",
     showBackground = true,
     widthDp = 360,
-    heightDp = 800,
+    heightDp = 900,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
-@Preview(name = "Profile · ru", showBackground = true, widthDp = 360, heightDp = 800, locale = "ru")
-@Preview(name = "Profile · font 200%", showBackground = true, widthDp = 360, heightDp = 800, fontScale = 2f)
+@Preview(name = "Profile · ru", showBackground = true, widthDp = 360, heightDp = 900, locale = "ru")
+@Preview(name = "Profile · font 200%", showBackground = true, widthDp = 360, heightDp = 900, fontScale = 2f)
 @Composable
 private fun ProfileScreenPreview(
     @PreviewParameter(ProfileStateProvider::class) state: ProfileUiState,
 ) {
     StopokhodTheme {
-        ProfileScreen(state = state, onOpenSettings = {})
+        ProfileScreen(state = state)
     }
 }

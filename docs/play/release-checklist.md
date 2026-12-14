@@ -67,7 +67,7 @@ the repository.
   and no debug strings/resources ("Demo mode") remain in the release APK.
 - Manifest check (`aapt2 dump xmltree`): `fullBackupContent` and `dataExtractionRules` present;
   `INTERNET` is present and used only by the explicit update check.
-- 1.2.0 release APK on the emulator: Settings → About shows `Version 1.2.0 (3)`; tapping
+- 1.2.0 release APK on the emulator: Info → About shows `Version 1.2.0 (3)`; tapping
   **Check for updates** reached the GitHub API, logged HTTP 404 (no public release yet) and
   showed the visible error message; no `FATAL EXCEPTION` in logcat.
 - Language: fresh install on `en-US` detected English (`app_language = ENGLISH`,

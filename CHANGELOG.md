@@ -4,6 +4,23 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Profile** now holds the editable personal parameters (daily goal, step length, weight,
+  sensitivity) with sliders; device capabilities and the "How it works" notes moved out.
+- New **Info** screen (ⓘ button next to the gear in the header on Today, Report and Profile):
+  how steps are counted, phone capabilities and the **About** section (version + GitHub update
+  check), moved from Profile and Settings.
+- **Settings** now contains only app-level options: language (explanatory text about the first
+  launch removed), launcher icon, data export/deletion, diagnostics and reset-today.
+- **Report**: the weekly chart has calendar-style vertical dividers between day columns, and
+  "Last 30 days" starts with a top-3 days rating with gold, silver and bronze turtle-head medal
+  icons.
+- The foreground notification in the status bar uses the turtle-head silhouette instead of the
+  step icon.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

@@ -8,9 +8,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
-import com.stopokhod.app.core.model.StepSourceType
-import com.stopokhod.app.core.model.TrackingState
-import com.stopokhod.app.core.sensor.DeviceCapabilities
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.Sensitivity
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.Weight
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,18 +33,10 @@ class ProfileScreenshotTest {
 
     private val state =
         ProfileUiState(
-            tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
-            capabilities =
-                DeviceCapabilities(
-                    hasStepCounter = true,
-                    hasStepDetector = true,
-                    hasAccelerometer = true,
-                    hasSignificantMotion = false,
-                    hasGyroscope = true,
-                    hasHeartRate = false,
-                    stepSensorName = "LSM6DSO Step Counter",
-                    stepSensorVendor = "STMicroelectronics",
-                ),
+            goal = Goal.of(10_000),
+            weight = Weight.of(72f),
+            stepLength = StepLength.of(75f),
+            sensitivity = Sensitivity.of(50),
         )
 
     private fun capture(
@@ -53,7 +46,7 @@ class ProfileScreenshotTest {
     ) {
         rule.setContent {
             ProfileThemed(dark = dark, fontScale = fontScale) {
-                ProfileScreen(state = state, onOpenSettings = {})
+                ProfileScreen(state = state)
             }
         }
         rule.waitForIdle()

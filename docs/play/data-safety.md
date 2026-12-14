@@ -2,7 +2,7 @@
 
 App: Stopokhod (`com.stopokhod.app`). No third-party SDKs, no server of its own and no user
 accounts. The `INTERNET` permission is used only for the user-triggered GitHub Releases update
-check in Settings → About (public release metadata, no user data sent).
+check in Info → About (public release metadata, no user data sent).
 
 ## Data collection and sharing
 

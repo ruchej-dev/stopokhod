@@ -57,10 +57,6 @@ class SettingsScreenshotTest {
                 SettingsScreen(
                     state = SettingsUiState(),
                     onBack = {},
-                    onGoalChange = {},
-                    onStepLengthChange = {},
-                    onWeightChange = {},
-                    onSensitivityChange = {},
                     onAppIconSelect = {},
                     onResetToday = {},
                 )
@@ -77,10 +73,6 @@ class SettingsScreenshotTest {
                 SettingsScreen(
                     state = SettingsUiState(analyticsOptIn = true, lastCrash = SAMPLE_CRASH),
                     onBack = {},
-                    onGoalChange = {},
-                    onStepLengthChange = {},
-                    onWeightChange = {},
-                    onSensitivityChange = {},
                     onAppIconSelect = {},
                     onResetToday = {},
                     onCrashReportsOptOutChange = {},
@@ -92,36 +84,6 @@ class SettingsScreenshotTest {
         rule.onNodeWithTag("settings_diagnostics").performScrollTo()
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("settings_en_light_diagnostics.png")
-    }
-
-    @Test
-    fun `settings about with an available update`() {
-        rule.setContent {
-            SettingsThemed(dark = false, fontScale = 1f) {
-                SettingsScreen(
-                    state =
-                        SettingsUiState(
-                            about =
-                                AboutUiState(
-                                    version = "1.2.0 (3)",
-                                    updateStatus = UpdateStatus.UPDATE_AVAILABLE,
-                                    latestVersion = "1.3.0",
-                                    releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0",
-                                ),
-                        ),
-                    onBack = {},
-                    onGoalChange = {},
-                    onStepLengthChange = {},
-                    onWeightChange = {},
-                    onSensitivityChange = {},
-                    onAppIconSelect = {},
-                    onResetToday = {},
-                )
-            }
-        }
-        rule.onNodeWithTag("settings_about").performScrollTo()
-        rule.waitForIdle()
-        rule.onRoot().captureRoboImage("settings_en_light_about.png")
     }
 
     @Test

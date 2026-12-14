@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -130,11 +131,12 @@ fun WideInfoRow(
     }
 }
 
-/** Screen header: optional back button on the left, optional settings button on the right. */
+/** Screen header: optional back button on the left, optional info and settings actions on the right. */
 @Composable
 fun ScreenHeader(
     title: String,
     onBack: (() -> Unit)? = null,
+    onInfo: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
 ) {
     Row(
@@ -155,6 +157,11 @@ fun ScreenHeader(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
+        if (onInfo != null) {
+            IconButton(onClick = onInfo) {
+                Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.action_info))
+            }
+        }
         if (onSettings != null) {
             IconButton(onClick = onSettings) {
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.action_settings))

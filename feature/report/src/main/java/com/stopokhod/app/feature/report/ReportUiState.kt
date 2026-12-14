@@ -23,11 +23,20 @@ data class ReportBar(
     val fraction: Float,
 )
 
+/** One of the three busiest days of the month; [place] is 1..3 and picks the medal icon. */
+@Immutable
+data class TopDay(
+    val place: Int,
+    val date: LocalDate,
+    val steps: Int,
+)
+
 /** Everything the report screen renders; [month] is newest first. */
 @Immutable
 data class ReportUiState(
     val week: ImmutableList<ReportBar> = persistentListOf(),
     val month: ImmutableList<ReportBar> = persistentListOf(),
+    val topDays: ImmutableList<TopDay> = persistentListOf(),
     val weekTotal: Int = 0,
     val weekAverage: Int = 0,
     val bestDay: ReportDay? = null,
@@ -46,12 +55,21 @@ fun StepReport.toUiState(goal: Goal): ReportUiState {
     return ReportUiState(
         week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) }.toImmutableList(),
         month = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList(),
+        topDays = month.topDays(),
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,
         isEmpty = weekTotal == 0 && month.all { it.steps == 0 },
     )
 }
+
+/** The three busiest days with at least one step; a tie is resolved in favour of the later day. */
+private fun List<ReportDay>.topDays(): ImmutableList<TopDay> =
+    filter { it.steps > 0 }
+        .sortedWith(compareByDescending<ReportDay> { it.steps }.thenByDescending { it.date })
+        .take(TOP_DAYS_COUNT)
+        .mapIndexed { index, day -> TopDay(place = index + 1, date = day.date, steps = day.steps) }
+        .toImmutableList()
 
 private fun ReportDay.toBar(
     max: Int,
@@ -67,3 +85,4 @@ private fun ReportDay.toBar(
 /** A day with a few steps must still look different from a day with none. */
 private const val MIN_CHART_BAR = 0.05f
 private const val MIN_MONTH_BAR = 0.02f
+private const val TOP_DAYS_COUNT = 3

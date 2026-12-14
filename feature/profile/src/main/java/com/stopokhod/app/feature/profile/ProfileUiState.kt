@@ -4,34 +4,29 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
-import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
-import com.stopokhod.app.core.sensor.DeviceCapabilities
 
-/** Everything the profile screen renders: the user's settings and what the device can do. */
+/** Everything the profile screen renders: the user's editable personal parameters. */
 @Immutable
 data class ProfileUiState(
     val goal: Goal = Goal.Default,
     val weight: Weight = Weight.Default,
     val stepLength: StepLength = StepLength.Default,
     val sensitivity: Sensitivity = Sensitivity.Default,
-    val tracking: TrackingState = TrackingState.Idle,
-    val capabilities: DeviceCapabilities,
+    val saveFailed: Boolean = false,
 ) {
     companion object {
         fun from(
             settings: UserSettings,
-            tracking: TrackingState,
-            capabilities: DeviceCapabilities,
+            saveFailed: Boolean,
         ): ProfileUiState =
             ProfileUiState(
                 goal = settings.goal,
                 weight = settings.weight,
                 stepLength = settings.stepLength,
                 sensitivity = settings.sensitivity,
-                tracking = tracking,
-                capabilities = capabilities,
+                saveFailed = saveFailed,
             )
     }
 }

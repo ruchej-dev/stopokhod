@@ -61,7 +61,7 @@ manual: upload `dist/stopokhod-X.Y.Z-release.aab` to the internal track and foll
 
 ## In-app update check
 
-Settings → About shows the installed version (`versionName (versionCode)`) and has a
+Info → About shows the installed version (`versionName (versionCode)`) and has a
 **Check for updates** button. It performs one HTTPS `GET` to
 `https://api.github.com/repos/ruchej-dev/stopokhod/releases/latest`, compares the release
 `tag_name` with the installed `versionName` and offers to open the release page when a newer
@@ -74,4 +74,4 @@ semantic version exists.
 - The repository must be public and have GitHub Releases for the check to succeed; a 404 or
   network error is shown as a visible error message, never silently ignored.
 - Future Play builds can switch the same `UpdateChecker` interface to Play In-App Updates
-  without touching the settings screen.
+  without touching the Info screen.

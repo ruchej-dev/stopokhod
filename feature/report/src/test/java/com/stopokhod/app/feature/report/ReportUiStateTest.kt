@@ -87,6 +87,44 @@ class ReportUiStateTest {
         assertEquals(today.minusDays(2), state.bestDay?.date)
     }
 
+    @Test
+    fun `the top days are the three busiest days with steps`() {
+        val month =
+            listOf(
+                day(5, 9_000),
+                day(4, 0),
+                day(3, 3_000),
+                day(2, 7_000),
+                day(1, 7_000),
+                day(0, 500),
+            )
+
+        val state = report(week = month, month = month).toUiState(goal)
+
+        assertEquals(listOf(1, 2, 3), state.topDays.map { it.place })
+        assertEquals(listOf(9_000, 7_000, 7_000), state.topDays.map { it.steps })
+        assertEquals(listOf(today.minusDays(5), today.minusDays(1), today.minusDays(2)), state.topDays.map { it.date })
+    }
+
+    @Test
+    fun `fewer than three active days produce only the available places`() {
+        val month = listOf(day(2, 0), day(1, 4_000), day(0, 0))
+
+        val state = report(week = month, month = month).toUiState(goal)
+
+        assertEquals(listOf(1), state.topDays.map { it.place })
+        assertEquals(today.minusDays(1), state.topDays.single().date)
+    }
+
+    @Test
+    fun `an empty month has no top days`() {
+        val month = listOf(day(1, 0), day(0, 0))
+
+        val state = report(week = month, month = month).toUiState(goal)
+
+        assertEquals(emptyList<TopDay>(), state.topDays)
+    }
+
     private companion object {
         const val TOLERANCE = 0.0001f
     }

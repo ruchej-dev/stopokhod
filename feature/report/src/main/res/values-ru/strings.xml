@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="nav_report">Отчёт</string>
-<string name="report_title">Отчёт</string>
-<string name="report_week_summary">Итоги за 7 дней</string>
-<string name="report_week_total">шагов всего</string>
-<string name="report_week_average">в среднем в день</string>
-<string name="report_best_day">лучший день</string>
-<string name="report_best_day_when">когда</string>
-<string name="report_week_chart">По дням за неделю</string>
-<string name="report_last_30_days">Последние 30 дней</string>
-<string name="report_week_chart_a11y">График шагов за последние 7 дней</string>
-<plurals name="report_day_a11y">
+    <string name="nav_report">Отчёт</string>
+    <string name="report_title">Отчёт</string>
+    <string name="report_week_summary">Итоги за 7 дней</string>
+    <string name="report_week_total">шагов всего</string>
+    <string name="report_week_average">в среднем в день</string>
+    <string name="report_best_day">лучший день</string>
+    <string name="report_best_day_when">когда</string>
+    <string name="report_week_chart">По дням за неделю</string>
+    <string name="report_last_30_days">Последние 30 дней</string>
+    <string name="report_top_days_title">Топ-3 дня</string>
+    <string name="report_top_place_1">1-е место</string>
+    <string name="report_top_place_2">2-е место</string>
+    <string name="report_top_place_3">3-е место</string>
+    <string name="report_week_chart_a11y">График шагов за последние 7 дней</string>
+    <plurals name="report_day_a11y">
         <item quantity="one">%1$s: %2$s шаг</item>
         <item quantity="few">%1$s: %2$s шага</item>
         <item quantity="many">%1$s: %2$s шагов</item>
         <item quantity="other">%1$s: %2$s шага</item>
     </plurals>
-<string name="report_empty_title">Пока нет данных</string>
-<string name="report_empty_body">Походите немного с включённым подсчётом — дни появятся здесь.</string>
+    <plurals name="report_top_day_a11y">
+        <item quantity="one">%1$s, %2$s: %3$s шаг</item>
+        <item quantity="few">%1$s, %2$s: %3$s шага</item>
+        <item quantity="many">%1$s, %2$s: %3$s шагов</item>
+        <item quantity="other">%1$s, %2$s: %3$s шага</item>
+    </plurals>
+    <string name="report_empty_title">Пока нет данных</string>
+    <string name="report_empty_body">Походите немного с включённым подсчётом — дни появятся здесь.</string>
 </resources>

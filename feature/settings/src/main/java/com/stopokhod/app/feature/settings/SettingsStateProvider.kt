@@ -20,7 +20,7 @@ internal val SAMPLE_CRASH =
         appVersion = "1.0.0 (1)",
     )
 
-/** Default and error states of the settings screen for previews (docs/AUDIT.md B11). */
+/** Default, error and diagnostics-detail states of the settings screen for previews (AUDIT B11). */
 class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> {
     override val values =
         sequenceOf(
@@ -30,27 +30,20 @@ class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> {
                 crashReportsOptOut = true,
                 analyticsOptIn = true,
                 lastCrash = SAMPLE_CRASH,
-                about =
-                    AboutUiState(
-                        version = "1.2.0 (3)",
-                        updateStatus = UpdateStatus.UPDATE_AVAILABLE,
-                        latestVersion = "1.3.0",
-                        releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0",
-                    ),
             ),
         )
 }
 
-@Preview(name = "Settings · light", showBackground = true, widthDp = 360, heightDp = 900)
+@Preview(name = "Settings · light", showBackground = true, widthDp = 360, heightDp = 1200)
 @Preview(
     name = "Settings · dark",
     showBackground = true,
     widthDp = 360,
-    heightDp = 900,
+    heightDp = 1200,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
-@Preview(name = "Settings · ru", showBackground = true, widthDp = 360, heightDp = 900, locale = "ru")
-@Preview(name = "Settings · font 200%", showBackground = true, widthDp = 360, heightDp = 900, fontScale = 2f)
+@Preview(name = "Settings · ru", showBackground = true, widthDp = 360, heightDp = 1200, locale = "ru")
+@Preview(name = "Settings · font 200%", showBackground = true, widthDp = 360, heightDp = 1200, fontScale = 2f)
 @Composable
 private fun SettingsScreenPreview(
     @PreviewParameter(SettingsStateProvider::class) state: SettingsUiState,
@@ -59,10 +52,6 @@ private fun SettingsScreenPreview(
         SettingsScreen(
             state = state,
             onBack = {},
-            onGoalChange = {},
-            onStepLengthChange = {},
-            onWeightChange = {},
-            onSensitivityChange = {},
             onAppIconSelect = {},
             onResetToday = {},
         )
@@ -82,10 +71,6 @@ private fun SettingsDiagnosticsPreview() {
         SettingsScreen(
             state = SettingsUiState(analyticsOptIn = true, lastCrash = SAMPLE_CRASH),
             onBack = {},
-            onGoalChange = {},
-            onStepLengthChange = {},
-            onWeightChange = {},
-            onSensitivityChange = {},
             onAppIconSelect = {},
             onResetToday = {},
             onCrashReportsOptOutChange = {},

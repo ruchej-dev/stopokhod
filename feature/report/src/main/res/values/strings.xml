@@ -1,19 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="nav_report">Report</string>
-<string name="report_title">Report</string>
-<string name="report_week_summary">Last 7 days</string>
-<string name="report_week_total">steps total</string>
-<string name="report_week_average">daily average</string>
-<string name="report_best_day">best day</string>
-<string name="report_best_day_when">when</string>
-<string name="report_week_chart">Steps per day this week</string>
-<string name="report_last_30_days">Last 30 days</string>
-<string name="report_week_chart_a11y">Step chart for the last 7 days</string>
-<plurals name="report_day_a11y">
+    <string name="nav_report">Report</string>
+    <string name="report_title">Report</string>
+    <string name="report_week_summary">Last 7 days</string>
+    <string name="report_week_total">steps total</string>
+    <string name="report_week_average">daily average</string>
+    <string name="report_best_day">best day</string>
+    <string name="report_best_day_when">when</string>
+    <string name="report_week_chart">Steps per day this week</string>
+    <string name="report_last_30_days">Last 30 days</string>
+    <string name="report_top_days_title">Top 3 days</string>
+    <string name="report_top_place_1">1st place</string>
+    <string name="report_top_place_2">2nd place</string>
+    <string name="report_top_place_3">3rd place</string>
+    <string name="report_week_chart_a11y">Step chart for the last 7 days</string>
+    <plurals name="report_day_a11y">
         <item quantity="one">%1$s: %2$s step</item>
         <item quantity="other">%1$s: %2$s steps</item>
     </plurals>
-<string name="report_empty_title">No data yet</string>
-<string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>
+    <plurals name="report_top_day_a11y">
+        <item quantity="one">%1$s, %2$s: %3$s step</item>
+        <item quantity="other">%1$s, %2$s: %3$s steps</item>
+    </plurals>
+    <string name="report_empty_title">No data yet</string>
+    <string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>
 </resources>

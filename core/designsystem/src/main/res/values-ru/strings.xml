@@ -2,6 +2,7 @@
 <resources>
 <string name="action_back">Назад</string>
 <string name="action_settings">Настройки</string>
+<string name="action_info">Информация</string>
 <string name="unit_km">%1$s км</string>
 <string name="unit_kcal">%1$s ккал</string>
 <string name="unit_kg">%1$s кг</string>

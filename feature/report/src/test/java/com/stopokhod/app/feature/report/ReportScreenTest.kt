@@ -67,6 +67,33 @@ class ReportScreenTest {
     }
 
     @Test
+    fun `the top three days are rendered with medals and places`() {
+        val topDays =
+            persistentListOf(
+                TopDay(place = 1, date = today, steps = 12_000),
+                TopDay(place = 2, date = today.minusDays(2), steps = 9_000),
+                TopDay(place = 3, date = today.minusDays(4), steps = 5_000),
+            )
+        setState(
+            ReportUiState(
+                month = persistentListOf(ReportBar(today, 12_000, true, 1f)),
+                topDays = topDays,
+                weekTotal = 12_000,
+                weekAverage = 1_714,
+            ),
+        )
+
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_top_days"))
+        rule.onNodeWithTag("report_top_days").assertIsDisplayed()
+        rule.onNodeWithTag("report_top_day_1").assertIsDisplayed()
+        rule.onNodeWithTag("report_top_day_2").assertIsDisplayed()
+        rule.onNodeWithTag("report_top_day_3").assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.report_top_place_1))
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun `an empty report shows placeholders instead of crashing`() {
         setState(ReportUiState(isEmpty = true))
 

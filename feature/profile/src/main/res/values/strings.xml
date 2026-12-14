@@ -1,26 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="nav_profile">Profile</string>
-<string name="profile_title">Profile</string>
-<string name="profile_my_params">My parameters</string>
-<string name="profile_goal">Daily goal</string>
-<string name="profile_weight">Weight</string>
-<string name="profile_step_length">Step length</string>
-<string name="profile_sensitivity">Sensitivity</string>
-<string name="profile_sensitivity_of_100">%1$d of 100</string>
-<string name="profile_edit">Change</string>
-<string name="profile_device">Device capabilities</string>
-<string name="profile_source">Step source</string>
-<string name="profile_has_step_counter">Step counter</string>
-<string name="profile_has_step_detector">Step detector</string>
-<string name="profile_has_accelerometer">Accelerometer</string>
-<string name="profile_has_significant_motion">Significant motion sensor</string>
-<string name="profile_has_gyroscope">Gyroscope</string>
-<string name="profile_has_heart_rate">Heart rate sensor</string>
-<string name="profile_sensor_info">Step sensor: %1$s (%2$s)</string>
-<string name="profile_how_it_works">How it works</string>
-<string name="profile_unused_sensors_note">Significant motion, gyroscope and heart rate sensors are detected but not used yet — they are listed for compatibility with future versions.</string>
-<string name="profile_tracking_off_desc">Step counting is not running. Start it on the Today screen.</string>
-<string name="profile_history_note">Steps taken before the app starts counting on a new day cannot be recovered: Android does not report them retroactively.</string>
-<string name="profile_battery_note">Battery savers on some phones may stop background counting during Doze. If steps stop appearing, allow Stopokhod to run in the background in the system battery settings.</string>
+    <string name="nav_profile">Profile</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_section_goal">Goal and parameters</string>
+    <string name="profile_goal_title">Steps per day</string>
+    <string name="profile_goal_desc">Daily goal; the progress ring on the Today screen is based on it.</string>
+    <string name="profile_step_length_title">Step length, cm</string>
+    <string name="profile_step_length_desc">Used to calculate distance: 75 cm is the average for an adult.</string>
+    <string name="profile_weight_title">Weight, kg</string>
+    <string name="profile_weight_desc">Weight and distance are used to estimate burned calories.</string>
+    <string name="profile_section_sensitivity">Sensitivity</string>
+    <string name="profile_sensitivity_level">Sensitivity level</string>
+    <string name="profile_sensitivity_low">Low: only clear walking is counted; random phone movements are ignored.</string>
+    <string name="profile_sensitivity_medium">Medium: the usual balance of accuracy and noise resistance.</string>
+    <string name="profile_sensitivity_high">High: even light steps are counted, but false positives are more likely.</string>
+    <string name="profile_sensitivity_note">Affects the accelerometer calculation and the filter for implausible hardware counter values. Applied immediately, no restart needed.</string>
+    <string name="profile_save_error">The change could not be saved. Check the free space on the device and try again.</string>
 </resources>

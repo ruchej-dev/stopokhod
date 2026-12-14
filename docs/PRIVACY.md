@@ -2,14 +2,14 @@
 
 Stopokhod is a local-first step tracker. It has no account, no server of its own and no
 third-party SDKs. The only network request is the **optional update check** that the user
-explicitly starts in **Settings → About**; everything else stays on the device.
+explicitly starts in **Info → About**; everything else stays on the device.
 
 ## What is stored on the device
 
 | Data | Where | Why |
 |---|---|---|
 | Daily step counts (last 365 days) | Room database (`steps_day`) | Today screen, weekly and monthly report |
-| Settings (goal, weight, step length, sensitivity, icon, language, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
+| Profile (goal, weight, step length, sensitivity) and Settings (icon, language, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
 | Launcher icon choice | Proto DataStore + `PackageManager` aliases | Restore the chosen icon after an update |
 | Last crash report (optional, see below) | App-private file `files/crash_reports/last_crash.txt` | Show what went wrong in the app or in the step service |
 
@@ -48,7 +48,7 @@ records nothing.
 
 ## Update check (only on explicit tap)
 
-**Settings → About → Check for updates** sends one HTTPS `GET` request to the public GitHub
+**Info → About → Check for updates** sends one HTTPS `GET` request to the public GitHub
 Releases API (`https://api.github.com/repos/ruchej-dev/stopokhod/releases/latest`) with the
 headers GitHub requires (`Accept` and `User-Agent: Stopokhod/<version>`). It is the only network
 request the app makes: there is no background polling, no telemetry upload and no automatic
@@ -58,7 +58,7 @@ compared with the installed version and shown on screen; it is not stored.
 
 ## Permissions
 
-- `INTERNET` — only for the user-triggered GitHub update check in Settings → About;
+- `INTERNET` — only for the user-triggered GitHub update check in Info → About;
 - `ACTIVITY_RECOGNITION` — step sensors and the health foreground service;
 - `POST_NOTIFICATIONS` — the ongoing tracking notification (Android 13+);
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_HEALTH` — counting steps while the app is in the

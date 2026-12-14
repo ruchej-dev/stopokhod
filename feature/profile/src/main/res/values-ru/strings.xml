@@ -1,26 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="nav_profile">Профиль</string>
-<string name="profile_title">Профиль</string>
-<string name="profile_my_params">Мои параметры</string>
-<string name="profile_goal">Цель в день</string>
-<string name="profile_weight">Вес</string>
-<string name="profile_step_length">Длина шага</string>
-<string name="profile_sensitivity">Чувствительность</string>
-<string name="profile_sensitivity_of_100">%1$d из 100</string>
-<string name="profile_edit">Изменить</string>
-<string name="profile_device">Возможности телефона</string>
-<string name="profile_source">Источник шагов</string>
-<string name="profile_has_step_counter">Счётчик шагов</string>
-<string name="profile_has_step_detector">Детектор шагов</string>
-<string name="profile_has_accelerometer">Акселерометр</string>
-<string name="profile_has_significant_motion">Датчик значимых движений</string>
-<string name="profile_has_gyroscope">Гироскоп</string>
-<string name="profile_has_heart_rate">Пульсометр</string>
-<string name="profile_sensor_info">Шаговый датчик: %1$s (%2$s)</string>
-<string name="profile_how_it_works">Как это работает</string>
-<string name="profile_unused_sensors_note">Датчики «значимые движения», гироскоп и пульсометр приложение определяет, но пока не использует — они показаны для совместимости с будущими версиями.</string>
-<string name="profile_tracking_off_desc">Подсчёт шагов не запущен. Запустите его на экране «Сегодня».</string>
-<string name="profile_history_note">Шаги, сделанные до того как приложение начало считать в новый день, восстановить нельзя: Android не сообщает их задним числом.</string>
-<string name="profile_battery_note">Энергосбережение на некоторых телефонах может останавливать подсчёт в фоне во время Doze. Если шаги перестали появляться, разрешите «Стопоходу» работать в фоне в системных настройках батареи.</string>
+    <string name="nav_profile">Профиль</string>
+    <string name="profile_title">Профиль</string>
+    <string name="profile_section_goal">Цель и параметры</string>
+    <string name="profile_goal_title">Количество шагов в день</string>
+    <string name="profile_goal_desc">Дневная цель, от неё считается прогресс на главном экране.</string>
+    <string name="profile_step_length_title">Длина шага, см</string>
+    <string name="profile_step_length_desc">Нужна для расчёта дистанции: 75 см — среднее значение для взрослого.</string>
+    <string name="profile_weight_title">Вес, кг</string>
+    <string name="profile_weight_desc">По весу и дистанции оцениваются сожжённые калории.</string>
+    <string name="profile_section_sensitivity">Чувствительность</string>
+    <string name="profile_sensitivity_level">Уровень чувствительности</string>
+    <string name="profile_sensitivity_low">Низкая: шаги засчитываются только при явной ходьбе, случайные покачивания телефона игнорируются.</string>
+    <string name="profile_sensitivity_medium">Средняя: обычный баланс точности и помехоустойчивости.</string>
+    <string name="profile_sensitivity_high">Высокая: засчитываются даже лёгкие шаги, но выше риск ложных срабатываний.</string>
+    <string name="profile_sensitivity_note">Влияет на расчёт по акселерометру и на фильтр «мусорных» значений аппаратного счётчика. Применяется сразу, перезапуск не нужен.</string>
+    <string name="profile_save_error">Не удалось сохранить изменение. Проверьте свободное место на устройстве и попробуйте ещё раз.</string>
 </resources>

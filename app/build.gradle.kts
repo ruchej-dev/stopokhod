@@ -131,6 +131,7 @@ dependencies {
     implementation(project(":feature:report"))
     implementation(project(":feature:profile"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:info"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

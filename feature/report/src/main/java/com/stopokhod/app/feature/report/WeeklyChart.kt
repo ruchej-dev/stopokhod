@@ -1,11 +1,13 @@
 package com.stopokhod.app.feature.report
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -32,62 +35,82 @@ fun WeeklyChart(
 ) {
     val locale = currentLocale()
     val chartDescription = stringResource(R.string.report_week_chart_a11y)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
 
-    Row(
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(150.dp)
                 .testTag("report_week_chart")
                 .semantics(mergeDescendants = true) { contentDescription = chartDescription },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        data.forEach { day ->
-            val fraction = day.fraction
+        // Calendar-like vertical dividers between the seven day columns, drawn behind the bars.
+        Canvas(Modifier.fillMaxSize()) {
+            if (data.size > 1) {
+                val stroke = 1.dp.toPx()
+                for (index in 1 until data.size) {
+                    val x = size.width * index / data.size
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = stroke,
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            data.forEach { day ->
+                val fraction = day.fraction
 
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
+                Column(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter,
+                            .fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (fraction > 0f) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth(0.55f)
-                                    .fillMaxHeight(fraction)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        if (day.isToday) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
-                                        },
-                                    ),
-                        )
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        if (fraction > 0f) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth(0.55f)
+                                        .fillMaxHeight(fraction)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(
+                                            if (day.isToday) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
+                                            },
+                                        ),
+                            )
+                        }
                     }
+                    Text(
+                        text = formatWeekdayShort(day.date, locale),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+                        color =
+                            if (day.isToday) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
                 }
-                Text(
-                    text = formatWeekdayShort(day.date, locale),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-                    color =
-                        if (day.isToday) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    modifier = Modifier.padding(top = 6.dp),
-                )
             }
         }
     }
