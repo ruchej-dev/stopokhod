@@ -9,7 +9,7 @@ Stopokhod: Step Tracker
 ## Short description (80 characters max)
 
 ```
-Simple offline pedometer: steps, reports, no ads, no network.
+Simple private pedometer: steps, reports, no ads, no accounts.
 ```
 (61 characters; adjust if Play's counter differs.)
 
@@ -17,8 +17,8 @@ Simple offline pedometer: steps, reports, no ads, no network.
 
 ```
 Stopokhod is a simple, private step tracker for Android. It counts your steps, shows distance and
-estimated calories, and keeps a 7- and 30-day report — all without an account, without ads and
-without internet access.
+estimated calories, and keeps a 7- and 30-day report — all without an account and without ads.
+The only network request is an update check on GitHub that you start yourself.
 
 The app picks the best sensor your phone has: the hardware step counter, the step detector, or
 the accelerometer as a fallback. You can see which source is active in Profile, and stop or
@@ -34,7 +34,8 @@ FEATURES
 • English and Russian, light and dark theme, large font support.
 
 PRIVACY FIRST
-• No internet permission: nothing is sent anywhere, no accounts, no cloud.
+• No accounts, no cloud, no telemetry. The optional update check in Settings → About is the
+  only network request and runs only when you tap it.
 • Step history and settings stay on the device; Android cloud backup can copy them to your own
   device backup.
 • Export your whole history to CSV whenever you want.

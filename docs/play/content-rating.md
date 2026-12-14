@@ -15,7 +15,7 @@ Suggested answers:
 | Contains ads | No |
 | In-app purchases | No |
 | Digital purchases | No |
-| Unrestricted web access | No (no `INTERNET` permission) |
+| Unrestricted web access | No (links open in the system browser; the only network call is the explicit GitHub update check) |
 
 Expected result: **Everyone / 3+**.
 
@@ -28,4 +28,4 @@ Expected result: **Everyone / 3+**.
 ## Ads and monetization
 
 No ads, no in-app purchases, no analytics SDKs. Donations are accepted outside the app via a
-web link opened in the browser (the app itself has no network permission).
+web link opened in the browser; the only in-app network call is the explicit GitHub update check.

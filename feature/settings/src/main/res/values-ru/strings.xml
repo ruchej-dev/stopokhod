@@ -51,4 +51,13 @@
 <string name="settings_delete_error">Не удалось удалить данные полностью. Попробуйте ещё раз.</string>
 <string name="settings_delete_confirm_title">Удалить все данные?</string>
 <string name="settings_delete_confirm_body">История шагов, настройки, выбранная иконка и диагностика будут сброшены. Отменить это действие нельзя.</string>
+<string name="settings_section_about">О приложении</string>
+<string name="settings_about_version">Версия %1$s</string>
+<string name="settings_about_update_desc">Обновления проверяются на GitHub только по нажатию кнопки. Наружу уходит только сам запрос.</string>
+<string name="action_check_updates">Проверить обновления</string>
+<string name="action_checking_updates">Проверяем…</string>
+<string name="settings_update_up_to_date">У вас последняя версия.</string>
+<string name="settings_update_available">На GitHub доступна версия %1$s.</string>
+<string name="action_open_release">Открыть страницу релиза</string>
+<string name="settings_update_check_error">Не удалось проверить обновления. Проверьте подключение и попробуйте ещё раз.</string>
 </resources>

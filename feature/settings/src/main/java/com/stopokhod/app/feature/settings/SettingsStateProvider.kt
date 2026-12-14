@@ -30,6 +30,13 @@ class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> {
                 crashReportsOptOut = true,
                 analyticsOptIn = true,
                 lastCrash = SAMPLE_CRASH,
+                about =
+                    AboutUiState(
+                        version = "1.2.0 (3)",
+                        updateStatus = UpdateStatus.UPDATE_AVAILABLE,
+                        latestVersion = "1.3.0",
+                        releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0",
+                    ),
             ),
         )
 }

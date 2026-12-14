@@ -10,6 +10,24 @@ import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
 
+/** State of the user-triggered update check in the About section. */
+enum class UpdateStatus {
+    IDLE,
+    CHECKING,
+    UP_TO_DATE,
+    UPDATE_AVAILABLE,
+    FAILED,
+}
+
+/** "About" section: installed version and the result of the latest GitHub update check. */
+@Immutable
+data class AboutUiState(
+    val version: String = "",
+    val updateStatus: UpdateStatus = UpdateStatus.IDLE,
+    val latestVersion: String? = null,
+    val releaseUrl: String? = null,
+)
+
 /** Outcome of the last export or "delete all data" action, shown on the settings screen. */
 @Immutable
 data class DataActionState(
@@ -40,6 +58,7 @@ data class SettingsUiState(
     val analyticsOptIn: Boolean = false,
     val lastCrash: CrashReport? = null,
     val dataAction: DataActionState = DataActionState(),
+    val about: AboutUiState = AboutUiState(),
 ) {
     companion object {
         fun from(
@@ -49,6 +68,7 @@ data class SettingsUiState(
             lastCrash: CrashReport?,
             dataAction: DataActionState = DataActionState(),
             languageChangeFailed: Boolean = false,
+            about: AboutUiState = AboutUiState(),
         ): SettingsUiState =
             SettingsUiState(
                 goal = settings.goal,
@@ -64,6 +84,7 @@ data class SettingsUiState(
                 analyticsOptIn = settings.analyticsOptIn,
                 lastCrash = lastCrash,
                 dataAction = dataAction,
+                about = about,
             )
     }
 }

@@ -77,6 +77,36 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    fun `settings about with an available update`() {
+        rule.setContent {
+            SettingsThemed(dark = false, fontScale = 1f) {
+                SettingsScreen(
+                    state =
+                        SettingsUiState(
+                            about =
+                                AboutUiState(
+                                    version = "1.2.0 (3)",
+                                    updateStatus = UpdateStatus.UPDATE_AVAILABLE,
+                                    latestVersion = "1.3.0",
+                                    releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0",
+                                ),
+                        ),
+                    onBack = {},
+                    onGoalChange = {},
+                    onStepLengthChange = {},
+                    onWeightChange = {},
+                    onSensitivityChange = {},
+                    onAppIconSelect = {},
+                    onResetToday = {},
+                )
+            }
+        }
+        rule.onNodeWithTag("settings_about").performScrollTo()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("settings_en_light_about.png")
+    }
+
+    @Test
     fun `settings en light font 100`() = capture("settings_en_light_100")
 
     @Test

@@ -1,6 +1,8 @@
 # Play Data Safety answers
 
-App: Stopokhod (`com.stopokhod.app`). No `INTERNET` permission, no third-party SDKs, no server.
+App: Stopokhod (`com.stopokhod.app`). No third-party SDKs, no server of its own and no user
+accounts. The `INTERNET` permission is used only for the user-triggered GitHub Releases update
+check in Settings → About (public release metadata, no user data sent).
 
 ## Data collection and sharing
 
@@ -13,7 +15,9 @@ App: Stopokhod (`com.stopokhod.app`). No `INTERNET` permission, no third-party S
 | Is data shared with third parties? | **No** |
 
 Play's definition of "collection" means transmitting data off the device. Everything Stopokhod
-stores is local: Room (step history), Proto DataStore (settings), one local crash report.
+stores is local: Room (step history), Proto DataStore (settings), one local crash report. The
+update check fetches public release metadata from GitHub only when the user taps the button; it
+does not transmit step history, settings, identifiers or analytics.
 
 ## Data types to declare as "collected" (none) and "accessed"
 

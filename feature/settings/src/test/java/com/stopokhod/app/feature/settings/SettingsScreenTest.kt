@@ -43,6 +43,7 @@ class SettingsScreenTest {
     private var exports = 0
     private var deletes = 0
     private var selectedLanguage: AppLanguage? = null
+    private var updateChecks = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -57,6 +58,7 @@ class SettingsScreenTest {
                     onAppIconSelect = { selectedIcon = it },
                     onResetToday = { resets++ },
                     onLanguageSelect = { selectedLanguage = it },
+                    onCheckUpdates = { updateChecks++ },
                     onCrashReportsOptOutChange = { crashOptOut = it },
                     onAnalyticsOptInChange = { analyticsOptIn = it },
                     onClearCrashReport = { clearedCrashes++ },
@@ -149,6 +151,38 @@ class SettingsScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         rule.onNodeWithTag("settings_delete_error").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the about section shows the version and triggers an update check`() {
+        setState(SettingsUiState(about = AboutUiState(version = "1.2.0 (3)")))
+
+        rule.onNodeWithTag("settings_about").performScrollTo().assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.settings_about_version, "1.2.0 (3)"))
+            .assertIsDisplayed()
+        rule.onNodeWithTag("settings_check_updates").performScrollTo().performClick()
+        assertEquals(1, updateChecks)
+    }
+
+    @Test
+    fun `an available update is visible and an error is explained`() {
+        setState(
+            SettingsUiState(
+                about =
+                    AboutUiState(
+                        version = "1.2.0 (3)",
+                        updateStatus = UpdateStatus.UPDATE_AVAILABLE,
+                        latestVersion = "1.3.0",
+                        releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0",
+                    ),
+            ),
+        )
+        rule
+            .onNodeWithText(context.getString(R.string.settings_update_available, "1.3.0"))
+            .performScrollTo()
+            .assertIsDisplayed()
+        rule.onNodeWithTag("settings_open_release").performScrollTo().assertIsDisplayed()
     }
 
     @Test

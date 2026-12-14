@@ -4,15 +4,16 @@
 
 | Permission | Why | Runtime prompt |
 |---|---|---|
+| `INTERNET` | Only the user-triggered GitHub Releases update check in Settings → About; no background network use | Not a runtime permission |
 | `ACTIVITY_RECOGNITION` | Read `TYPE_STEP_COUNTER`, `TYPE_STEP_DETECTOR` and the accelerometer to count steps; required by the `health` foreground service type on Android 14+ | Requested once on first launch; rationale card and "Open app settings" after denial |
 | `POST_NOTIFICATIONS` | Ongoing tracking notification with today's steps and Start/Stop action | Requested together with activity recognition on Android 13+ |
 | `FOREGROUND_SERVICE` | Keep step counting alive while the app is in the background | Not a runtime permission |
 | `FOREGROUND_SERVICE_HEALTH` | Foreground service type `health` for step counting | Not a runtime permission |
 | `RECEIVE_BOOT_COMPLETED` | Restore tracking after reboot unless the user paused it | Not a runtime permission |
 
-No internet, location, camera, contacts, storage or `QUERY_ALL_PACKAGES` permissions.
-CSV export uses the Storage Access Framework document picker, so no storage permission is
-needed.
+No location, camera, contacts, storage or `QUERY_ALL_PACKAGES` permissions. `INTERNET` is used
+only for the explicit GitHub update check. CSV export uses the Storage Access Framework document
+picker, so no storage permission is needed.
 
 ## `ACTIVITY_RECOGNITION` declaration (Play Console → App content → Health)
 

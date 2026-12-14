@@ -1,7 +1,8 @@
 # Stopokhod privacy notes
 
-Stopokhod is a local-first step tracker. The app has **no `INTERNET` permission**, contains no
-third-party SDKs and does not send any data off the device.
+Stopokhod is a local-first step tracker. It has no account, no server of its own and no
+third-party SDKs. The only network request is the **optional update check** that the user
+explicitly starts in **Settings → About**; everything else stays on the device.
 
 ## What is stored on the device
 
@@ -45,15 +46,26 @@ Anonymous usage analytics**, the app records four coarse local event names (`APP
 values, dates, identifiers or other payloads are attached. Leaving the switch off (the default)
 records nothing.
 
+## Update check (only on explicit tap)
+
+**Settings → About → Check for updates** sends one HTTPS `GET` request to the public GitHub
+Releases API (`https://api.github.com/repos/ruchej-dev/stopokhod/releases/latest`) with the
+headers GitHub requires (`Accept` and `User-Agent: Stopokhod/<version>`). It is the only network
+request the app makes: there is no background polling, no telemetry upload and no automatic
+check. No step counts, settings, identifiers or personal data are sent; like any web request,
+GitHub can see the device IP address. The response (latest release tag and page URL) is only
+compared with the installed version and shown on screen; it is not stored.
+
 ## Permissions
 
+- `INTERNET` — only for the user-triggered GitHub update check in Settings → About;
 - `ACTIVITY_RECOGNITION` — step sensors and the health foreground service;
 - `POST_NOTIFICATIONS` — the ongoing tracking notification (Android 13+);
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_HEALTH` — counting steps while the app is in the
   background;
 - `RECEIVE_BOOT_COMPLETED` — restore tracking after a reboot if the user has not paused it.
 
-The app does not request internet access, location, contacts, camera or storage permissions.
+The app does not request location, contacts, camera or storage permissions.
 
 ## Backup
 
@@ -74,5 +86,6 @@ document; it has no storage permissions.
 - the local crash report;
 - the legacy `step_store.xml` / `settings.xml` files, if any.
 
-Nothing is shared with anyone; there is no server. Uninstalling the app also removes all local
-data.
+No step history or settings are shared with anyone and there is no server that receives them;
+the only outbound request is the GitHub update check described above. Uninstalling the app also
+removes all local data.

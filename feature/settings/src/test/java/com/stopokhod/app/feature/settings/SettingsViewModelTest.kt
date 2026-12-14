@@ -7,6 +7,9 @@ import com.stopokhod.app.core.data.diagnostics.CrashComponent
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.data.update.AppVersion
+import com.stopokhod.app.core.data.update.UpdateCheckResult
+import com.stopokhod.app.core.data.update.UpdateChecker
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
@@ -39,7 +42,8 @@ class SettingsViewModelTest {
     private val steps = FakeSettingsSteps()
     private val crashReporting = FakeCrashReporting()
     private val data = FakeDataManagement()
-    private val viewModel by lazy { SettingsViewModel(settings, steps, crashReporting, data) }
+    private val updates = FakeUpdateChecker()
+    private val viewModel by lazy { SettingsViewModel(settings, steps, crashReporting, data, updates) }
     private val sampleCrash =
         CrashReport(
             occurredAt = Instant.parse("2024-05-15T10:15:30Z"),
@@ -283,6 +287,92 @@ class SettingsViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun `the about section shows the installed version`() =
+        runTest {
+            viewModel.uiState.test {
+                assertEquals("1.2.0 (3)", awaitItem().about.version)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `checking for updates shows an available update`() =
+        runTest {
+            updates.result =
+                Result.success(
+                    UpdateCheckResult(
+                        currentVersion = "1.2.0",
+                        latestVersion = "1.3.0",
+                        releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0",
+                        updateAvailable = true,
+                    ),
+                )
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.checkForUpdates()
+                val state = awaitItem().about
+                assertEquals(UpdateStatus.UPDATE_AVAILABLE, state.updateStatus)
+                assertEquals("1.3.0", state.latestVersion)
+                assertEquals("https://github.com/ruchej-dev/stopokhod/releases/tag/v1.3.0", state.releaseUrl)
+                assertEquals(1, updates.calls)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `checking for updates reports the latest version`() =
+        runTest {
+            updates.result =
+                Result.success(
+                    UpdateCheckResult(
+                        currentVersion = "1.2.0",
+                        latestVersion = "1.2.0",
+                        releaseUrl = "https://github.com/ruchej-dev/stopokhod/releases/tag/v1.2.0",
+                        updateAvailable = false,
+                    ),
+                )
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.checkForUpdates()
+                val state = awaitItem().about
+                assertEquals(UpdateStatus.UP_TO_DATE, state.updateStatus)
+                assertEquals("1.2.0", state.latestVersion)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed update check is visible`() =
+        runTest {
+            updates.result = Result.failure(IOException("offline"))
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.checkForUpdates()
+                assertEquals(UpdateStatus.FAILED, awaitItem().about.updateStatus)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    private class FakeUpdateChecker : UpdateChecker {
+        var version = AppVersion("1.2.0", 3)
+        var result: Result<UpdateCheckResult> = Result.failure(IOException("not configured"))
+        var calls = 0
+
+        override suspend fun appVersion(): AppVersion = version
+
+        override suspend fun checkForUpdates(): Result<UpdateCheckResult> {
+            calls++
+            return result
+        }
+    }
 
     private class FakeDataManagement : DataManagement {
         var exportDays = 0
