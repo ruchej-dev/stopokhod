@@ -108,7 +108,20 @@ start_emulator() {
 
 # Builds, installs and opens the app on the connected device.
 launch_app() {
-    (cd "$PROJECT_DIR" && ./gradlew installDebug)
+    local install_output status=0
+    install_output="$(cd "$PROJECT_DIR" && ./gradlew installDebug 2>&1)" || status=$?
+    if [ "$status" -eq 0 ]; then
+        printf '%s\n' "$install_output"
+    elif printf '%s\n' "$install_output" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE"; then
+        # The emulator keeps an app signed with another key (for example the release build).
+        # Debug scripts only ever install the debug build, so replace it with a clean debug install.
+        echo "Установленная версия $APP_PACKAGE подписана другим ключом — удаляю её и ставлю debug-сборку заново." >&2
+        "$ADB" uninstall "$APP_PACKAGE" >/dev/null 2>&1 || true
+        (cd "$PROJECT_DIR" && ./gradlew installDebug)
+    else
+        printf '%s\n' "$install_output" >&2
+        return "$status"
+    fi
 
     # Permissions granted earlier survive a reinstall; granting again is harmless.
     "$ADB" shell pm grant "$APP_PACKAGE" "$APP_ACTIVITY_PERMISSION" 2>/dev/null || true
