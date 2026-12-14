@@ -4,18 +4,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.stopokhod.app.R
 
-/** Варианты иконки приложения. Каждому соответствует activity-alias в манифесте. */
+/** App icon variants. Every variant maps to an activity-alias in the manifest. */
 enum class AppIcon(
     val alias: String,
-    val title: String,
+    @StringRes val titleRes: Int,
     @DrawableRes val preview: Int,
 ) {
-    WARM("LauncherWarm", "Тёплый", R.drawable.icon_preview_warm),
-    BADGE("LauncherBadge", "Эмблема", R.drawable.icon_preview_badge),
-    CHIBI("LauncherChibi", "Чиби", R.drawable.icon_preview_chibi),
-    HEAD("LauncherHead", "Портрет", R.drawable.icon_preview_head),
+    WARM("LauncherWarm", R.string.icon_warm, R.drawable.icon_preview_warm),
+    BADGE("LauncherBadge", R.string.icon_badge, R.drawable.icon_preview_badge),
+    CHIBI("LauncherChibi", R.string.icon_chibi, R.drawable.icon_preview_chibi),
+    HEAD("LauncherHead", R.string.icon_head, R.drawable.icon_preview_head),
     ;
 
     companion object {

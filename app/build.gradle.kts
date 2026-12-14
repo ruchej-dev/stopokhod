@@ -82,11 +82,15 @@ android {
     androidResources {
         // Ship only the locales the app actually supports (R0.3 / android-localization).
         localeFilters += listOf("en", "ru")
+        // Generate the per-app language list from values-* directories (Android 13+).
+        generateLocaleConfig = true
     }
 
     lint {
         abortOnError = true
         checkDependencies = true
+        // Both languages are a product requirement, not a nice-to-have.
+        error += setOf("MissingTranslation", "HardcodedText")
         // Legacy findings are tracked in the baseline; remove entries as they are fixed.
         baseline = file("lint-baseline.xml")
     }

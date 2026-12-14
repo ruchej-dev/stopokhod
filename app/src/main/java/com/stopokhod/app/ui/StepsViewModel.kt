@@ -13,7 +13,6 @@ import java.time.LocalDate
 
 data class DayStat(
     val date: LocalDate,
-    val label: String,
     val steps: Int,
     val isToday: Boolean,
 )
@@ -64,7 +63,7 @@ class StepsViewModel(
 
     fun debugAddSteps(delta: Int) = stepsRepo.addSteps(delta, sensitivity.value)
 
-    /** Собирает отчёт: последние 30 дней, из них неделя — отдельно. */
+    /** Builds the report: the last 30 days, with the last week summarized separately. */
     fun report(
         history: Map<String, Int>,
         todaySteps: Int,
@@ -75,7 +74,6 @@ class StepsViewModel(
             val date = today.minusDays(daysAgo)
             return DayStat(
                 date = date,
-                label = formatWeekdayShort(date),
                 steps = if (daysAgo == 0L) todaySteps else history[date.toString()] ?: 0,
                 isToday = daysAgo == 0L,
             )

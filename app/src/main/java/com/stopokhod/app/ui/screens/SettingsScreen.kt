@@ -27,15 +27,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.R
 import com.stopokhod.app.data.AppIcon
 import com.stopokhod.app.data.Sensitivity
 import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
 import com.stopokhod.app.ui.components.SettingSlider
+import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
@@ -49,6 +52,7 @@ fun SettingsScreen(
     val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
+    val locale = currentLocale()
 
     Column(
         modifier =
@@ -58,51 +62,51 @@ fun SettingsScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = "Настройки", onBack = onBack)
+        ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
 
         Spacer(Modifier.height(8.dp))
 
-        SectionCard(title = "Цель и параметры") {
+        SectionCard(title = stringResource(R.string.settings_section_goal)) {
             SettingSlider(
-                title = "Количество шагов в день",
+                title = stringResource(R.string.settings_goal_title),
                 value = goal.toFloat(),
                 range = 1_000f..30_000f,
                 steps = 57,
-                format = { formatInt(it.toInt()) },
+                format = { formatInt(it.toInt(), locale) },
                 onValueChange = { viewModel.setGoal(it.toInt()) },
-                description = "Дневная цель, от неё считается прогресс на главном экране.",
+                description = stringResource(R.string.settings_goal_desc),
             )
 
             Spacer(Modifier.height(8.dp))
 
             SettingSlider(
-                title = "Длина шага, см",
+                title = stringResource(R.string.settings_step_length_title),
                 value = stepLength,
                 range = 40f..120f,
                 steps = 79,
-                format = { formatDecimal(it, 0) },
+                format = { formatDecimal(it, locale, decimals = 0) },
                 onValueChange = { viewModel.setStepLengthCm(it) },
-                description = "Нужна для расчёта дистанции: 75 см — среднее значение для взрослого.",
+                description = stringResource(R.string.settings_step_length_desc),
             )
 
             Spacer(Modifier.height(8.dp))
 
             SettingSlider(
-                title = "Вес, кг",
+                title = stringResource(R.string.settings_weight_title),
                 value = weight,
                 range = 30f..150f,
                 steps = 119,
-                format = { formatDecimal(it, 0) },
+                format = { formatDecimal(it, locale, decimals = 0) },
                 onValueChange = { viewModel.setWeightKg(it) },
-                description = "По весу и дистанции оцениваются сожжённые калории.",
+                description = stringResource(R.string.settings_weight_desc),
             )
         }
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Чувствительность") {
+        SectionCard(title = stringResource(R.string.settings_section_sensitivity)) {
             SettingSlider(
-                title = "Уровень чувствительности",
+                title = stringResource(R.string.settings_sensitivity_level),
                 value = sensitivity.toFloat(),
                 range = Sensitivity.MIN.toFloat()..Sensitivity.MAX.toFloat(),
                 steps = Sensitivity.MAX - Sensitivity.MIN - 1,
@@ -113,29 +117,19 @@ fun SettingsScreen(
             Spacer(Modifier.height(4.dp))
             Text(
                 text =
-                    when {
-                        sensitivity <= 33 -> {
-                            "Низкая: шаги засчитываются только при явной ходьбе, " +
-                                "случайные покачивания телефона игнорируются."
-                        }
-
-                        sensitivity >= 67 -> {
-                            "Высокая: засчитываются даже лёгкие шаги, " +
-                                "но выше риск ложных срабатываний."
-                        }
-
-                        else -> {
-                            "Средняя: обычный баланс точности и помехоустойчивости."
-                        }
-                    },
+                    stringResource(
+                        when {
+                            sensitivity <= 33 -> R.string.settings_sensitivity_low
+                            sensitivity >= 67 -> R.string.settings_sensitivity_high
+                            else -> R.string.settings_sensitivity_medium
+                        },
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text =
-                    "Влияет на расчёт по акселерометру и на фильтр «мусорных» значений " +
-                        "аппаратного счётчика. Применяется сразу, перезапуск не нужен.",
+                text = stringResource(R.string.settings_sensitivity_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -143,12 +137,9 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Иконка приложения") {
+        SectionCard(title = stringResource(R.string.settings_section_icon)) {
             Text(
-                text =
-                    "Выберите, как приложение выглядит на рабочем столе. " +
-                        "Ярлык в лаунчере обновляется с небольшой задержкой, иногда его " +
-                        "нужно перетащить на рабочий стол заново.",
+                text = stringResource(R.string.settings_icon_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -177,7 +168,7 @@ fun SettingsScreen(
             onClick = { viewModel.resetToday() },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Сбросить счётчик за сегодня")
+            Text(stringResource(R.string.action_reset_today))
         }
     }
 }
@@ -191,6 +182,7 @@ private fun IconOption(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.surfaceVariant
+    val title = stringResource(icon.titleRes)
 
     Column(
         modifier =
@@ -210,7 +202,7 @@ private fun IconOption(
         ) {
             Image(
                 painter = painterResource(icon.preview),
-                contentDescription = icon.title,
+                contentDescription = title,
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
@@ -220,7 +212,7 @@ private fun IconOption(
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = icon.title,
+            text = title,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,

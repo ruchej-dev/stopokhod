@@ -36,6 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
 /**
  * Foreground service that keeps the sensor listener alive while the app is in the background.
@@ -266,10 +267,10 @@ class StepCounterService :
         val channel =
             NotificationChannel(
                 CHANNEL_ID,
-                "Подсчёт шагов",
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Уведомление о работе Стопохода"
+                description = getString(R.string.notification_channel_description)
                 setShowBadge(false)
             }
         notificationManager.createNotificationChannel(channel)
@@ -285,11 +286,18 @@ class StepCounterService :
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
+        val stepsText =
+            resources.getQuantityString(
+                R.plurals.steps_count_today,
+                steps,
+                NumberFormat.getIntegerInstance(resources.configuration.locales[0]).format(steps),
+            )
+
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_steps)
-            .setContentTitle("Стопоход")
-            .setContentText("$steps шагов сегодня")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(stepsText)
             .setContentIntent(openApp)
             .setOngoing(true)
             .setSilent(true)

@@ -15,14 +15,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.R
 import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.InfoRow
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
 import com.stopokhod.app.ui.components.WideInfoRow
+import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
@@ -36,6 +39,7 @@ fun ProfileScreen(
     val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val source by viewModel.activeSource.collectAsStateWithLifecycle()
+    val locale = currentLocale()
 
     val capabilities = viewModel.capabilities
     val yes = MaterialTheme.colorScheme.secondary
@@ -49,37 +53,63 @@ fun ProfileScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = "Профиль", onSettings = onOpenSettings)
+        ScreenHeader(title = stringResource(R.string.profile_title), onSettings = onOpenSettings)
 
         Spacer(Modifier.height(8.dp))
 
-        SectionCard(title = "Мои параметры") {
-            InfoRow("Цель в день", "${formatInt(goal)} шагов")
-            InfoRow("Вес", "${formatDecimal(weight, 0)} кг")
-            InfoRow("Длина шага", "${formatDecimal(stepLength, 0)} см")
-            InfoRow("Чувствительность", "$sensitivity из 100")
+        SectionCard(title = stringResource(R.string.profile_my_params)) {
+            InfoRow(
+                title = stringResource(R.string.profile_goal),
+                value = pluralStringResource(R.plurals.steps_count, goal, formatInt(goal, locale)),
+            )
+            InfoRow(
+                title = stringResource(R.string.profile_weight),
+                value = stringResource(R.string.unit_kg, formatDecimal(weight, locale, decimals = 0)),
+            )
+            InfoRow(
+                title = stringResource(R.string.profile_step_length),
+                value = stringResource(R.string.unit_cm, formatDecimal(stepLength, locale, decimals = 0)),
+            )
+            InfoRow(
+                title = stringResource(R.string.profile_sensitivity),
+                value = stringResource(R.string.profile_sensitivity_of_100, sensitivity),
+            )
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = onOpenSettings,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Изменить") }
+            ) { Text(stringResource(R.string.profile_edit)) }
         }
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Возможности телефона") {
-            WideInfoRow("Источник шагов", source.title, yes)
-            CapabilityRow("Счётчик шагов", capabilities.hasStepCounter, yes, no)
-            CapabilityRow("Детектор шагов", capabilities.hasStepDetector, yes, no)
-            CapabilityRow("Акселерометр", capabilities.hasAccelerometer, yes, no)
-            CapabilityRow("Датчик значимых движений", capabilities.hasSignificantMotion, yes, no)
-            CapabilityRow("Гироскоп", capabilities.hasGyroscope, yes, no)
-            CapabilityRow("Пульсометр", capabilities.hasHeartRate, yes, no)
+        SectionCard(title = stringResource(R.string.profile_device)) {
+            WideInfoRow(
+                title = stringResource(R.string.profile_source),
+                value = stringResource(source.titleRes),
+                valueColor = yes,
+            )
+            CapabilityRow(stringResource(R.string.profile_has_step_counter), capabilities.hasStepCounter, yes, no)
+            CapabilityRow(stringResource(R.string.profile_has_step_detector), capabilities.hasStepDetector, yes, no)
+            CapabilityRow(stringResource(R.string.profile_has_accelerometer), capabilities.hasAccelerometer, yes, no)
+            CapabilityRow(
+                stringResource(R.string.profile_has_significant_motion),
+                capabilities.hasSignificantMotion,
+                yes,
+                no,
+            )
+            CapabilityRow(stringResource(R.string.profile_has_gyroscope), capabilities.hasGyroscope, yes, no)
+            CapabilityRow(stringResource(R.string.profile_has_heart_rate), capabilities.hasHeartRate, yes, no)
 
             capabilities.stepSensorName?.let { name ->
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Шаговый датчик: $name (${capabilities.stepSensorVendor ?: "—"})",
+                    text =
+                        stringResource(
+                            R.string.profile_sensor_info,
+                            name,
+                            capabilities.stepSensorVendor ?: stringResource(R.string.value_none),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -88,17 +118,15 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Как это работает") {
+        SectionCard(title = stringResource(R.string.profile_how_it_works)) {
             Text(
-                text = source.description,
+                text = stringResource(source.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text =
-                    "Датчики «значимые движения», гироскоп и пульсометр приложение определяет, " +
-                        "но пока не использует — они показаны для совместимости с будущими версиями.",
+                text = stringResource(R.string.profile_unused_sensors_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -115,7 +143,7 @@ private fun CapabilityRow(
 ) {
     InfoRow(
         title = title,
-        value = if (available) "есть" else "нет",
+        value = stringResource(if (available) R.string.value_yes else R.string.value_no),
         valueColor = if (available) yes else no,
     )
 }

@@ -1,5 +1,6 @@
 package com.stopokhod.app.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -14,12 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.stopokhod.app.R
 import com.stopokhod.app.ui.screens.ProfileScreen
 import com.stopokhod.app.ui.screens.ReportScreen
 import com.stopokhod.app.ui.screens.SettingsScreen
@@ -34,20 +37,20 @@ object Routes {
 
 private data class TabItem(
     val route: String,
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector,
 )
 
 private val tabs =
     listOf(
-        TabItem(Routes.TODAY, "Сегодня", Icons.Filled.Home),
-        TabItem(Routes.REPORT, "Отчёт", Icons.Filled.DateRange),
-        TabItem(Routes.PROFILE, "Профиль", Icons.Filled.Person),
+        TabItem(Routes.TODAY, R.string.nav_today, Icons.Filled.Home),
+        TabItem(Routes.REPORT, R.string.nav_report, Icons.Filled.DateRange),
+        TabItem(Routes.PROFILE, R.string.nav_profile, Icons.Filled.Person),
     )
 
 @Composable
 fun MainScreen() {
-    // Один ViewModel на всё приложение: страницы читают одни и те же репозитории.
+    // A single ViewModel for the whole app: all screens read the same repositories.
     val viewModel: StepsViewModel = viewModel()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -72,7 +75,7 @@ fun MainScreen() {
                                 }
                             },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
+                            label = { Text(stringResource(tab.labelRes)) },
                         )
                     }
                 }

@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.ui.DayStat
+import com.stopokhod.app.ui.currentLocale
+import com.stopokhod.app.ui.formatWeekdayShort
 
 @Composable
 fun WeeklyChart(
@@ -27,6 +29,7 @@ fun WeeklyChart(
     modifier: Modifier = Modifier,
 ) {
     val maxValue = maxOf(data.maxOfOrNull { it.steps } ?: 0, goal).coerceAtLeast(1)
+    val locale = currentLocale()
 
     Row(
         modifier =
@@ -75,7 +78,7 @@ fun WeeklyChart(
                     }
                 }
                 Text(
-                    text = day.label,
+                    text = formatWeekdayShort(day.date, locale),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                     color =

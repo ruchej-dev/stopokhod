@@ -1,26 +1,32 @@
 package com.stopokhod.app.data
 
-/** Что именно даёт шаги на этом телефоне. */
+import androidx.annotation.StringRes
+import com.stopokhod.app.R
+
+/**
+ * What actually produces steps on this device.
+ *
+ * Holds string resource ids only: the UI layer resolves them, so the data layer stays free of
+ * user-visible text.
+ */
 enum class StepSourceType(
-    val title: String,
-    val description: String,
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int,
 ) {
     STEP_COUNTER(
-        title = "Аппаратный счётчик шагов",
-        description = "Самый точный вариант: считает сам телефон, энергопотребление минимальное.",
+        titleRes = R.string.source_step_counter_title,
+        descriptionRes = R.string.source_step_counter_description,
     ),
     STEP_DETECTOR(
-        title = "Детектор шагов",
-        description = "Телефон сообщает о каждом шаге отдельным событием.",
+        titleRes = R.string.source_step_detector_title,
+        descriptionRes = R.string.source_step_detector_description,
     ),
     ACCELEROMETER(
-        title = "Акселерометр (расчёт в приложении)",
-        description =
-            "Счётчика нет, поэтому шаги считаются по ускорению. Точность ниже, " +
-                "на результат влияет чувствительность.",
+        titleRes = R.string.source_accelerometer_title,
+        descriptionRes = R.string.source_accelerometer_description,
     ),
     NONE(
-        title = "Нет подходящего датчика",
-        description = "Ни счётчика, ни детектора, ни акселерометра — считать шаги нечем.",
+        titleRes = R.string.source_none_title,
+        descriptionRes = R.string.source_none_description,
     ),
 }

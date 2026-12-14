@@ -23,16 +23,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.R
 import com.stopokhod.app.ui.DayStat
 import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
 import com.stopokhod.app.ui.components.StatTile
 import com.stopokhod.app.ui.components.WeeklyChart
+import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatDate
 import com.stopokhod.app.ui.formatInt
 
@@ -45,6 +48,7 @@ fun ReportScreen(
     val history by viewModel.history.collectAsStateWithLifecycle()
     val goal by viewModel.goal.collectAsStateWithLifecycle()
 
+    val locale = currentLocale()
     val report = remember(history, steps) { viewModel.report(history, steps) }
     val monthMax = remember(report) { report.month.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1 }
 
@@ -56,33 +60,33 @@ fun ReportScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = "Отчёт", onSettings = onOpenSettings)
+        ScreenHeader(title = stringResource(R.string.report_title), onSettings = onOpenSettings)
 
         Spacer(Modifier.height(8.dp))
 
-        SectionCard(title = "Итоги за 7 дней") {
+        SectionCard(title = stringResource(R.string.report_week_summary)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(
-                    value = formatInt(report.weekTotal),
-                    label = "шагов всего",
+                    value = formatInt(report.weekTotal, locale),
+                    label = stringResource(R.string.report_week_total),
                     modifier = Modifier.weight(1f),
                 )
                 StatTile(
-                    value = formatInt(report.weekAverage),
-                    label = "в среднем в день",
+                    value = formatInt(report.weekAverage, locale),
+                    label = stringResource(R.string.report_week_average),
                     modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(
-                    value = report.bestDay?.let { formatInt(it.steps) } ?: "—",
-                    label = "лучший день",
+                    value = report.bestDay?.let { formatInt(it.steps, locale) } ?: stringResource(R.string.value_none),
+                    label = stringResource(R.string.report_best_day),
                     modifier = Modifier.weight(1f),
                 )
                 StatTile(
-                    value = report.bestDay?.let { formatDate(it.date) } ?: "—",
-                    label = "когда",
+                    value = report.bestDay?.let { formatDate(it.date, locale) } ?: stringResource(R.string.value_none),
+                    label = stringResource(R.string.report_best_day_when),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -90,15 +94,15 @@ fun ReportScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "По дням за неделю") {
+        SectionCard(title = stringResource(R.string.report_week_chart)) {
             WeeklyChart(data = report.week, goal = goal)
         }
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Последние 30 дней") {
+        SectionCard(title = stringResource(R.string.report_last_30_days)) {
             report.month.reversed().forEach { day ->
-                DayRow(day = day, maxSteps = monthMax)
+                DayRow(day = day, maxSteps = monthMax, locale = locale)
             }
         }
     }
@@ -108,6 +112,7 @@ fun ReportScreen(
 private fun DayRow(
     day: DayStat,
     maxSteps: Int,
+    locale: java.util.Locale,
 ) {
     val fraction = if (maxSteps > 0) (day.steps.toFloat() / maxSteps).coerceIn(0f, 1f) else 0f
     val barColor =
@@ -125,7 +130,7 @@ private fun DayRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = formatDate(day.date),
+            text = formatDate(day.date, locale),
             modifier = Modifier.width(64.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,7 +156,7 @@ private fun DayRow(
             }
         }
         Text(
-            text = formatInt(day.steps),
+            text = formatInt(day.steps, locale),
             modifier = Modifier.width(64.dp),
             textAlign = TextAlign.End,
             style = MaterialTheme.typography.bodySmall,

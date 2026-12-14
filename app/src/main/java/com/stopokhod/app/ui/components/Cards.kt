@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.stopokhod.app.R
 
 /** Карточка-раздел с необязательным заголовком. */
 @Composable
@@ -138,7 +140,7 @@ fun ScreenHeader(
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
             }
         }
         Text(
@@ -149,7 +151,7 @@ fun ScreenHeader(
         )
         if (onSettings != null) {
             IconButton(onClick = onSettings) {
-                Icon(Icons.Filled.Settings, contentDescription = "Настройки")
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.action_settings))
             }
         }
     }

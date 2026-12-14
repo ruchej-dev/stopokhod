@@ -18,16 +18,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.BuildConfig
+import com.stopokhod.app.R
 import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.ProgressRing
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
 import com.stopokhod.app.ui.components.StatTile
+import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
@@ -41,6 +45,7 @@ fun TodayScreen(
     val weight by viewModel.weightKg.collectAsStateWithLifecycle()
     val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
     val source by viewModel.activeSource.collectAsStateWithLifecycle()
+    val locale = currentLocale()
 
     val distanceKm = steps * stepLength / 100f / 1000f
     val calories = distanceKm * weight * 0.5f
@@ -55,7 +60,7 @@ fun TodayScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = "Сегодня", onSettings = onOpenSettings)
+        ScreenHeader(title = stringResource(R.string.nav_today), onSettings = onOpenSettings)
 
         Spacer(Modifier.height(8.dp))
 
@@ -68,19 +73,19 @@ fun TodayScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = formatInt(steps),
+                    text = formatInt(steps, locale),
                     fontSize = 48.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "из ${formatInt(goal)} шагов",
+                    text = pluralStringResource(R.plurals.today_goal_of, goal, formatInt(goal, locale)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "${(progress * 100).toInt()}%",
+                    text = stringResource(R.string.percent_value, (progress * 100).toInt()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -95,13 +100,13 @@ fun TodayScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatTile(
-                value = "${formatDecimal(distanceKm)} км",
-                label = "Дистанция",
+                value = stringResource(R.string.unit_km, formatDecimal(distanceKm, locale)),
+                label = stringResource(R.string.today_metric_distance),
                 modifier = Modifier.weight(1f),
             )
             StatTile(
-                value = "${formatInt(calories.toInt())} ккал",
-                label = "Сожжено",
+                value = stringResource(R.string.unit_kcal, formatInt(calories.toInt(), locale)),
+                label = stringResource(R.string.today_metric_calories),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -110,24 +115,22 @@ fun TodayScreen(
             Spacer(Modifier.height(16.dp))
             SectionCard(modifier = Modifier) {
                 Text(
-                    text =
-                        "На этом телефоне нет ни счётчика шагов, ни детектора, ни акселерометра — " +
-                            "считать шаги нечем.",
+                    text = stringResource(R.string.today_no_sensor),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
         } else {
             Spacer(Modifier.height(16.dp))
-            SectionCard(title = "Откуда берутся шаги") {
+            SectionCard(title = stringResource(R.string.today_source_title)) {
                 Text(
-                    text = source.title,
+                    text = stringResource(source.titleRes),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = source.description,
+                    text = stringResource(source.descriptionRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -136,11 +139,9 @@ fun TodayScreen(
 
         if (BuildConfig.DEBUG) {
             Spacer(Modifier.height(16.dp))
-            SectionCard(title = "Демо-режим (только debug)") {
+            SectionCard(title = stringResource(R.string.today_debug_title)) {
                 Text(
-                    text =
-                        "На эмуляторе нет датчика шагов — добавьте шаги вручную. " +
-                            "Они пройдут тот же путь, что и настоящие.",
+                    text = stringResource(R.string.today_debug_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -149,11 +150,11 @@ fun TodayScreen(
                     OutlinedButton(
                         onClick = { viewModel.debugAddSteps(500) },
                         modifier = Modifier.weight(1f),
-                    ) { Text("+500") }
+                    ) { Text(stringResource(R.string.today_debug_add_500)) }
                     OutlinedButton(
                         onClick = { viewModel.debugAddSteps(2_000) },
                         modifier = Modifier.weight(1f),
-                    ) { Text("+2 000") }
+                    ) { Text(stringResource(R.string.today_debug_add_2000)) }
                 }
             }
         }
