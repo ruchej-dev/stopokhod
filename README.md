@@ -135,6 +135,7 @@ app/src/main/java/com/stopokhod/app/
 tools/
 ├── make_icons.py                    # draws icon variants (SVG → PNG)
 ├── install_icons.py                 # lays icons out into res/ (5 densities)
+├── make_social_preview.py           # docs/social-preview.png for GitHub
 └── feed_walk.py                     # synthetic "walking" into the emulator
 ```
 
