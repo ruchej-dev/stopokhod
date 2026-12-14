@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import com.stopokhod.app.core.data.settings.NumberSetting
 
@@ -32,11 +33,12 @@ fun SettingSlider(
     format: (Float) -> String,
     onValueChange: (Float) -> Unit,
     description: String? = null,
+    testTag: String? = null,
 ) {
     var local by remember { mutableFloatStateOf(value) }
     LaunchedEffect(value) { local = value }
 
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().let { if (testTag != null) it.testTag(testTag) else it }) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

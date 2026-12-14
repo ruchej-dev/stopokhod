@@ -93,7 +93,6 @@ fun TodayScreen(
                 Text(
                     text = formatInt(state.steps, locale),
                     style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.testTag("today_steps"),
                 )
@@ -190,64 +189,87 @@ private fun TrackingCard(
             modifier = Modifier.testTag("today_tracking_status"),
         )
         Spacer(Modifier.height(4.dp))
-        when (tracking) {
-            is TrackingState.Running -> {
-                Text(
-                    text = stringResource(tracking.source.descriptionRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onStopTracking,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tracking_toggle"),
-                ) {
-                    Text(stringResource(DesignR.string.action_stop_tracking))
-                }
-            }
+        TrackingDetails(
+            tracking = tracking,
+            onStartTracking = onStartTracking,
+            onStopTracking = onStopTracking,
+        )
+    }
+}
 
-            TrackingState.Stopped -> {
-                Text(
-                    text = stringResource(R.string.today_tracking_stopped_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = onStartTracking,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tracking_toggle"),
-                ) {
-                    Text(stringResource(DesignR.string.action_start_tracking))
-                }
-            }
-
-            is TrackingState.Failed -> {
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = onStartTracking,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tracking_toggle"),
-                ) {
-                    Text(stringResource(DesignR.string.action_start_tracking))
-                }
-            }
-
-            TrackingState.PermissionRequired -> {
-                Text(
-                    text = stringResource(R.string.today_tracking_permission_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            TrackingState.NoSensor -> {
-                Text(
-                    text = stringResource(R.string.today_no_sensor),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
-            TrackingState.Idle -> Unit
+@Composable
+private fun TrackingDetails(
+    tracking: TrackingState,
+    onStartTracking: () -> Unit,
+    onStopTracking: () -> Unit,
+) {
+    when (tracking) {
+        is TrackingState.Running -> {
+            Text(
+                text = stringResource(tracking.source.descriptionRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            TrackingToggleButton(
+                textRes = DesignR.string.action_stop_tracking,
+                onClick = onStopTracking,
+                outlined = true,
+            )
         }
+
+        TrackingState.Stopped -> {
+            TrackingBodyText(stringResource(R.string.today_tracking_stopped_body))
+            Spacer(Modifier.height(12.dp))
+            TrackingToggleButton(DesignR.string.action_start_tracking, onStartTracking)
+        }
+
+        is TrackingState.Failed -> {
+            Spacer(Modifier.height(12.dp))
+            TrackingToggleButton(DesignR.string.action_start_tracking, onStartTracking)
+        }
+
+        TrackingState.PermissionRequired -> {
+            TrackingBodyText(stringResource(R.string.today_tracking_permission_body))
+        }
+
+        TrackingState.NoSensor -> {
+            Text(
+                text = stringResource(R.string.today_no_sensor),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        TrackingState.Idle -> {
+            Unit
+        }
+    }
+}
+
+@Composable
+private fun TrackingBodyText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun TrackingToggleButton(
+    @androidx.annotation.StringRes textRes: Int,
+    onClick: () -> Unit,
+    outlined: Boolean = false,
+) {
+    val modifier =
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag("tracking_toggle")
+    if (outlined) {
+        OutlinedButton(onClick = onClick, modifier = modifier) { Text(stringResource(textRes)) }
+    } else {
+        Button(onClick = onClick, modifier = modifier) { Text(stringResource(textRes)) }
     }
 }

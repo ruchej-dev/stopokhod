@@ -4,6 +4,9 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.ReportDay
 import com.stopokhod.app.core.model.StepReport
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import java.time.LocalDate
 
 /**
@@ -23,8 +26,8 @@ data class ReportBar(
 /** Everything the report screen renders; [month] is newest first. */
 @Immutable
 data class ReportUiState(
-    val week: List<ReportBar> = emptyList(),
-    val month: List<ReportBar> = emptyList(),
+    val week: ImmutableList<ReportBar> = persistentListOf(),
+    val month: ImmutableList<ReportBar> = persistentListOf(),
     val weekTotal: Int = 0,
     val weekAverage: Int = 0,
     val bestDay: ReportDay? = null,
@@ -39,8 +42,8 @@ fun StepReport.toUiState(goal: Goal): ReportUiState {
     val monthMax = month.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
 
     return ReportUiState(
-        week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) },
-        month = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) },
+        week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) }.toImmutableList(),
+        month = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList(),
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,

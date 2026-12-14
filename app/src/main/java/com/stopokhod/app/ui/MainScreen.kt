@@ -25,9 +25,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.stopokhod.app.feature.profile.ProfileScreen
-import com.stopokhod.app.feature.report.ReportScreen
-import com.stopokhod.app.feature.settings.SettingsScreen
+import com.stopokhod.app.feature.profile.ProfileRoute
+import com.stopokhod.app.feature.report.ReportRoute
+import com.stopokhod.app.feature.settings.SettingsRoute
 import com.stopokhod.app.feature.today.TodayRoute
 import com.stopokhod.app.ui.components.PermissionCard
 import kotlinx.serialization.Serializable
@@ -37,16 +37,16 @@ import com.stopokhod.app.feature.today.R as TodayR
 
 /** Type-safe destinations; no string routes remain (docs/AUDIT.md A7). */
 @Serializable
-data object TodayRoute
+data object TodayDestination
 
 @Serializable
-data object ReportRoute
+data object ReportDestination
 
 @Serializable
-data object ProfileRoute
+data object ProfileDestination
 
 @Serializable
-data object SettingsRoute
+data object SettingsDestination
 
 private data class TabItem(
     val route: Any,
@@ -56,9 +56,9 @@ private data class TabItem(
 
 private val tabs =
     listOf(
-        TabItem(TodayRoute, TodayR.string.nav_today, Icons.Filled.Home),
-        TabItem(ReportRoute, ReportR.string.nav_report, Icons.Filled.DateRange),
-        TabItem(ProfileRoute, ProfileR.string.nav_profile, Icons.Filled.Person),
+        TabItem(TodayDestination, TodayR.string.nav_today, Icons.Filled.Home),
+        TabItem(ReportDestination, ReportR.string.nav_report, Icons.Filled.DateRange),
+        TabItem(ProfileDestination, ProfileR.string.nav_profile, Icons.Filled.Person),
     )
 
 @Composable
@@ -72,12 +72,12 @@ fun MainScreen(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val onSettings = currentDestination?.hasRoute(SettingsRoute::class) == true
+    val onSettings = currentDestination?.hasRoute(SettingsDestination::class) == true
 
     // Notification tap deep-links to Today even when another tab is open (docs/REFACTOR_PLAN.md R3.5).
     LaunchedEffect(openToday) {
         if (!openToday) return@LaunchedEffect
-        navController.navigate(TodayRoute) {
+        navController.navigate(TodayDestination) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
@@ -139,24 +139,24 @@ private fun AppNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
 ) {
-    fun openSettings() = navController.navigate(SettingsRoute) { launchSingleTop = true }
+    fun openSettings() = navController.navigate(SettingsDestination) { launchSingleTop = true }
 
     NavHost(
         navController = navController,
-        startDestination = TodayRoute,
+        startDestination = TodayDestination,
         modifier = modifier,
     ) {
-        composable<TodayRoute> {
+        composable<TodayDestination> {
             TodayRoute(onOpenSettings = ::openSettings)
         }
-        composable<ReportRoute> {
-            ReportScreen(onOpenSettings = ::openSettings)
+        composable<ReportDestination> {
+            ReportRoute(onOpenSettings = ::openSettings)
         }
-        composable<ProfileRoute> {
-            ProfileScreen(onOpenSettings = ::openSettings)
+        composable<ProfileDestination> {
+            ProfileRoute(onOpenSettings = ::openSettings)
         }
-        composable<SettingsRoute> {
-            SettingsScreen(onBack = { navController.popBackStack() })
+        composable<SettingsDestination> {
+            SettingsRoute(onBack = { navController.popBackStack() })
         }
     }
 }

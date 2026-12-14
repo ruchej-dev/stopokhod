@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Stopokhod" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowBackground">@color/window_background</item>
     </style>
 
-    <color name="ic_launcher_background">#FF7A1A</color>
+    <style name="Theme.Stopokhod.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_warm_fg</item>
+        <item name="postSplashScreenTheme">@style/Theme.Stopokhod</item>
+    </style>
 </resources>

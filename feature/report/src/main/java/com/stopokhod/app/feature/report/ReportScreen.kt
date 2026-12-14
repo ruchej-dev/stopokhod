@@ -3,7 +3,7 @@ package com.stopokhod.app.feature.report
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,67 +40,76 @@ import java.util.Locale
 import com.stopokhod.app.core.designsystem.R as DesignR
 
 @Composable
-fun ReportScreen(
+fun ReportRoute(
     onOpenSettings: () -> Unit,
     viewModel: ReportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ReportScreen(state = state, onOpenSettings = onOpenSettings)
+}
+
+@Composable
+fun ReportScreen(
+    state: ReportUiState,
+    onOpenSettings: () -> Unit,
+) {
     val locale = currentLocale()
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag("report_list"),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenHeader(title = stringResource(R.string.report_title), onSettings = onOpenSettings)
-
-        Spacer(Modifier.height(8.dp))
-
-        SectionCard(title = stringResource(R.string.report_week_summary)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(
-                    value = formatInt(state.weekTotal, locale),
-                    label = stringResource(R.string.report_week_total),
-                    modifier = Modifier.weight(1f),
-                )
-                StatTile(
-                    value = formatInt(state.weekAverage, locale),
-                    label = stringResource(R.string.report_week_average),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatTile(
-                    value =
-                        state.bestDay?.let { formatInt(it.steps, locale) } ?: stringResource(DesignR.string.value_none),
-                    label = stringResource(R.string.report_best_day),
-                    modifier = Modifier.weight(1f),
-                )
-                StatTile(
-                    value =
-                        state.bestDay?.let { formatDate(it.date, locale) } ?: stringResource(DesignR.string.value_none),
-                    label = stringResource(R.string.report_best_day_when),
-                    modifier = Modifier.weight(1f),
-                )
+        item(key = "header") {
+            ScreenHeader(title = stringResource(R.string.report_title), onSettings = onOpenSettings)
+        }
+        item(key = "summary") {
+            SectionCard(title = stringResource(R.string.report_week_summary)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatTile(
+                        value = formatInt(state.weekTotal, locale),
+                        label = stringResource(R.string.report_week_total),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        value = formatInt(state.weekAverage, locale),
+                        label = stringResource(R.string.report_week_average),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatTile(
+                        value =
+                            state.bestDay?.let { formatInt(it.steps, locale) }
+                                ?: stringResource(DesignR.string.value_none),
+                        label = stringResource(R.string.report_best_day),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        value =
+                            state.bestDay?.let { formatDate(it.date, locale) }
+                                ?: stringResource(DesignR.string.value_none),
+                        label = stringResource(R.string.report_best_day_when),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
-
-        SectionCard(title = stringResource(R.string.report_week_chart)) {
-            WeeklyChart(data = state.week)
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        SectionCard(title = stringResource(R.string.report_last_30_days)) {
-            state.month.forEach { day ->
-                DayRow(day = day, locale = locale)
+        item(key = "chart") {
+            SectionCard(title = stringResource(R.string.report_week_chart)) {
+                WeeklyChart(data = state.week)
             }
+        }
+        item(key = "month_title") {
+            Text(
+                text = stringResource(R.string.report_last_30_days),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+            )
+        }
+        items(items = state.month, key = { it.date }) { day ->
+            DayRow(day = day, locale = locale)
         }
     }
 }
@@ -115,45 +126,49 @@ private fun DayRow(
             MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
         }
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("report_day_${day.date}"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Text(
-            text = formatDate(day.date, locale),
-            modifier = Modifier.width(64.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-        )
-        Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (day.fraction > 0f) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth(day.fraction)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(barColor),
-                )
+            Text(
+                text = formatDate(day.date, locale),
+                modifier = Modifier.weight(0.30f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                if (day.fraction > 0f) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth(day.fraction)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(barColor),
+                    )
+                }
             }
+            Text(
+                text = formatInt(day.steps, locale),
+                modifier = Modifier.weight(0.26f),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        Text(
-            text = formatInt(day.steps, locale),
-            modifier = Modifier.width(64.dp),
-            textAlign = TextAlign.End,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-        )
     }
 }

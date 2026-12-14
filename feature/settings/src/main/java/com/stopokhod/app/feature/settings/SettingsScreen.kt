@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,11 +42,34 @@ import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.model.AppIcon
 
 @Composable
-fun SettingsScreen(
+fun SettingsRoute(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    SettingsScreen(
+        state = state,
+        onBack = onBack,
+        onGoalChange = viewModel::setGoal,
+        onStepLengthChange = viewModel::setStepLength,
+        onWeightChange = viewModel::setWeight,
+        onSensitivityChange = viewModel::setSensitivity,
+        onAppIconSelect = viewModel::setAppIcon,
+        onResetToday = viewModel::resetToday,
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    onBack: () -> Unit,
+    onGoalChange: (Int) -> Unit,
+    onStepLengthChange: (Float) -> Unit,
+    onWeightChange: (Float) -> Unit,
+    onSensitivityChange: (Int) -> Unit,
+    onAppIconSelect: (AppIcon) -> Unit,
+    onResetToday: () -> Unit,
+) {
     val locale = currentLocale()
 
     Column(
@@ -75,8 +99,9 @@ fun SettingsScreen(
                 value = state.goal.steps.toFloat(),
                 spec = SettingsSpec.goal,
                 format = { formatInt(it.toInt(), locale) },
-                onValueChange = { viewModel.setGoal(it.toInt()) },
+                onValueChange = { onGoalChange(it.toInt()) },
                 description = stringResource(R.string.settings_goal_desc),
+                testTag = "settings_goal",
             )
 
             Spacer(Modifier.height(8.dp))
@@ -86,8 +111,9 @@ fun SettingsScreen(
                 value = state.stepLength.centimeters,
                 spec = SettingsSpec.stepLength,
                 format = { formatDecimal(it, locale, decimals = SettingsSpec.stepLength.decimals) },
-                onValueChange = { viewModel.setStepLength(it) },
+                onValueChange = onStepLengthChange,
                 description = stringResource(R.string.settings_step_length_desc),
+                testTag = "settings_step_length",
             )
 
             Spacer(Modifier.height(8.dp))
@@ -97,8 +123,9 @@ fun SettingsScreen(
                 value = state.weight.kilograms,
                 spec = SettingsSpec.weight,
                 format = { formatDecimal(it, locale, decimals = SettingsSpec.weight.decimals) },
-                onValueChange = { viewModel.setWeight(it) },
+                onValueChange = onWeightChange,
                 description = stringResource(R.string.settings_weight_desc),
+                testTag = "settings_weight",
             )
         }
 
@@ -110,8 +137,9 @@ fun SettingsScreen(
                 value = state.sensitivity.value.toFloat(),
                 spec = SettingsSpec.sensitivity,
                 format = { formatInt(it.toInt(), locale) },
-                onValueChange = { viewModel.setSensitivity(it.toInt()) },
+                onValueChange = { onSensitivityChange(it.toInt()) },
                 description = null,
+                testTag = "settings_sensitivity",
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -145,7 +173,7 @@ fun SettingsScreen(
                         IconOption(
                             icon = icon,
                             selected = state.appIcon == icon,
-                            onSelect = { viewModel.setAppIcon(icon) },
+                            onSelect = { onAppIconSelect(icon) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -165,8 +193,8 @@ fun SettingsScreen(
         Spacer(Modifier.height(16.dp))
 
         OutlinedButton(
-            onClick = { viewModel.resetToday() },
-            modifier = Modifier.fillMaxWidth(),
+            onClick = onResetToday,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_reset_today"),
         ) {
             Text(stringResource(R.string.action_reset_today))
         }
@@ -187,9 +215,11 @@ private fun IconOption(
     Column(
         modifier =
             modifier
-                .clip(RoundedCornerShape(16.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .clickable(onClick = onSelect)
-                .padding(vertical = 10.dp),
+                .heightIn(min = 48.dp)
+                .padding(vertical = 10.dp)
+                .testTag("settings_icon_${icon.name}"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

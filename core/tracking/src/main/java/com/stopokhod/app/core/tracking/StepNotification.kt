@@ -50,8 +50,7 @@ internal class StepNotification(
                 R.drawable.ic_stat_stop,
                 context.getString(R.string.notification_action_stop),
                 stopTrackingIntent(),
-            )
-            .also { builder -> openApp?.let(builder::setContentIntent) }
+            ).also { builder -> openApp?.let(builder::setContentIntent) }
     }
 
     private fun stopTrackingIntent(): PendingIntent =
