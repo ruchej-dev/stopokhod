@@ -67,38 +67,11 @@ fun ReportScreen(
         item(key = "header") {
             ScreenHeader(title = stringResource(R.string.report_title), onSettings = onOpenSettings)
         }
+        if (state.isEmpty) {
+            item(key = "empty") { EmptyReportCard() }
+        }
         item(key = "summary") {
-            SectionCard(title = stringResource(R.string.report_week_summary)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatTile(
-                        value = formatInt(state.weekTotal, locale),
-                        label = stringResource(R.string.report_week_total),
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatTile(
-                        value = formatInt(state.weekAverage, locale),
-                        label = stringResource(R.string.report_week_average),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatTile(
-                        value =
-                            state.bestDay?.let { formatInt(it.steps, locale) }
-                                ?: stringResource(DesignR.string.value_none),
-                        label = stringResource(R.string.report_best_day),
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatTile(
-                        value =
-                            state.bestDay?.let { formatDate(it.date, locale) }
-                                ?: stringResource(DesignR.string.value_none),
-                        label = stringResource(R.string.report_best_day_when),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            WeekSummaryCard(state = state, locale = locale)
         }
         item(key = "chart") {
             SectionCard(title = stringResource(R.string.report_week_chart)) {
@@ -114,6 +87,58 @@ fun ReportScreen(
         }
         items(items = state.month, key = { it.date }) { day ->
             DayRow(day = day, locale = locale)
+        }
+    }
+}
+
+@Composable
+private fun EmptyReportCard() {
+    SectionCard(
+        title = stringResource(R.string.report_empty_title),
+        modifier = Modifier.testTag("report_empty"),
+    ) {
+        Text(
+            text = stringResource(R.string.report_empty_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun WeekSummaryCard(
+    state: ReportUiState,
+    locale: Locale,
+) {
+    SectionCard(title = stringResource(R.string.report_week_summary)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile(
+                value = formatInt(state.weekTotal, locale),
+                label = stringResource(R.string.report_week_total),
+                modifier = Modifier.weight(1f),
+            )
+            StatTile(
+                value = formatInt(state.weekAverage, locale),
+                label = stringResource(R.string.report_week_average),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile(
+                value =
+                    state.bestDay?.let { formatInt(it.steps, locale) }
+                        ?: stringResource(DesignR.string.value_none),
+                label = stringResource(R.string.report_best_day),
+                modifier = Modifier.weight(1f),
+            )
+            StatTile(
+                value =
+                    state.bestDay?.let { formatDate(it.date, locale) }
+                        ?: stringResource(DesignR.string.value_none),
+                label = stringResource(R.string.report_best_day_when),
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

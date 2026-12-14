@@ -16,4 +16,6 @@
         <item quantity="many">%1$s: %2$s шагов</item>
         <item quantity="other">%1$s: %2$s шага</item>
     </plurals>
+<string name="report_empty_title">Пока нет данных</string>
+<string name="report_empty_body">Походите немного с включённым подсчётом — дни появятся здесь.</string>
 </resources>

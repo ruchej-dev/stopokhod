@@ -68,9 +68,10 @@ class ReportScreenTest {
 
     @Test
     fun `an empty report shows placeholders instead of crashing`() {
-        setState(ReportUiState())
+        setState(ReportUiState(isEmpty = true))
 
         rule.onNodeWithTag("report_list").assertIsDisplayed()
+        rule.onNodeWithTag("report_empty").assertIsDisplayed()
         rule
             .onAllNodesWithText(context.getString(com.stopokhod.app.core.designsystem.R.string.value_none))
             .assertCountEquals(2)

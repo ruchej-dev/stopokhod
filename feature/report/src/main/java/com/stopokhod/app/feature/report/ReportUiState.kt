@@ -31,6 +31,8 @@ data class ReportUiState(
     val weekTotal: Int = 0,
     val weekAverage: Int = 0,
     val bestDay: ReportDay? = null,
+    /** True when there is not a single recorded step in the visible month. */
+    val isEmpty: Boolean = false,
 )
 
 /**
@@ -47,6 +49,7 @@ fun StepReport.toUiState(goal: Goal): ReportUiState {
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,
+        isEmpty = weekTotal == 0 && month.all { it.steps == 0 },
     )
 }
 

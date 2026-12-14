@@ -118,6 +118,8 @@ class StepHistoryImporterTest {
         var current: LegacySteps.Snapshot? = null,
     ) : LegacySteps {
         override fun snapshot(): LegacySteps.Snapshot? = current
+
+        override fun clear() = Unit
     }
 
     private class FixedClock(

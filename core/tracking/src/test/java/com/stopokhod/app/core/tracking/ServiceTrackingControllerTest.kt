@@ -168,5 +168,7 @@ class ServiceTrackingControllerTest {
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
+
+        override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }
 }

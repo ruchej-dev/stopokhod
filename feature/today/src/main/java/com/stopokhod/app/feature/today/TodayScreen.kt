@@ -54,7 +54,7 @@ fun TodayRoute(
         onOpenSettings = onOpenSettings,
         onStartTracking = viewModel::startTracking,
         onStopTracking = viewModel::stopTracking,
-        onDebugAddSteps = viewModel::debugAddSteps,
+        onAddSteps = viewModel::addSteps,
     )
 }
 
@@ -64,7 +64,7 @@ fun TodayScreen(
     onOpenSettings: () -> Unit,
     onStartTracking: () -> Unit,
     onStopTracking: () -> Unit,
-    onDebugAddSteps: (Int) -> Unit,
+    onAddSteps: (Int) -> Unit = {},
 ) {
     val locale = currentLocale()
     val progressDescription = stringResource(R.string.today_progress_a11y, state.percent)
@@ -146,27 +146,18 @@ fun TodayScreen(
             onStopTracking = onStopTracking,
         )
 
-        if (BuildConfig.DEBUG) {
-            Spacer(Modifier.height(16.dp))
-            SectionCard(title = stringResource(R.string.today_debug_title)) {
-                Text(
-                    text = stringResource(R.string.today_debug_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { onDebugAddSteps(500) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.today_debug_add_500)) }
-                    OutlinedButton(
-                        onClick = { onDebugAddSteps(2_000) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.today_debug_add_2000)) }
-                }
-            }
-        }
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.today_history_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("today_history_note"),
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        DebugStepsSection(onAddSteps = onAddSteps)
     }
 }
 

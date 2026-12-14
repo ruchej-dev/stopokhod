@@ -47,7 +47,14 @@ class TodayViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = TodayViewModel(steps, settings, stateStore, tracking)
+    private fun viewModel() =
+        TodayViewModel(
+            steps,
+            settings,
+            stateStore,
+            tracking,
+            DebugStepControls { delta -> steps.addSteps(delta, settings.sensitivity.value) },
+        )
 
     @Test
     fun `the state combines steps settings and tracking`() =
@@ -108,11 +115,11 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun `debug step injection goes through the repository with the current sensitivity`() =
+    fun `demo step injection goes through the repository with the current sensitivity`() =
         runTest {
             val viewModel = viewModel()
 
-            viewModel.debugAddSteps(500)
+            viewModel.addSteps(500)
 
             assertEquals(listOf(500), steps.addedDeltas)
             assertEquals(Sensitivity.Default, steps.lastSensitivity)
@@ -148,6 +155,8 @@ class TodayViewModelTest {
         }
 
         override fun resetToday() = Unit
+
+        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 
     private class FakeTodaySettings : SettingsRepository {
@@ -185,6 +194,8 @@ class TodayViewModelTest {
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
+
+        override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }
 
     private class FakeTodayTrackingController : TrackingController {

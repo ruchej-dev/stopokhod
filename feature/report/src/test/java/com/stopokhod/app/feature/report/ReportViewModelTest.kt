@@ -128,6 +128,8 @@ class ReportViewModelTest {
         ): Int = todayFlow.value.steps
 
         override fun resetToday() = Unit
+
+        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 
     private class FakeReportSettings : SettingsRepository {
@@ -162,6 +164,8 @@ class ReportViewModelTest {
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
+
+        override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }
 
     private companion object {

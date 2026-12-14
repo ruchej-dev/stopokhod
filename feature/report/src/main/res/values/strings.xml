@@ -14,4 +14,6 @@
         <item quantity="one">%1$s: %2$s step</item>
         <item quantity="other">%1$s: %2$s steps</item>
     </plurals>
+<string name="report_empty_title">No data yet</string>
+<string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>
 </resources>

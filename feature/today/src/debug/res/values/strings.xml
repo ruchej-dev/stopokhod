@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="today_debug_title">Demo mode (debug only)</string>
+<string name="today_debug_body">The emulator has no step sensor — add steps manually. They follow the same path as real ones.</string>
+<string name="today_debug_add_500">+500</string>
+<string name="today_debug_add_2000">+2 000</string>
+</resources>

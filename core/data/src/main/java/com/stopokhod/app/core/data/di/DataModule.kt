@@ -1,14 +1,19 @@
 package com.stopokhod.app.core.data.di
 
 import android.content.Context
+import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.LegacySteps
+import com.stopokhod.app.core.data.RoomDataManagement
 import com.stopokhod.app.core.data.RoomStepRepository
 import com.stopokhod.app.core.data.SharedPreferencesLegacySteps
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.local.MetaDao
 import com.stopokhod.app.core.data.local.StepDayDao
 import com.stopokhod.app.core.data.local.StopokhodDatabase
 import com.stopokhod.app.core.data.local.StopokhodDatabaseFactory
+import com.stopokhod.app.core.data.settings.LegacySettings
+import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.SystemClock
 import dagger.Module
@@ -51,6 +56,29 @@ internal object DataModule {
     internal fun legacySteps(
         @ApplicationContext context: Context,
     ): LegacySteps = SharedPreferencesLegacySteps(context)
+
+    @Provides
+    @Singleton
+    internal fun dataManagement(
+        dao: StepDayDao,
+        stepRepository: StepRepository,
+        settingsRepository: SettingsRepository,
+        legacySteps: LegacySteps,
+        legacySettings: LegacySettings,
+        crashReporting: CrashReporting,
+        clock: Clock,
+        @ApplicationContext context: Context,
+    ): DataManagement =
+        RoomDataManagement(
+            dao = dao,
+            steps = stepRepository,
+            settings = settingsRepository,
+            legacySteps = legacySteps,
+            legacySettings = legacySettings,
+            crashReporting = crashReporting,
+            clock = clock,
+            context = context,
+        )
 
     @Provides
     @Singleton

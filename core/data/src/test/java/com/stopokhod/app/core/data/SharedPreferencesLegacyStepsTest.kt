@@ -47,6 +47,20 @@ class SharedPreferencesLegacyStepsTest {
     }
 
     @Test
+    fun `clear deletes the legacy preferences file`() {
+        context
+            .getSharedPreferences("step_store", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("today_steps", 42)
+            .commit()
+        val legacy = SharedPreferencesLegacySteps(context)
+
+        legacy.clear()
+
+        assertNull(legacy.snapshot())
+    }
+
+    @Test
     fun `an invalid stored day is ignored and negative counts are clamped`() {
         context
             .getSharedPreferences("step_store", Context.MODE_PRIVATE)

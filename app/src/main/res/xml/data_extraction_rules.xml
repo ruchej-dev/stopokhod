@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ backup and device-to-device transfer rules (docs/AUDIT.md A12).
+     Same allow-list as backup_rules.xml: history + settings only, no crash reports or legacy prefs. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="stopokhod.db" />
+        <include domain="file" path="datastore/settings.pb" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="stopokhod.db" />
+        <include domain="file" path="datastore/settings.pb" />
+    </device-transfer>
+</data-extraction-rules>

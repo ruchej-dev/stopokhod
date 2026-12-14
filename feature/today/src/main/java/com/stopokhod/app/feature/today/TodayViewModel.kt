@@ -29,6 +29,7 @@ class TodayViewModel
         private val settings: SettingsRepository,
         private val trackingState: TrackingStateStore,
         private val tracking: TrackingController,
+        private val debugControls: DebugStepControls,
     ) : ViewModel() {
         private val metrics = CalculateMetrics()
 
@@ -50,8 +51,8 @@ class TodayViewModel
             viewModelScope.launch { tracking.stop() }
         }
 
-        /** Debug builds only: the screens hide the controls in release builds. */
-        fun debugAddSteps(delta: Int) = steps.addSteps(delta, settings.sensitivity.value)
+        /** Feeds synthetic steps from the debug-only demo panel; a no-op in release builds. */
+        fun addSteps(delta: Int) = debugControls.addSteps(delta)
 
         private fun state(): TodayUiState =
             TodayUiState.from(

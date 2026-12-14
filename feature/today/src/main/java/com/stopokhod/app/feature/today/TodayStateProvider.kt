@@ -58,7 +58,6 @@ private fun TodayScreenPreview(
             onOpenSettings = {},
             onStartTracking = {},
             onStopTracking = {},
-            onDebugAddSteps = {},
         )
     }
 }

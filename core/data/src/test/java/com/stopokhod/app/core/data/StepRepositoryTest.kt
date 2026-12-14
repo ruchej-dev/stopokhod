@@ -314,6 +314,57 @@ class StepRepositoryTest {
             assertNotNull(metaDao.stored()[MetaKeys.LEGACY_IMPORTED_AT])
         }
 
+    @Test
+    fun `deleteAll wipes persisted history and resets the live counter`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+            repository.addSteps(300)
+            advanceUntilIdle()
+
+            clock.date = TODAY.plusDays(1)
+            repository.syncDay()
+            advanceUntilIdle()
+            repository.addSteps(50)
+            advanceUntilIdle()
+            assertEquals(2, dao.stored().size)
+
+            val result = repository.deleteAll()
+            advanceUntilIdle()
+
+            assertTrue(result.isSuccess)
+            assertEquals(0, repository.today.value.steps)
+            assertEquals(TODAY.plusDays(1), repository.today.value.date)
+            assertTrue(dao.stored().isEmpty())
+            assertTrue(metaDao.stored().isEmpty())
+
+            // The first step after deletion is counted from zero, not from the deleted baseline.
+            repository.addSteps(10)
+            advanceUntilIdle()
+            assertEquals(10, dao.stored()[TODAY.plusDays(1).toString()]?.steps)
+            assertEquals(1, dao.stored().size)
+        }
+
+    @Test
+    fun `a pending write signal cannot resurrect deleted data`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+            repository.addSteps(300)
+            advanceUntilIdle()
+
+            // Queue another update before the delete: the conflated signal is still pending.
+            repository.addSteps(1)
+            val result = repository.deleteAll()
+            advanceUntilIdle()
+
+            assertTrue(result.isSuccess)
+            assertTrue(dao.stored().isEmpty())
+            assertEquals(0, repository.today.value.steps)
+        }
+
     private class FakeClock(
         var date: LocalDate = TODAY,
     ) : Clock {
@@ -326,6 +377,8 @@ class StepRepositoryTest {
         var current: LegacySteps.Snapshot?,
     ) : LegacySteps {
         override fun snapshot(): LegacySteps.Snapshot? = current
+
+        override fun clear() = Unit
     }
 
     private companion object {

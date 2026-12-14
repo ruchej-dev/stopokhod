@@ -74,6 +74,14 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `how it works explains unrecovered steps and battery savers`() {
+        setState(ProfileUiState(tracking = TrackingState.Stopped, capabilities = capabilities))
+
+        rule.onNodeWithTag("profile_history_note").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("profile_battery_note").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun `stopped tracking shows the guidance to start on Today`() {
         setState(ProfileUiState(tracking = TrackingState.Stopped, capabilities = capabilities))
 

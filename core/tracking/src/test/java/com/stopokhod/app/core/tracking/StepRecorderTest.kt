@@ -107,5 +107,7 @@ class StepRecorderTest {
         ): Int = 0
 
         override fun resetToday() = Unit
+
+        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 }

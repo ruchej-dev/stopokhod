@@ -13,9 +13,6 @@ android {
 
     buildFeatures {
         compose = true
-
-        // Debug-only demo controls are gated by BuildConfig.DEBUG.
-        buildConfig = true
     }
 }
 

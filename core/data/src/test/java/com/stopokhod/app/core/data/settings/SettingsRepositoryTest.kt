@@ -257,6 +257,43 @@ class SettingsRepositoryTest {
             assertTrue(storedFile().trackingPaused)
         }
 
+    @Test
+    fun `resetToDefaults restores settings and the default launcher icon`() =
+        runTest {
+            repository.initialize()
+            assertTrue(repository.setGoal(15_000).isSuccess)
+            assertTrue(repository.setWeight(90f).isSuccess)
+            assertTrue(repository.setTrackingPaused(true).isSuccess)
+            assertTrue(repository.setCrashReportsOptOut(true).isSuccess)
+            assertTrue(repository.setAppIcon(AppIcon.HEAD).isSuccess)
+            appIcons.applied.clear()
+
+            val result = repository.resetToDefaults()
+
+            assertTrue(result.isSuccess)
+            assertEquals(UserSettings(), repository.current())
+            assertEquals(listOf(AppIcon.DEFAULT), appIcons.enabledIcons)
+            assertEquals(listOf(AppIcon.DEFAULT), appIcons.applied)
+            val stored = storedFile()
+            assertEquals(Goal.Default.steps, stored.goal)
+            assertFalse(stored.trackingPaused)
+            assertFalse(stored.crashReportsOptOut)
+            assertEquals(SettingsRepository.SCHEMA_VERSION, stored.schemaVersion)
+        }
+
+    @Test
+    fun `a failed icon switch keeps the stored settings during reset`() =
+        runTest {
+            repository.initialize()
+            assertTrue(repository.setAppIcon(AppIcon.HEAD).isSuccess)
+            appIcons.failure = IllegalStateException("PackageManager refused")
+
+            val result = repository.resetToDefaults()
+
+            assertTrue(result.isFailure)
+            assertEquals(AppIcon.HEAD, repository.current().appIcon)
+        }
+
     private fun storedFile(): Settings = settingsFile.inputStream().use { Settings.parseFrom(it) }
 
     private class FakeLegacySettings : LegacySettings {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower (docs/AUDIT.md A12, docs/REFACTOR_PLAN.md R5.1).
+     The include list is an allow-list: only user data (step history and settings) is backed up.
+     Crash reports and legacy SharedPreferences files are therefore never included. -->
+<full-backup-content>
+    <include domain="database" path="stopokhod.db" />
+    <include domain="file" path="datastore/settings.pb" />
+</full-backup-content>

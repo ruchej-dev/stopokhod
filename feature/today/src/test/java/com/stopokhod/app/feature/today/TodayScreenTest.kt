@@ -46,7 +46,7 @@ class TodayScreenTest {
                     onOpenSettings = {},
                     onStartTracking = { started++ },
                     onStopTracking = { stopped++ },
-                    onDebugAddSteps = {},
+                    onAddSteps = {},
                 )
             }
         }
@@ -77,6 +77,13 @@ class TodayScreenTest {
             .performClick()
         assertEquals(1, stopped)
         assertEquals(0, started)
+    }
+
+    @Test
+    fun `the history note explains that earlier steps are not recovered`() {
+        setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule.onNodeWithTag("today_history_note").performScrollTo().assertIsDisplayed()
     }
 
     @Test

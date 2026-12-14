@@ -37,4 +37,7 @@ interface StepRepository {
 
     /** Resets today's counter without touching the previous day. */
     fun resetToday()
+
+    /** Deletes the whole step history and resets today's live counter to zero. */
+    suspend fun deleteAll(): Result<Unit>
 }

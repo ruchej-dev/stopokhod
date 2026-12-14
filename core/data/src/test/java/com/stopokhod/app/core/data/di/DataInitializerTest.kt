@@ -63,6 +63,8 @@ class DataInitializerTest {
         ): Int = 0
 
         override fun resetToday() = Unit
+
+        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 
     private class FakeInitSettings : SettingsRepository {
@@ -99,5 +101,7 @@ class DataInitializerTest {
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
+
+        override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }
 }

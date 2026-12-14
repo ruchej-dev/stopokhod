@@ -78,6 +78,13 @@ internal class StepDayStore(
         }
     }
 
+    /** Deletes every stored day and meta marker. Returns false when the wipe failed. */
+    suspend fun clearAll(): Boolean =
+        safely("delete the step storage") {
+            dao.deleteAll()
+            metaDao.deleteAll()
+        }
+
     /** Drops rows older than the retention window. */
     suspend fun trimOldDays() {
         val threshold = clock.today().minusDays(retentionDays).toStorageKey()

@@ -1,0 +1,100 @@
+package com.stopokhod.app.core.data
+
+import android.content.ContentResolver
+import android.content.Context
+import android.util.Log
+import androidx.core.net.toUri
+import com.stopokhod.app.core.data.diagnostics.CrashReporting
+import com.stopokhod.app.core.data.local.StepDayDao
+import com.stopokhod.app.core.data.local.toStepDay
+import com.stopokhod.app.core.data.settings.LegacySettings
+import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.model.Clock
+import com.stopokhod.app.core.model.StepHistoryCsv
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+/**
+ * User-facing data lifecycle: export the step history and delete everything the app stored
+ * (docs/AUDIT.md B18, docs/REFACTOR_PLAN.md R5.1).
+ *
+ * An interface so the settings screen can be tested with a fake; the implementation is
+ * [RoomDataManagement].
+ */
+interface DataManagement {
+    /** Suggested file name for the system "save as" dialog. */
+    fun suggestedExportFileName(): String
+
+    /** Writes the full history as CSV into the document URI the user picked. Returns exported days. */
+    suspend fun exportHistoryCsv(documentUri: String): Result<Int>
+
+    /** Deletes step history, settings, legacy files and the local crash report. */
+    suspend fun deleteAllData(): Result<Unit>
+}
+
+/**
+ * [DataManagement] over Room, DataStore and the legacy preferences files.
+ *
+ * Everything runs off the main thread; failures are logged in English and returned as [Result]
+ * so the settings screen can show them instead of silently pretending the action succeeded.
+ */
+@Suppress("TooGenericExceptionCaught")
+internal class RoomDataManagement(
+    private val dao: StepDayDao,
+    private val steps: StepRepository,
+    private val settings: SettingsRepository,
+    private val legacySteps: LegacySteps,
+    private val legacySettings: LegacySettings,
+    private val crashReporting: CrashReporting,
+    private val clock: Clock,
+    context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : DataManagement {
+    private val contentResolver: ContentResolver = context.applicationContext.contentResolver
+
+    override fun suggestedExportFileName(): String = "stopokhod-history-${clock.today()}.csv"
+
+    override suspend fun exportHistoryCsv(documentUri: String): Result<Int> =
+        try {
+            val exported =
+                withContext(ioDispatcher) {
+                    val days = dao.getAll().mapNotNull { it.toStepDay() }
+                    val csv = StepHistoryCsv.format(days)
+                    val stream =
+                        contentResolver.openOutputStream(documentUri.toUri(), "wt")
+                            ?: throw IOException("Cannot open the selected document for writing")
+                    stream.bufferedWriter(Charsets.UTF_8).use { writer -> writer.write(csv) }
+                    days.size
+                }
+            Result.success(exported)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot export the step history", e)
+            Result.failure(e)
+        }
+
+    override suspend fun deleteAllData(): Result<Unit> =
+        try {
+            val stepsResult = steps.deleteAll()
+            if (stepsResult.isFailure) return stepsResult
+            val settingsResult = settings.resetToDefaults()
+            if (settingsResult.isFailure) return settingsResult
+            legacySteps.clear()
+            legacySettings.clear()
+            crashReporting.clear()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot delete all user data", e)
+            Result.failure(e)
+        }
+
+    private companion object {
+        const val TAG = "DataManagement"
+    }
+}

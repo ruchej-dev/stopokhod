@@ -26,6 +26,8 @@ internal class FakeStepDayDao : StepDayDao {
 
     override fun observeAll(): Flow<List<StepDayEntity>> = rows.map { current -> current.values.sortedBy { it.date } }
 
+    override suspend fun getAll(): List<StepDayEntity> = rows.value.values.sortedBy { it.date }
+
     override fun observeRange(
         from: String,
         to: String,

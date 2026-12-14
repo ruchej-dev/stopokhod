@@ -53,7 +53,7 @@ class TodayScreenshotTest {
                     onOpenSettings = {},
                     onStartTracking = {},
                     onStopTracking = {},
-                    onDebugAddSteps = {},
+                    onAddSteps = {},
                 )
             }
         }

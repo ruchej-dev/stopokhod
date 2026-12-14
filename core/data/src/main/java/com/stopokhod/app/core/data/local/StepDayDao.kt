@@ -15,6 +15,9 @@ internal interface StepDayDao {
     @Query("SELECT * FROM steps_day ORDER BY date")
     fun observeAll(): Flow<List<StepDayEntity>>
 
+    @Query("SELECT * FROM steps_day ORDER BY date")
+    suspend fun getAll(): List<StepDayEntity>
+
     @Query("SELECT * FROM steps_day WHERE date BETWEEN :from AND :to ORDER BY date")
     fun observeRange(
         from: String,

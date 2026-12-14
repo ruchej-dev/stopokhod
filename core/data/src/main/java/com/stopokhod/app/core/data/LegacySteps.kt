@@ -18,6 +18,9 @@ internal interface LegacySteps {
     /** Current contents of the legacy store, or null when the store is empty. */
     fun snapshot(): Snapshot?
 
+    /** Deletes the legacy preferences file. Idempotent. */
+    fun clear()
+
     data class Snapshot(
         /** Days that had already been closed before the migration. */
         val history: Map<LocalDate, Int>,
@@ -33,8 +36,14 @@ internal interface LegacySteps {
 internal class SharedPreferencesLegacySteps(
     context: Context,
 ) : LegacySteps {
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+
+    private val prefs: SharedPreferences
+        get() = appContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+
+    override fun clear() {
+        appContext.deleteSharedPreferences(FILE_NAME)
+    }
 
     override fun snapshot(): LegacySteps.Snapshot? {
         val history = LegacyHistoryParser.parse(prefs.getString(KEY_HISTORY, null))

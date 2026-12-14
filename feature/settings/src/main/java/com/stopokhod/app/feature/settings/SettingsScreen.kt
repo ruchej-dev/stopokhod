@@ -1,5 +1,7 @@
 package com.stopokhod.app.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,15 +21,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -54,6 +62,10 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(CSV_MIME_TYPE)) { uri ->
+            if (uri != null) viewModel.exportCsv(uri.toString())
+        }
     SettingsScreen(
         state = state,
         onBack = onBack,
@@ -66,6 +78,8 @@ fun SettingsRoute(
         onCrashReportsOptOutChange = viewModel::setCrashReportsOptOut,
         onAnalyticsOptInChange = viewModel::setAnalyticsOptIn,
         onClearCrashReport = viewModel::clearCrashReport,
+        onExportCsv = { exportLauncher.launch(viewModel.suggestedExportFileName()) },
+        onDeleteAllData = viewModel::deleteAllData,
     )
 }
 
@@ -82,8 +96,11 @@ fun SettingsScreen(
     onCrashReportsOptOutChange: (Boolean) -> Unit = {},
     onAnalyticsOptInChange: (Boolean) -> Unit = {},
     onClearCrashReport: () -> Unit = {},
+    onExportCsv: () -> Unit = {},
+    onDeleteAllData: () -> Unit = {},
 ) {
     val locale = currentLocale()
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier =
@@ -206,6 +223,14 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        DataSection(
+            state = state,
+            onExportCsv = onExportCsv,
+            onDeleteAllData = { confirmDelete = true },
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         DiagnosticsSection(
             state = state,
             locale = locale,
@@ -223,6 +248,107 @@ fun SettingsScreen(
             Text(stringResource(R.string.action_reset_today))
         }
     }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.settings_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_delete_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        onDeleteAllData()
+                    },
+                    modifier = Modifier.testTag("settings_delete_confirm"),
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmDelete = false },
+                    modifier = Modifier.testTag("settings_delete_cancel"),
+                ) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DataSection(
+    state: SettingsUiState,
+    onExportCsv: () -> Unit,
+    onDeleteAllData: () -> Unit,
+) {
+    SectionCard(
+        title = stringResource(R.string.settings_section_data),
+        modifier = Modifier.testTag("settings_data"),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_data_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onExportCsv,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_export_csv"),
+        ) {
+            Text(stringResource(R.string.action_export_csv))
+        }
+        val action = state.dataAction
+        val secondary = MaterialTheme.colorScheme.secondary
+        val error = MaterialTheme.colorScheme.error
+        action.exportedDays?.let { days ->
+            DataActionMessage(
+                text = stringResource(R.string.settings_export_success, days),
+                color = secondary,
+                testTag = "settings_export_success",
+            )
+        }
+        if (action.exportFailed) {
+            DataActionMessage(
+                text = stringResource(R.string.settings_export_error),
+                color = error,
+                testTag = "settings_export_error",
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onDeleteAllData,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_delete_all"),
+        ) {
+            Text(stringResource(R.string.action_delete_all_data))
+        }
+        if (action.dataDeleted) {
+            DataActionMessage(
+                text = stringResource(R.string.settings_delete_success),
+                color = secondary,
+                testTag = "settings_delete_success",
+            )
+        }
+        if (action.deleteFailed) {
+            DataActionMessage(
+                text = stringResource(R.string.settings_delete_error),
+                color = error,
+                testTag = "settings_delete_error",
+            )
+        }
+    }
+}
+
+@Composable
+private fun DataActionMessage(
+    text: String,
+    color: Color,
+    testTag: String,
+) {
+    Spacer(Modifier.height(6.dp))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        modifier = Modifier.testTag(testTag),
+    )
 }
 
 @Composable
@@ -399,3 +525,4 @@ private fun ToggleRow(
 }
 
 private const val MAX_CRASH_REPORT_LINES = 12
+private const val CSV_MIME_TYPE = "text/csv"

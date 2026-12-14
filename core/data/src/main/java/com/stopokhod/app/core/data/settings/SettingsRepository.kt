@@ -57,6 +57,9 @@ interface SettingsRepository {
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>
 
+    /** Resets every setting to the product default, including the launcher icon. */
+    suspend fun resetToDefaults(): Result<Unit>
+
     companion object {
         /**
          * Version of the persisted schema. Stored in the proto file; the legacy import runs only

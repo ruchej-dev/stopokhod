@@ -34,4 +34,16 @@
 <string name="settings_crash_component_app">Приложение</string>
 <string name="settings_crash_component_service">Служба шагов</string>
 <string name="settings_crash_clear">Удалить отчёт о падении</string>
+<string name="settings_section_data">Данные</string>
+<string name="settings_data_desc">История шагов и настройки хранятся только на этом устройстве. Можно экспортировать копию в CSV или удалить все данные.</string>
+<string name="action_export_csv">Экспорт CSV</string>
+<string name="action_delete_all_data">Удалить все данные</string>
+<string name="action_delete">Удалить</string>
+<string name="action_cancel">Отмена</string>
+<string name="settings_export_success">Экспортировано дней: %1$d</string>
+<string name="settings_export_error">Не удалось экспортировать историю. Попробуйте ещё раз.</string>
+<string name="settings_delete_success">Все данные удалены.</string>
+<string name="settings_delete_error">Не удалось удалить данные полностью. Попробуйте ещё раз.</string>
+<string name="settings_delete_confirm_title">Удалить все данные?</string>
+<string name="settings_delete_confirm_body">История шагов, настройки, выбранная иконка и диагностика будут сброшены. Отменить это действие нельзя.</string>
 </resources>

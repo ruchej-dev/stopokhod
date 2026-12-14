@@ -9,6 +9,15 @@ import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
 
+/** Outcome of the last export or "delete all data" action, shown on the settings screen. */
+@Immutable
+data class DataActionState(
+    val exportFailed: Boolean = false,
+    val exportedDays: Int? = null,
+    val deleteFailed: Boolean = false,
+    val dataDeleted: Boolean = false,
+)
+
 /**
  * Everything the settings screen renders, including the two failure flags: the screen has to say
  * that a write failed instead of showing a value that was never stored (docs/AUDIT.md L2).
@@ -27,6 +36,7 @@ data class SettingsUiState(
     /** Opt-in to anonymous local analytics; off by default. */
     val analyticsOptIn: Boolean = false,
     val lastCrash: CrashReport? = null,
+    val dataAction: DataActionState = DataActionState(),
 ) {
     companion object {
         fun from(
@@ -34,6 +44,7 @@ data class SettingsUiState(
             saveFailed: Boolean,
             iconChangeFailed: Boolean,
             lastCrash: CrashReport?,
+            dataAction: DataActionState = DataActionState(),
         ): SettingsUiState =
             SettingsUiState(
                 goal = settings.goal,
@@ -46,6 +57,7 @@ data class SettingsUiState(
                 crashReportsOptOut = settings.crashReportsOptOut,
                 analyticsOptIn = settings.analyticsOptIn,
                 lastCrash = lastCrash,
+                dataAction = dataAction,
             )
     }
 }

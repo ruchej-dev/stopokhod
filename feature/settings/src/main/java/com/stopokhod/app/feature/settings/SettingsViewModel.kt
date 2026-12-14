@@ -2,6 +2,7 @@ package com.stopokhod.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
@@ -29,9 +30,11 @@ class SettingsViewModel
         private val settings: SettingsRepository,
         private val steps: StepRepository,
         private val crashReporting: CrashReporting,
+        private val dataManagement: DataManagement,
     ) : ViewModel() {
         private val saveFailed = MutableStateFlow(false)
         private val iconChangeFailed = MutableStateFlow(false)
+        private val dataAction = MutableStateFlow(DataActionState())
 
         val uiState: StateFlow<SettingsUiState> =
             combine(
@@ -39,8 +42,9 @@ class SettingsViewModel
                 saveFailed.asStateFlow(),
                 iconChangeFailed.asStateFlow(),
                 crashReporting.lastReport,
-            ) { userSettings, saveFailed, iconChangeFailed, lastCrash ->
-                SettingsUiState.from(userSettings, saveFailed, iconChangeFailed, lastCrash)
+                dataAction.asStateFlow(),
+            ) { userSettings, saveFailed, iconChangeFailed, lastCrash, dataAction ->
+                SettingsUiState.from(userSettings, saveFailed, iconChangeFailed, lastCrash, dataAction)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
         fun setGoal(value: Int) = save { settings.setGoal(value) }
@@ -71,6 +75,29 @@ class SettingsViewModel
 
         fun clearCrashReport() = crashReporting.clear()
 
+        /** Suggested file name for the system document picker. */
+        fun suggestedExportFileName(): String = dataManagement.suggestedExportFileName()
+
+        /** Writes the CSV export into the document the user picked via the system picker. */
+        fun exportCsv(documentUri: String) {
+            viewModelScope.launch {
+                val result = dataManagement.exportHistoryCsv(documentUri)
+                dataAction.value =
+                    DataActionState(
+                        exportFailed = result.isFailure,
+                        exportedDays = result.getOrNull(),
+                    )
+            }
+        }
+
+        /** Deletes all user data; the screen asks for confirmation before calling this. */
+        fun deleteAllData() {
+            viewModelScope.launch {
+                val result = dataManagement.deleteAllData()
+                dataAction.value = DataActionState(dataDeleted = result.isSuccess, deleteFailed = result.isFailure)
+            }
+        }
+
         /** Writes a setting off the main thread and reports failures through [SettingsUiState.saveFailed]. */
         private fun save(action: suspend () -> Result<Unit>) {
             viewModelScope.launch {
@@ -84,6 +111,7 @@ class SettingsViewModel
                 saveFailed = saveFailed.value,
                 iconChangeFailed = iconChangeFailed.value,
                 lastCrash = crashReporting.lastReport.value,
+                dataAction = dataAction.value,
             )
 
         private companion object {

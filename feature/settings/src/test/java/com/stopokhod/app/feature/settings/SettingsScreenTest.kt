@@ -39,6 +39,8 @@ class SettingsScreenTest {
     private var crashOptOut: Boolean? = null
     private var analyticsOptIn: Boolean? = null
     private var clearedCrashes = 0
+    private var exports = 0
+    private var deletes = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -55,6 +57,8 @@ class SettingsScreenTest {
                     onCrashReportsOptOutChange = { crashOptOut = it },
                     onAnalyticsOptInChange = { analyticsOptIn = it },
                     onClearCrashReport = { clearedCrashes++ },
+                    onExportCsv = { exports++ },
+                    onDeleteAllData = { deletes++ },
                 )
             }
         }
@@ -88,6 +92,44 @@ class SettingsScreenTest {
 
         rule.onNodeWithTag("settings_reset_today").performScrollTo().performClick()
         assertEquals(1, resets)
+    }
+
+    @Test
+    fun `export and delete all data require the data section and a confirmation`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_export_csv").performScrollTo().performClick()
+        assertEquals(1, exports)
+
+        rule.onNodeWithTag("settings_delete_all").performScrollTo().performClick()
+        assertEquals("Delete must wait for confirmation", 0, deletes)
+        rule.onNodeWithTag("settings_delete_confirm").performClick()
+        assertEquals(1, deletes)
+    }
+
+    @Test
+    fun `a cancelled confirmation does not delete anything`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_delete_all").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_delete_cancel").performClick()
+        assertEquals(0, deletes)
+        rule.onNodeWithTag("settings_delete_confirm").assertDoesNotExist()
+    }
+
+    @Test
+    fun `export and delete outcomes are visible`() {
+        setState(
+            SettingsUiState(
+                dataAction = DataActionState(exportedDays = 12, deleteFailed = true),
+            ),
+        )
+
+        rule
+            .onNodeWithText(context.getString(R.string.settings_export_success, 12))
+            .performScrollTo()
+            .assertIsDisplayed()
+        rule.onNodeWithTag("settings_delete_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test

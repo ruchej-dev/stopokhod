@@ -1,6 +1,7 @@
 package com.stopokhod.app.feature.settings
 
 import app.cash.turbine.test
+import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
 import com.stopokhod.app.core.data.diagnostics.CrashReport
@@ -36,7 +37,8 @@ class SettingsViewModelTest {
     private val settings = FakeSettingsRepository()
     private val steps = FakeSettingsSteps()
     private val crashReporting = FakeCrashReporting()
-    private val viewModel by lazy { SettingsViewModel(settings, steps, crashReporting) }
+    private val data = FakeDataManagement()
+    private val viewModel by lazy { SettingsViewModel(settings, steps, crashReporting, data) }
     private val sampleCrash =
         CrashReport(
             occurredAt = Instant.parse("2024-05-15T10:15:30Z"),
@@ -183,6 +185,95 @@ class SettingsViewModelTest {
             }
         }
 
+    @Test
+    fun `a successful export reports the number of exported days`() =
+        runTest {
+            data.exportDays = 12
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.exportCsv("content://test/history.csv")
+                val state = awaitItem()
+                assertEquals(12, state.dataAction.exportedDays)
+                assertFalse(state.dataAction.exportFailed)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed export is visible`() =
+        runTest {
+            data.failExport = true
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.exportCsv("content://test/history.csv")
+                assertTrue(awaitItem().dataAction.exportFailed)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `deleting all data reports success and clears previous export messages`() =
+        runTest {
+            data.exportDays = 3
+
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.exportCsv("content://test/history.csv")
+                assertEquals(3, awaitItem().dataAction.exportedDays)
+
+                viewModel.deleteAllData()
+                val state = awaitItem()
+                assertTrue(state.dataAction.dataDeleted)
+                assertFalse(state.dataAction.deleteFailed)
+                assertEquals(null, state.dataAction.exportedDays)
+                assertEquals(1, data.deletes)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed delete is visible`() =
+        runTest {
+            data.failDelete = true
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.deleteAllData()
+                assertTrue(awaitItem().dataAction.deleteFailed)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    private class FakeDataManagement : DataManagement {
+        var exportDays = 0
+        var failExport = false
+        var failDelete = false
+        var deletes = 0
+
+        override fun suggestedExportFileName(): String = "stopokhod-history-2024-05-15.csv"
+
+        override suspend fun exportHistoryCsv(documentUri: String): Result<Int> =
+            if (failExport) {
+                Result.failure(IOException("no space"))
+            } else {
+                Result.success(exportDays)
+            }
+
+        override suspend fun deleteAllData(): Result<Unit> {
+            deletes++
+            return if (failDelete) Result.failure(IOException("locked")) else Result.success(Unit)
+        }
+    }
+
     private class FakeCrashReporting : CrashReporting {
         val reportFlow = MutableStateFlow<CrashReport?>(null)
         override val lastReport: StateFlow<CrashReport?> = reportFlow
@@ -246,6 +337,8 @@ class SettingsViewModelTest {
             if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))
             return write { it.copy(appIcon = icon) }
         }
+
+        override suspend fun resetToDefaults(): Result<Unit> = write { UserSettings() }
     }
 
     private class FakeSettingsSteps : StepRepository {
@@ -270,5 +363,7 @@ class SettingsViewModelTest {
         override fun resetToday() {
             resets++
         }
+
+        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 }

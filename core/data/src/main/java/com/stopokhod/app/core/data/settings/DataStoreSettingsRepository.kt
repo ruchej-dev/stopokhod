@@ -70,7 +70,19 @@ class DataStoreSettingsRepository
          */
         override suspend fun initialize() {
             migrateLegacySettings()
-            applyStoredIcon()
+
+            // Activity aliases can be reset to the manifest state after an app update, so the
+            // stored icon is reconciled on every cold start, off the main thread (AUDIT.md O3).
+            val icon = readSettings().appIcon
+            withContext(ioDispatcher) {
+                // Exactly one alias must be visible. Comparing a single "current" alias misses the
+                // state after an app update, when the system resets aliases to the manifest and two
+                // of them can be enabled at once (docs/AUDIT.md A11).
+                if (appIcons.enabled() == listOf(icon)) return@withContext
+                appIcons.apply(icon).onFailure {
+                    Log.w(TAG, "Cannot restore the launcher icon ${icon.name}", it)
+                }
+            }
         }
 
         /** Values persisted right now, including ones the flows have not emitted yet. */
@@ -114,22 +126,25 @@ class DataStoreSettingsRepository
         }
 
         /**
-         * Applies the stored icon when the launcher shows something else.
+         * Resets every setting to the product default and switches the launcher icon back.
          *
-         * Activity aliases can be reset to the manifest state after an app update, so this runs on
-         * every cold start — but the `PackageManager` calls happen off the main thread (AUDIT.md O3).
+         * The icon is applied first, like [setAppIcon]: if the platform refuses the change the
+         * stored settings stay untouched so the UI keeps matching the launcher.
          */
-        private suspend fun applyStoredIcon() {
-            val icon = readSettings().appIcon
-            withContext(ioDispatcher) {
-                // Exactly one alias must be visible. Comparing a single "current" alias misses the
-                // state after an app update, when the system resets aliases to the manifest and two
-                // of them can be enabled at once (docs/AUDIT.md A11).
-                if (appIcons.enabled() == listOf(icon)) return@withContext
-                appIcons.apply(icon).onFailure {
-                    Log.w(TAG, "Cannot restore the launcher icon ${icon.name}", it)
+        override suspend fun resetToDefaults(): Result<Unit> {
+            val applied =
+                withContext(ioDispatcher) {
+                    if (appIcons.enabled() == listOf(AppIcon.DEFAULT)) {
+                        Result.success(Unit)
+                    } else {
+                        appIcons.apply(AppIcon.DEFAULT)
+                    }
                 }
+            if (applied.isFailure) {
+                Log.w(TAG, "Cannot restore the default launcher icon", applied.exceptionOrNull())
+                return applied
             }
+            return update { UserSettings() }
         }
 
         private suspend fun migrateLegacySettings() {

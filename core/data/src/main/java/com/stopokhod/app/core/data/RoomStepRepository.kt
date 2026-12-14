@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
 /**
@@ -46,6 +48,9 @@ class RoomStepRepository
         private val store = StepDayStore(dao, metaDao, clock, retentionDays = RETENTION_DAYS)
 
         private val lock = Any()
+
+        /** Serializes disk writes with the "delete all data" wipe. */
+        private val persistMutex = Mutex()
 
         /**
          * Today's row, the only live copy of the counter state.
@@ -154,6 +159,31 @@ class RoomStepRepository
             signalPersist()
         }
 
+        /**
+         * Deletes the whole history and resets the live counter to a clean day.
+         *
+         * The wipe runs under the writer mutex, then the "already written" snapshot is set to the
+         * clean state so a pending conflated signal cannot resurrect deleted rows.
+         */
+        override suspend fun deleteAll(): Result<Unit> {
+            synchronized(lock) {
+                closedDays.clear()
+                _today.value = StepDay(date = clock.today(), steps = 0)
+                lastRaw = StepCounter.NO_RAW
+            }
+            return persistMutex.withLock {
+                val cleared = store.clearAll()
+                if (cleared) {
+                    synchronized(lock) {
+                        lastWritten = Snapshot(today = _today.value, lastRaw = lastRaw)
+                    }
+                    Result.success(Unit)
+                } else {
+                    Result.failure(IllegalStateException("Cannot clear the step storage"))
+                }
+            }
+        }
+
         private fun update(transform: (StepCounter.State) -> StepCounter.Update): Int {
             val steps: Int
             synchronized(lock) {
@@ -227,26 +257,29 @@ class RoomStepRepository
          * lose counts — the writer always reads the latest value — and cannot double them either.
          */
         private suspend fun persistPending() {
-            // Nothing is written before the persisted state is read, otherwise an early sensor event
-            // could overwrite the stored row with a lower count.
-            if (!loaded) return
+            persistMutex.withLock {
+                // Nothing is written before the persisted state is read, otherwise an early sensor
+                // event could overwrite the stored row with a lower count.
+                if (!loaded) return@withLock
 
-            val pending: PendingWrite
-            synchronized(lock) {
-                pending = PendingWrite(closed = closedDays.toList(), today = _today.value, lastRaw = lastRaw)
-                closedDays.clear()
-            }
-
-            val snapshot = Snapshot(today = pending.today, lastRaw = pending.lastRaw)
-            if (pending.closed.isEmpty() && snapshot == lastWritten) return
-
-            val saved = store.persist(closed = pending.closed, today = pending.today, lastRaw = pending.lastRaw)
-            if (saved) {
-                lastWritten = snapshot
-            } else {
-                // Put the closed days back: they are the only data that would be lost forever.
+                val pending: PendingWrite
                 synchronized(lock) {
-                    pending.closed.asReversed().forEach { closedDays.addFirst(it) }
+                    pending = PendingWrite(closed = closedDays.toList(), today = _today.value, lastRaw = lastRaw)
+                    closedDays.clear()
+                }
+
+                val snapshot = Snapshot(today = pending.today, lastRaw = pending.lastRaw)
+                if (pending.closed.isEmpty() && snapshot == lastWritten) return@withLock
+
+                val saved =
+                    store.persist(closed = pending.closed, today = pending.today, lastRaw = pending.lastRaw)
+                if (saved) {
+                    lastWritten = snapshot
+                } else {
+                    // Put the closed days back: they are the only data that would be lost forever.
+                    synchronized(lock) {
+                        pending.closed.asReversed().forEach { closedDays.addFirst(it) }
+                    }
                 }
             }
         }

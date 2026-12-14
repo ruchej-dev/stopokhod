@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="today_debug_title">Демо-режим (только debug)</string>
+<string name="today_debug_body">На эмуляторе нет датчика шагов — добавьте шаги вручную. Они пройдут тот же путь, что и настоящие.</string>
+<string name="today_debug_add_500">+500</string>
+<string name="today_debug_add_2000">+2 000</string>
+</resources>

@@ -2,7 +2,7 @@
 <resources>
 <string name="app_name">Стопоход</string>
 <string name="permission_title">Подсчёт выключен</string>
-<string name="permission_body">Стопоходу нужно разрешение на физическую активность, чтобы читать датчики шагов. Без него шаги не считаются.</string>
+<string name="permission_body">«Стопоход» читает датчики шагов телефона, чтобы считать ваши шаги. Разрешение на физическую активность нужно только для подсчёта, данные никуда не отправляются. Без него шаги не считаются.</string>
 <string name="permission_grant">Разрешить</string>
 <string name="permission_open_settings">Открыть настройки приложения</string>
 </resources>

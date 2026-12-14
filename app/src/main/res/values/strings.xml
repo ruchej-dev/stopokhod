@@ -2,7 +2,7 @@
 <resources>
 <string name="app_name">Stopokhod</string>
 <string name="permission_title">Tracking is off</string>
-<string name="permission_body">Stopokhod needs the physical activity permission to read step sensors. Without it steps are not counted.</string>
+<string name="permission_body">Stopokhod reads the phone\'s step sensors to count your steps. The physical activity permission is used only for counting; nothing leaves the device. Without it steps are not counted.</string>
 <string name="permission_grant">Grant permission</string>
 <string name="permission_open_settings">Open app settings</string>
 </resources>
