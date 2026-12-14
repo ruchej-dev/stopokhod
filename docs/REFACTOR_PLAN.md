@@ -37,7 +37,8 @@ O*, B* используются ниже для трассировки). Пра�
 | R3.6 Тема и превью | ✅ | `StopokhodTheme(darkTheme, dynamicColor=false)` + `StopokhodTypography`/`StopokhodShapes`; `values-night` + `Theme.Stopokhod.Starting`/SplashScreen API; monochrome-слой в `mipmap-anydpi-v33`; `ImmutableList` в `ReportUiState`, отчёт на `LazyColumn` с ключами; `@Preview` (light/dark/ru/font 200%) + `@PreviewParameter` для всех экранов; inline `fontSize`/`Color(...)` в экранах нет; проверено на эмуляторе (тёмная тема + шрифт 200% запускаются без падений) |
 | R3.7 Доступность | ✅ | `contentDescription` для `ProgressRing`/`WeeklyChart`/`DayRow` из ресурсов, `testTag` на состояниях и кнопках, цели ≥48dp, `InfoRow` и строки отчёта на весах вместо фиксированных ширин (200% шрифта), декоративные превью иконок без озвучки; `uiautomator dump` подтверждает `0% of the daily goal`; полный ручной обход TalkBack остаётся в релизном чек-листе |
 | R4.1 тестовая база | ✅ | Kover 0.9.11 с порогом 70% на `core:*` (факт: model 79%, data 81%, sensor 74%, tracking 87% без Android-обвязки); `StepRepository`/`SettingsRepository` стали интерфейсами (`RoomStepRepository`/`DataStoreSettingsRepository`) ради ручных фейков; Turbine + `coroutines-test` во всех feature-модулях, тесты 4 ViewModel, 4 экранов Compose под Robolectric, `ServiceTrackingController`/`StepRecorder`/`StepSourceController`/`StepNotification`/`TrackingPermissions`/`AndroidSensorGateway`, `MigrationTestHelper` на Room v1; 190 тестов, 0 падений |
-| R4.2–R5.4 | ⏳ | следующие этапы (дальше R4.2) |
+| R4.2 CI | ✅ | `.github/workflows/ci.yml`: job `quality` (JDK 17, кэш Gradle, unit-тесты, lint/detekt/spotless, Kover-порог, `assembleDebug`, артефакты отчётов) и matrix `emulator-smoke` API 26/36 (`tools/ci-emulator-smoke.sh`: установка, разрешения, запуск, foreground-сервис, рестарт после `force-stop`, отсутствие fatal в logcat); включение branch protection остаётся настройкой репозитория на GitHub |
+| R4.3–R5.4 | ⏳ | следующие этапы (дальше R4.3) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -225,6 +226,22 @@ O*, B* используются ниже для трассировки). Пра�
   `runMigrationsAndValidate`. При добавлении v2 достаточно добавить `Migration` и тест-кейс.
 - **Проверено**: `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck`
   и `koverVerify` по всем `core:*` зелёные; 190 тестов (59 новых), 0 падений.
+
+Технические решения R4.2:
+
+- **`quality` и `emulator-smoke` — отдельные job'ы**: быстрые проверки не ждут эмулятора, а
+  падение одного API в матрице не скрывает результат другого (`fail-fast: false`).
+- **Эмулятор — только smoke, а не instrumented-тесты**: в проекте пока нет `androidTest`;
+  скрипт ставит debug APK, выдаёт `ACTIVITY_RECOGNITION`/`POST_NOTIFICATIONS` (с учётом версии
+  API), запускает `MainActivity`, проверяет окно и `StepCounterService`, делает `force-stop` и
+  повторный запуск, затем ищет `FATAL EXCEPTION` в logcat. API 26 — минимальный поддерживаемый,
+  API 36 — текущий `targetSdk`.
+- **Артефакты**: отчёты тестов/покрытия/lint и (при падении) logcat эмулятора загружаются
+  artifact'ами на 14/7 дней; `GRADLE_OPTS=-Dorg.gradle.daemon=false` для предсказуемого CI.
+- **Branch protection**: «PR не мержится с красным CI» — настройка GitHub (required status checks
+  `Quality gates` и `Emulator smoke (API 26/36)`), в репозитории её зафиксировать нельзя.
+- **Проверено локально**: YAML валиден, `bash -n tools/ci-emulator-smoke.sh` проходит; сам
+  workflow запускается только на GitHub Actions (в этой среде нет runner'а).
 
 ---
 
