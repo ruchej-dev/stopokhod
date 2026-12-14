@@ -197,7 +197,13 @@ jobs:
             fi
           fi
           python3 tools/telegram/render.py "$VERSION" "$GITHUB_REPOSITORY" > /tmp/message.txt
-          echo "the post: $(wc -l < /tmp/message.txt) lines, $(wc -c < /tmp/message.txt) bytes"
+          test -f docs/social-preview.png || { echo "docs/social-preview.png is missing" >&2; exit 1; }
+          CHARS=$(python3 -c "print(len(open('/tmp/message.txt', encoding='utf-8').read()))")
+          echo "the post: $CHARS chars, $(wc -l < /tmp/message.txt) lines, $(wc -c < /tmp/message.txt) bytes"
+          if [ "$CHARS" -gt 1024 ]; then
+            echo "Telegram photo caption limit is 1024 characters, got $CHARS" >&2
+            exit 1
+          fi
           if [ "${DRY_RUN:-false}" = "true" ]; then
             echo "--- dry run: this is the message, nothing is sent ---"
             cat /tmp/message.txt
@@ -217,7 +223,7 @@ jobs:
             -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/$METHOD" \
             "${MEDIA[@]}" "${EXTRA[@]}" \
             -F "chat_id=$TELEGRAM_CHAT_ID" \
-            -F "caption=</tmp/message.txt")
+            --form-string "caption=$(cat /tmp/message.txt)")
           head -c 400 /tmp/telegram.json; echo
           if [ "$CODE" != "200" ]; then
             echo "Telegram answered $CODE — the chat id is wrong, or the bot is not a member of the group" >&2
