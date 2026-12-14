@@ -3,6 +3,7 @@ package com.stopokhod.app.core.data.settings
 import android.util.Log
 import androidx.datastore.core.DataStore
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
@@ -29,11 +30,13 @@ import java.io.IOException
  * main thread never touches the disk and a reader never sees a half-written state. The legacy
  * `SharedPreferences` file is imported exactly once by [initialize].
  */
+@Suppress("TooManyFunctions")
 class DataStoreSettingsRepository
     internal constructor(
         private val store: DataStore<Settings>,
         private val legacy: LegacySettings,
         private val appIcons: AppIconGateway,
+        private val languageGateway: AppLanguageGateway,
         private val scope: CoroutineScope,
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ) : SettingsRepository {
@@ -43,7 +46,7 @@ class DataStoreSettingsRepository
                 .catch { e ->
                     Log.e(TAG, "Cannot read settings; using defaults", e)
                     emit(Settings.getDefaultInstance())
-                }.map { it.toUserSettings() }
+                }.map { it.toDomain() }
                 .stateIn(scope, SharingStarted.Eagerly, UserSettings())
 
         override val goal: StateFlow<Goal> = derived { it.goal }
@@ -70,6 +73,11 @@ class DataStoreSettingsRepository
          */
         override suspend fun initialize() {
             migrateLegacySettings()
+            ensureLanguageChosen()
+            val language = readSettings().appLanguage
+            languageGateway.apply(language).onFailure {
+                Log.w(TAG, "Cannot apply the app language ${language.name}", it)
+            }
 
             // Activity aliases can be reset to the manifest state after an app update, so the
             // stored icon is reconciled on every cold start, off the main thread (AUDIT.md O3).
@@ -103,6 +111,15 @@ class DataStoreSettingsRepository
 
         override suspend fun setTrackingPaused(paused: Boolean): Result<Unit> =
             update { it.copy(trackingPaused = paused) }
+
+        override suspend fun setAppLanguage(language: AppLanguage): Result<Unit> {
+            val applied = languageGateway.apply(language)
+            if (applied.isFailure) {
+                Log.w(TAG, "Cannot switch the app language to ${language.name}", applied.exceptionOrNull())
+                return applied
+            }
+            return update { it.copy(appLanguage = language) }
+        }
 
         override suspend fun setCrashReportsOptOut(optOut: Boolean): Result<Unit> =
             update { it.copy(crashReportsOptOut = optOut) }
@@ -156,12 +173,17 @@ class DataStoreSettingsRepository
                     return
                 }
 
+                val detected = AppLanguage.fromSystemLanguage(languageGateway.systemLanguage())
                 val legacyValues = legacy.read()
                 store.updateData { current ->
                     if (current.schemaVersion >= SettingsRepository.SCHEMA_VERSION) {
                         current
                     } else {
-                        (legacyValues ?: current.toUserSettings()).toProto()
+                        // Neither the legacy store nor the first proto version had a language
+                        // choice: the first launch after the update detects it from the system.
+                        (legacyValues ?: current.toUserSettings(fallbackLanguage = detected))
+                            .copy(appLanguage = detected)
+                            .toProto()
                     }
                 }
                 legacy.clear()
@@ -173,9 +195,35 @@ class DataStoreSettingsRepository
             }
         }
 
+        /** Persists the system-detected language the first time a version without it is opened. */
+        private suspend fun ensureLanguageChosen() {
+            try {
+                val stored = store.data.first()
+                if (stored.appLanguage != AppLanguageVariant.APP_LANGUAGE_VARIANT_UNSPECIFIED) return
+                val detected = AppLanguage.fromSystemLanguage(languageGateway.systemLanguage())
+                store.updateData { current ->
+                    if (current.appLanguage != AppLanguageVariant.APP_LANGUAGE_VARIANT_UNSPECIFIED) {
+                        current
+                    } else {
+                        current.toBuilder().setAppLanguage(detected.toProtoVariant()).build()
+                    }
+                }
+                Log.i(TAG, "Detected the app language ${detected.name} from the system locale")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                Log.e(TAG, "Cannot persist the detected app language; the next start retries", e)
+            }
+        }
+
+        private fun Settings.toDomain(): UserSettings =
+            toUserSettings(
+                fallbackLanguage = AppLanguage.fromSystemLanguage(languageGateway.systemLanguage()),
+            )
+
         private suspend fun readSettings(): UserSettings =
             try {
-                store.data.first().toUserSettings()
+                store.data.first().toDomain()
             } catch (e: IOException) {
                 Log.e(TAG, "Cannot read settings", e)
                 UserSettings()
@@ -183,7 +231,7 @@ class DataStoreSettingsRepository
 
         private suspend fun update(transform: (UserSettings) -> UserSettings): Result<Unit> =
             try {
-                store.updateData { current -> transform(current.toUserSettings()).toProto() }
+                store.updateData { current -> transform(current.toDomain()).toProto() }
                 Result.success(Unit)
             } catch (e: IOException) {
                 Log.e(TAG, "Cannot save the user settings", e)

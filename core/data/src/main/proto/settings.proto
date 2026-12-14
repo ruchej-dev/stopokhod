@@ -42,10 +42,21 @@ message Settings {
 
   // True only when the user explicitly opted in to anonymous local analytics events.
   bool analytics_opt_in = 9;
+
+  // App UI language. 0 means "not chosen yet": the first launch detects it from the system
+  // language (Russian, or English for anything else) and persists the detected value.
+  AppLanguageVariant app_language = 10;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the
 // persisted meaning of a value.
+// Explicit numbers keep the persisted meaning stable across Kotlin renames.
+enum AppLanguageVariant {
+  APP_LANGUAGE_VARIANT_UNSPECIFIED = 0;
+  APP_LANGUAGE_VARIANT_ENGLISH = 1;
+  APP_LANGUAGE_VARIANT_RUSSIAN = 2;
+}
+
 enum AppIconVariant {
   APP_ICON_VARIANT_UNSPECIFIED = 0;
   APP_ICON_VARIANT_WARM = 1;

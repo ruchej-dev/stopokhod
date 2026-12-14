@@ -25,4 +25,6 @@ data class UserSettings(
     val crashReportsOptOut: Boolean = false,
     /** Opt-in to anonymous local analytics events; disabled by default. */
     val analyticsOptIn: Boolean = false,
+    /** Selected UI language; first launch detects it from the system language. */
+    val appLanguage: AppLanguage = AppLanguage.DEFAULT,
 )

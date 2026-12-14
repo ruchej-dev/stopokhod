@@ -3,6 +3,7 @@ package com.stopokhod.app.feature.settings
 import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
@@ -29,8 +30,10 @@ data class SettingsUiState(
     val stepLength: StepLength = StepLength.Default,
     val sensitivity: Sensitivity = Sensitivity.Default,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val appLanguage: AppLanguage = AppLanguage.DEFAULT,
     val saveFailed: Boolean = false,
     val iconChangeFailed: Boolean = false,
+    val languageChangeFailed: Boolean = false,
     /** Opt-out of local crash reports; collection is on by default. */
     val crashReportsOptOut: Boolean = false,
     /** Opt-in to anonymous local analytics; off by default. */
@@ -45,6 +48,7 @@ data class SettingsUiState(
             iconChangeFailed: Boolean,
             lastCrash: CrashReport?,
             dataAction: DataActionState = DataActionState(),
+            languageChangeFailed: Boolean = false,
         ): SettingsUiState =
             SettingsUiState(
                 goal = settings.goal,
@@ -52,8 +56,10 @@ data class SettingsUiState(
                 stepLength = settings.stepLength,
                 sensitivity = settings.sensitivity,
                 appIcon = settings.appIcon,
+                appLanguage = settings.appLanguage,
                 saveFailed = saveFailed,
                 iconChangeFailed = iconChangeFailed,
+                languageChangeFailed = languageChangeFailed,
                 crashReportsOptOut = settings.crashReportsOptOut,
                 analyticsOptIn = settings.analyticsOptIn,
                 lastCrash = lastCrash,

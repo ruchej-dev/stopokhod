@@ -26,6 +26,16 @@
         <!-- Macrobenchmark profiling on release-like builds (shell only, no user data). -->
         <profileable android:shell="true" />
 
+        <!-- Lets AppCompat store the chosen app language and apply it before the first frame. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
         <!-- One activity; launch goes only through one of the aliases below.
              Switching the icon in settings enables the selected alias. -->
         <activity

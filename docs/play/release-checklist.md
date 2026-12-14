@@ -9,8 +9,8 @@ the repository.
 - [x] `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck verifyRoborazziDebug`
   and the Kover gates are green — 262 tests, 0 failures
 - [x] `./gradlew :app:assembleRelease :app:bundleRelease` green; AAB built with R8 + resource shrinking
-- [x] Size: release APK 2.0 MB; AAB 4.4 MB (of which 2.5 MB is `BUNDLE-METADATA/.../proguard.map`
-  for Play deobfuscation; the shipped base payload is ~1.9 MB); baseline profile present
+- [x] Size: release APK 2.3 MB; AAB 4.9 MB (of which 2.6 MB is `BUNDLE-METADATA/.../proguard.map`
+  for Play deobfuscation; the shipped base payload is ~2.3 MB); baseline profile present
 - [x] Version bumped: `version.properties` → `versionCode 2`, `versionName 1.1.0`
 - [x] `CHANGELOG.md` entry (English) and Russian release notes in `docs/play/release-notes-ru.md`
 - [x] Debug-only demo panel removed from the release build (source-set split)
@@ -25,6 +25,8 @@ the repository.
 - [x] Permission revoke/restore flow, rationale card, app settings link
 - [x] Launcher icon switch and restore after cold start
 - [x] Both languages, dark theme, 200% font
+- [x] In-app language switch: first launch detects the system language, unsupported system
+  languages fall back to English, and the explicit choice survives `force-stop`
 
 ## Play Console [manual]
 
@@ -56,3 +58,8 @@ the repository.
   and no debug strings/resources ("Demo mode") remain in the release APK.
 - Manifest check (`aapt2 dump xmltree`): `fullBackupContent` and `dataExtractionRules` present;
   permission list has no `INTERNET`.
+- Language: fresh install on `en-US` detected English (`app_language = ENGLISH`,
+  `cmd locale get-app-locales` → `[en]`); switching to Русский in Settings recreated the
+  activity, showed Russian UI/formats and `[ru]`; the choice survived `force-stop`.
+- 272 unit/Robolectric/Compose tests and 33 Roborazzi goldens are green, including the new
+  language section in Settings.

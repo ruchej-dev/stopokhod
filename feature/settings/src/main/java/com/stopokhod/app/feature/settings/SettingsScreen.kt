@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +56,7 @@ import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatTimestamp
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 
 @Composable
 fun SettingsRoute(
@@ -74,6 +76,7 @@ fun SettingsRoute(
         onWeightChange = viewModel::setWeight,
         onSensitivityChange = viewModel::setSensitivity,
         onAppIconSelect = viewModel::setAppIcon,
+        onLanguageSelect = viewModel::setAppLanguage,
         onResetToday = viewModel::resetToday,
         onCrashReportsOptOutChange = viewModel::setCrashReportsOptOut,
         onAnalyticsOptInChange = viewModel::setAnalyticsOptIn,
@@ -93,6 +96,7 @@ fun SettingsScreen(
     onSensitivityChange: (Int) -> Unit,
     onAppIconSelect: (AppIcon) -> Unit,
     onResetToday: () -> Unit,
+    onLanguageSelect: (AppLanguage) -> Unit = {},
     onCrashReportsOptOutChange: (Boolean) -> Unit = {},
     onAnalyticsOptInChange: (Boolean) -> Unit = {},
     onClearCrashReport: () -> Unit = {},
@@ -123,6 +127,10 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(8.dp))
+
+        LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
+
+        Spacer(Modifier.height(16.dp))
 
         SectionCard(title = stringResource(R.string.settings_section_goal)) {
             SettingSlider(
@@ -270,6 +278,54 @@ fun SettingsScreen(
                 ) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun LanguageSection(
+    state: SettingsUiState,
+    onLanguageSelect: (AppLanguage) -> Unit,
+) {
+    SectionCard(
+        title = stringResource(R.string.settings_section_language),
+        modifier = Modifier.testTag("settings_language"),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_language_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        AppLanguage.entries.forEach { language ->
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { onLanguageSelect(language) }
+                        .testTag("settings_language_${language.name}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(
+                    selected = state.appLanguage == language,
+                    onClick = null,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(language.titleRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        if (state.languageChangeFailed) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_language_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("settings_language_error"),
+            )
+        }
     }
 }
 

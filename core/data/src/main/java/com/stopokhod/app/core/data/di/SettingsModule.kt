@@ -2,7 +2,9 @@ package com.stopokhod.app.core.data.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import com.stopokhod.app.core.data.settings.AppCompatLanguageGateway
 import com.stopokhod.app.core.data.settings.AppIconGateway
+import com.stopokhod.app.core.data.settings.AppLanguageGateway
 import com.stopokhod.app.core.data.settings.DataStoreSettingsRepository
 import com.stopokhod.app.core.data.settings.LegacySettings
 import com.stopokhod.app.core.data.settings.Settings
@@ -42,16 +44,24 @@ internal object SettingsModule {
 
     @Provides
     @Singleton
+    internal fun appLanguageGateway(
+        @ApplicationContext context: Context,
+    ): AppLanguageGateway = AppCompatLanguageGateway(context)
+
+    @Provides
+    @Singleton
     internal fun settingsRepository(
         store: DataStore<Settings>,
         legacy: LegacySettings,
         appIcons: AppIconGateway,
+        languageGateway: AppLanguageGateway,
         @ApplicationScope scope: CoroutineScope,
     ): SettingsRepository =
         DataStoreSettingsRepository(
             store = store,
             legacy = legacy,
             appIcons = appIcons,
+            languageGateway = languageGateway,
             scope = scope,
         )
 }

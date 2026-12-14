@@ -8,6 +8,7 @@ import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
@@ -253,6 +254,36 @@ class SettingsViewModelTest {
             }
         }
 
+    @Test
+    fun `a successful language switch is stored and shown`() =
+        runTest {
+            viewModel.uiState.test {
+                assertEquals(AppLanguage.ENGLISH, awaitItem().appLanguage)
+
+                viewModel.setAppLanguage(AppLanguage.RUSSIAN)
+                val state = awaitItem()
+                assertEquals(AppLanguage.RUSSIAN, state.appLanguage)
+                assertFalse(state.languageChangeFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed language switch is visible and keeps the previous language`() =
+        runTest {
+            settings.failLanguage = true
+
+            viewModel.uiState.test {
+                assertEquals(AppLanguage.ENGLISH, awaitItem().appLanguage)
+
+                viewModel.setAppLanguage(AppLanguage.RUSSIAN)
+                val state = awaitItem()
+                assertTrue(state.languageChangeFailed)
+                assertEquals(AppLanguage.ENGLISH, state.appLanguage)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
     private class FakeDataManagement : DataManagement {
         var exportDays = 0
         var failExport = false
@@ -300,6 +331,7 @@ class SettingsViewModelTest {
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
         var failNext = false
         var failIcon = false
+        var failLanguage = false
 
         fun update(transform: (UserSettings) -> UserSettings) {
             settingsFlow.value = transform(settingsFlow.value)
@@ -336,6 +368,11 @@ class SettingsViewModelTest {
         override suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
             if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))
             return write { it.copy(appIcon = icon) }
+        }
+
+        override suspend fun setAppLanguage(language: AppLanguage): Result<Unit> {
+            if (failLanguage) return Result.failure(IllegalStateException("locale switch failed"))
+            return write { it.copy(appLanguage = language) }
         }
 
         override suspend fun resetToDefaults(): Result<Unit> = write { UserSettings() }

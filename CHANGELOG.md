@@ -10,6 +10,9 @@ First product-ready release after the R0–R5 refactor.
 
 ### Added
 
+- **Language switch** in Settings: English / Русский with immediate apply. On first launch the
+  app detects the language from the system (Russian for `ru`, English for `en` and every other
+  system language) and stores that choice; later changes win over the system language.
 - **Export CSV** in Settings → Data: writes the full step history (`date,steps`, ISO dates, UTF-8)
   through the system document picker, with no storage permissions.
 - **Delete all data** in Settings → Data with a confirmation dialog: clears the Room history,

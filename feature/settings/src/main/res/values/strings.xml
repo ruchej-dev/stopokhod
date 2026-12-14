@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 <string name="settings_title">Settings</string>
+<string name="settings_section_language">Language</string>
+<string name="settings_language_desc">On first launch the app follows the system language and falls back to English for unsupported languages. Your choice is saved.</string>
+<string name="language_english">English</string>
+<string name="language_russian">Russian</string>
+<string name="settings_language_error">The language could not be changed. Please try again.</string>
 <string name="settings_section_goal">Goal and parameters</string>
 <string name="settings_goal_title">Steps per day</string>
 <string name="settings_goal_desc">Daily goal; the progress ring on the Today screen is based on it.</string>

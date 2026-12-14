@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.data.settings
 
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
@@ -15,7 +16,7 @@ import com.stopokhod.app.core.model.Weight
  * [SettingsRepository.SCHEMA_VERSION], which is what makes the one-time SharedPreferences
  * migration idempotent.
  */
-internal fun Settings.toUserSettings(): UserSettings =
+internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage.DEFAULT): UserSettings =
     UserSettings(
         goal = if (goal > 0) Goal.of(goal) else Goal.Default,
         weight = if (weightKg > 0f) Weight.of(weightKg) else Weight.Default,
@@ -25,6 +26,7 @@ internal fun Settings.toUserSettings(): UserSettings =
         trackingPaused = trackingPaused,
         crashReportsOptOut = crashReportsOptOut,
         analyticsOptIn = analyticsOptIn,
+        appLanguage = appLanguage.toDomain() ?: fallbackLanguage,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -39,7 +41,21 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setTrackingPaused(trackingPaused)
         .setCrashReportsOptOut(crashReportsOptOut)
         .setAnalyticsOptIn(analyticsOptIn)
+        .setAppLanguage(appLanguage.toProtoVariant())
         .build()
+
+internal fun AppLanguage.toProtoVariant(): AppLanguageVariant =
+    when (this) {
+        AppLanguage.ENGLISH -> AppLanguageVariant.APP_LANGUAGE_VARIANT_ENGLISH
+        AppLanguage.RUSSIAN -> AppLanguageVariant.APP_LANGUAGE_VARIANT_RUSSIAN
+    }
+
+private fun AppLanguageVariant.toDomain(): AppLanguage? =
+    when (this) {
+        AppLanguageVariant.APP_LANGUAGE_VARIANT_ENGLISH -> AppLanguage.ENGLISH
+        AppLanguageVariant.APP_LANGUAGE_VARIANT_RUSSIAN -> AppLanguage.RUSSIAN
+        else -> null
+    }
 
 private fun AppIcon.toProto(): AppIconVariant =
     when (this) {

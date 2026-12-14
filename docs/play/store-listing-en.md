@@ -28,8 +28,8 @@ FEATURES
 • Today: progress ring towards your daily goal, steps, distance and burned calories.
 • Report: weekly totals and average, a bar chart for the week, and the last 30 days as a list.
 • Profile: your parameters, phone sensor capabilities and how steps are counted.
-• Settings: daily goal, step length, weight, sensitivity, launcher icon, crash reports and
-  analytics opt-in, plus data export and deletion.
+• Settings: UI language (English / Русский), daily goal, step length, weight, sensitivity,
+  launcher icon, crash reports and analytics opt-in, plus data export and deletion.
 • Four launcher icons to choose from.
 • English and Russian, light and dark theme, large font support.
 

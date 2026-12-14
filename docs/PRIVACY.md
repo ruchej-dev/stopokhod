@@ -8,7 +8,7 @@ third-party SDKs and does not send any data off the device.
 | Data | Where | Why |
 |---|---|---|
 | Daily step counts (last 365 days) | Room database (`steps_day`) | Today screen, weekly and monthly report |
-| Settings (goal, weight, step length, sensitivity, icon, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
+| Settings (goal, weight, step length, sensitivity, icon, language, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
 | Launcher icon choice | Proto DataStore + `PackageManager` aliases | Restore the chosen icon after an update |
 | Last crash report (optional, see below) | App-private file `files/crash_reports/last_crash.txt` | Show what went wrong in the app or in the step service |
 

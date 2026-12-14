@@ -30,9 +30,9 @@
   недели, список последних 30 дней с полосками.
 - **Профиль** — мои параметры, возможности телефона (какие датчики есть),
   описание того, как считаются шаги.
-- **Настройки** (шестерёнка в шапке) — цель в шагах, длина шага, вес,
-  чувствительность, выбор иконки, экспорт CSV, «удалить все данные», сброс счётчика
-  за сегодня и локальная диагностика.
+- **Настройки** (шестерёнка в шапке) — язык интерфейса (English / Русский),
+  цель в шагах, длина шага, вес, чувствительность, выбор иконки, экспорт CSV,
+  «удалить все данные», сброс счётчика за сегодня и локальная диагностика.
 
 ## Иконка и её выбор
 
@@ -156,7 +156,7 @@ tools/
 echo "sdk.dir=/путь/к/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug-сборка
 ./gradlew assembleRelease      # подписанный release
-./gradlew testDebugUnitTest :core:model:test    # 262 юнит-теста
+./gradlew testDebugUnitTest :core:model:test    # 272 юнит-теста
 ```
 
 Требуется JDK 17. Проект фиксирует toolchain для компиляции и тестов (`jvmToolchain(17)`),
@@ -186,8 +186,8 @@ org.gradle.java.home=/путь/к/jdk-17
 
 | Файл | Размер | Подпись |
 |---|---|---|
-| `dist/stopokhod-1.1.0-release.aab` | 4.4 МБ | release-keystore (для Play) |
-| `dist/stopokhod-1.1.0-release.apk` | 2.0 МБ | release-keystore (для установки вручную) |
+| `dist/stopokhod-1.1.0-release.aab` | 4.9 МБ | release-keystore (для Play) |
+| `dist/stopokhod-1.1.0-release.apk` | 2.3 МБ | release-keystore (для установки вручную) |
 
 Подпись настраивается через `keystore.properties` (в git не попадает,
 .gitignore):
@@ -247,7 +247,7 @@ python3 tools/feed_walk.py          # 12 с «ходьбы» ≈ 24 шага
 ## Проверено
 
 - `./gradlew assembleDebug` — успешно;
-- `./gradlew testDebugUnitTest` — 262/262 юнит-, Robolectric- и Compose UI-тестов
+- `./gradlew testDebugUnitTest` — 272/272 юнит-, Robolectric- и Compose UI-тестов
   (подсчёт, хранилища, трекинг, ViewModel'и, экраны, скриншоты);
 - запуск на эмуляторе Android 14 (x86_64): навигация по трём вкладкам, настройки
   по шестерёнке, определение датчиков (`Акселерометр — есть`, счётчика нет);

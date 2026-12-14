@@ -348,6 +348,19 @@ O*, B* используются ниже для трассировки). Пра�
 - **Play-пакет**: `docs/play/*` (Data Safety, permissions, content rating, листинг en/ru,
   release notes, чек-лист) и `CHANGELOG.md`; внешние шаги (Play Console, публикация политики по
   HTTPS, промоушен треков) остаются ручными и перечислены в чек-листе.
+- **Переключатель языка (закрыт пропуск R3.6/R5.3)**: `AppLanguage` (`ENGLISH`/`RUSSIAN`) +
+  поле `app_language = 10` в `settings.proto` (enum с явными номерами, `0` = ещё не выбран).
+  При первом запуске `DataStoreSettingsRepository.initialize()` определяет язык по системе
+  (`ru` → русский, всё остальное, включая неподдерживаемые языки, → английский) и сохраняет
+  выбор; дальше явный выбор пользователя главнее системного языка. Применение —
+  `AppLanguageGateway`: `LocaleManager` на API 33+ и `AppCompatDelegate` (AppCompatActivity +
+  `autoStoreLocales`) на API 26–32; тема переведена на `Theme.AppCompat.*`, добавлена
+  зависимость `androidx.appcompat 1.8.0` в каталог. В настройках секция «Язык» с двумя
+  вариантами и ошибкой смены; в манифесте — `AppLocalesMetadataHolderService` с
+  `autoStoreLocales=true`, чтобы холодный старт сразу шёл на выбранном языке. Проверено на
+  эмуляторе: первый запуск на `en-US` → `app_language = ENGLISH`, переключение на русский
+  пересоздаёт Activity и даёт `[ru]` в `cmd locale get-app-locales` и русский UI; после
+  `force-stop` выбор сохраняется.
 - **Проверка R5 на эмуляторе API 34**: обновление установленной 1.0.0 → 1.1.0 без потери данных
   (`steps_day` 2000 шагов и `settings.pb` на месте); экспорт CSV через DocumentsUI дал
   `date,steps\r\n2026-12-14,2000\r\n`; «удалить все данные» очистило `steps_day`/`meta`,

@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.data.settings
 
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
  * An interface so that screens and ViewModels can be tested with hand-written fakes; the
  * DataStore Proto implementation is [DataStoreSettingsRepository] (docs/REFACTOR_PLAN.md R4.1).
  */
+@Suppress("TooManyFunctions")
 interface SettingsRepository {
     /** Current settings; product defaults until the first read from disk completes. */
     val settings: StateFlow<UserSettings>
@@ -56,6 +58,9 @@ interface SettingsRepository {
 
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>
+
+    /** Applies and stores the app language chosen by the user. */
+    suspend fun setAppLanguage(language: AppLanguage): Result<Unit>
 
     /** Resets every setting to the product default, including the launcher icon. */
     suspend fun resetToDefaults(): Result<Unit>

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 <string name="settings_title">Настройки</string>
+<string name="settings_section_language">Язык</string>
+<string name="settings_language_desc">При первом запуске приложение само определяет язык по системе, а для неподдерживаемых языков выбирает английский. Ваш выбор сохраняется.</string>
+<string name="language_english">Английский</string>
+<string name="language_russian">Русский</string>
+<string name="settings_language_error">Не удалось сменить язык. Попробуйте ещё раз.</string>
 <string name="settings_section_goal">Цель и параметры</string>
 <string name="settings_goal_title">Количество шагов в день</string>
 <string name="settings_goal_desc">Дневная цель, от неё считается прогресс на главном экране.</string>

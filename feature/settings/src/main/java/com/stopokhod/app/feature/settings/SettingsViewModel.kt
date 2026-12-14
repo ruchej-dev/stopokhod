@@ -7,6 +7,7 @@ import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,18 +34,25 @@ class SettingsViewModel
         private val dataManagement: DataManagement,
     ) : ViewModel() {
         private val saveFailed = MutableStateFlow(false)
-        private val iconChangeFailed = MutableStateFlow(false)
+        private val switchFailures = MutableStateFlow(SwitchFailures())
         private val dataAction = MutableStateFlow(DataActionState())
 
         val uiState: StateFlow<SettingsUiState> =
             combine(
                 settings.settings,
                 saveFailed.asStateFlow(),
-                iconChangeFailed.asStateFlow(),
+                switchFailures.asStateFlow(),
                 crashReporting.lastReport,
                 dataAction.asStateFlow(),
-            ) { userSettings, saveFailed, iconChangeFailed, lastCrash, dataAction ->
-                SettingsUiState.from(userSettings, saveFailed, iconChangeFailed, lastCrash, dataAction)
+            ) { userSettings, saveFailed, failures, lastCrash, dataAction ->
+                SettingsUiState.from(
+                    settings = userSettings,
+                    saveFailed = saveFailed,
+                    iconChangeFailed = failures.icon,
+                    lastCrash = lastCrash,
+                    dataAction = dataAction,
+                    languageChangeFailed = failures.language,
+                )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
         fun setGoal(value: Int) = save { settings.setGoal(value) }
@@ -57,7 +65,16 @@ class SettingsViewModel
 
         fun setAppIcon(icon: AppIcon) {
             viewModelScope.launch {
-                iconChangeFailed.value = settings.setAppIcon(icon).isFailure
+                val failed = settings.setAppIcon(icon).isFailure
+                switchFailures.value = switchFailures.value.copy(icon = failed)
+            }
+        }
+
+        /** Applies and stores the UI language; the platform recreates the activity on success. */
+        fun setAppLanguage(language: AppLanguage) {
+            viewModelScope.launch {
+                val failed = settings.setAppLanguage(language).isFailure
+                switchFailures.value = switchFailures.value.copy(language = failed)
             }
         }
 
@@ -109,10 +126,16 @@ class SettingsViewModel
             SettingsUiState.from(
                 settings = settings.settings.value,
                 saveFailed = saveFailed.value,
-                iconChangeFailed = iconChangeFailed.value,
+                iconChangeFailed = switchFailures.value.icon,
                 lastCrash = crashReporting.lastReport.value,
                 dataAction = dataAction.value,
+                languageChangeFailed = switchFailures.value.language,
             )
+
+        private data class SwitchFailures(
+            val icon: Boolean = false,
+            val language: Boolean = false,
+        )
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L

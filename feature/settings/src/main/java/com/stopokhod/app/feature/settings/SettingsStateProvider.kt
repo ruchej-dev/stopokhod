@@ -25,7 +25,7 @@ class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> {
     override val values =
         sequenceOf(
             SettingsUiState(),
-            SettingsUiState(saveFailed = true, iconChangeFailed = true),
+            SettingsUiState(saveFailed = true, iconChangeFailed = true, languageChangeFailed = true),
             SettingsUiState(
                 crashReportsOptOut = true,
                 analyticsOptIn = true,

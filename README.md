@@ -33,9 +33,9 @@ The launcher icon can be changed right from the settings.
   and the last 30 days as a list with bars.
 - **Profile** — my parameters, phone capabilities (which sensors exist), and a
   description of how steps are counted.
-- **Settings** (gear icon in the top bar) — step goal, stride length, weight,
-  sensitivity, icon choice, CSV export, "delete all data", reset of today's counter
-  and local diagnostics.
+- **Settings** (gear icon in the top bar) — UI language (English / Русский),
+  step goal, stride length, weight, sensitivity, icon choice, CSV export,
+  "delete all data", reset of today's counter and local diagnostics.
 
 ## Icon and how it is selected
 
@@ -162,7 +162,7 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest :core:model:test    # 262 unit tests
+./gradlew testDebugUnitTest :core:model:test    # 272 unit tests
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests
@@ -194,8 +194,8 @@ Ready-made builds (project folder: `stopokhod/`):
 
 | File | Size | Signing |
 |---|---|---|
-| `dist/stopokhod-1.1.0-release.aab` | 4.4 MB | release keystore (for Play) |
-| `dist/stopokhod-1.1.0-release.apk` | 2.0 MB | release keystore (sideload) |
+| `dist/stopokhod-1.1.0-release.aab` | 4.9 MB | release keystore (for Play) |
+| `dist/stopokhod-1.1.0-release.apk` | 2.3 MB | release keystore (sideload) |
 
 Signing is configured through `keystore.properties` (not committed, ignored by
 `.gitignore`):
@@ -256,7 +256,7 @@ absent in release.
 ## Verified
 
 - `./gradlew assembleDebug` — passes;
-- `./gradlew testDebugUnitTest` — 262/262 unit, Robolectric and Compose UI tests
+- `./gradlew testDebugUnitTest` — 272/272 unit, Robolectric and Compose UI tests
   (counting, storage, tracking, ViewModels, screens, screenshots);
 - run on an Android 14 emulator (x86_64): navigation across the three tabs,
   settings behind the gear icon, sensor detection (`Accelerometer — yes`, no

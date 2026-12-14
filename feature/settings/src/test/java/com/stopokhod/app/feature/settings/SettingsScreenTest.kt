@@ -12,6 +12,7 @@ import com.stopokhod.app.core.data.diagnostics.CrashComponent
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,7 @@ class SettingsScreenTest {
     private var clearedCrashes = 0
     private var exports = 0
     private var deletes = 0
+    private var selectedLanguage: AppLanguage? = null
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -54,6 +56,7 @@ class SettingsScreenTest {
                     onSensitivityChange = {},
                     onAppIconSelect = { selectedIcon = it },
                     onResetToday = { resets++ },
+                    onLanguageSelect = { selectedLanguage = it },
                     onCrashReportsOptOutChange = { crashOptOut = it },
                     onAnalyticsOptInChange = { analyticsOptIn = it },
                     onClearCrashReport = { clearedCrashes++ },
@@ -73,6 +76,22 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings_step_length").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_weight").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_sensitivity").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `language options show the current choice and reach the callback`() {
+        setState(SettingsUiState(appLanguage = AppLanguage.ENGLISH))
+
+        rule.onNodeWithTag("settings_language").assertIsDisplayed()
+        rule.onNodeWithTag("settings_language_RUSSIAN").performClick()
+        assertEquals(AppLanguage.RUSSIAN, selectedLanguage)
+    }
+
+    @Test
+    fun `a failed language switch is visible`() {
+        setState(SettingsUiState(languageChangeFailed = true))
+
+        rule.onNodeWithTag("settings_language_error").assertIsDisplayed()
     }
 
     @Test

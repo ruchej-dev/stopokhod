@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
@@ -46,6 +47,7 @@ class SettingsRepositoryTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val appIcons = FakeAppIconGateway()
+    private val languageGateway = FakeLanguageGateway()
     private val legacy = FakeLegacySettings()
     private lateinit var settingsFile: File
     private lateinit var dataStore: DataStore<Settings>
@@ -61,6 +63,7 @@ class SettingsRepositoryTest {
                 store = dataStore,
                 legacy = legacy,
                 appIcons = appIcons,
+                languageGateway = languageGateway,
                 scope = scope,
             )
     }
@@ -294,7 +297,114 @@ class SettingsRepositoryTest {
             assertEquals(AppIcon.HEAD, repository.current().appIcon)
         }
 
+    @Test
+    fun `first launch detects Russian from a Russian system locale`() =
+        runTest {
+            languageGateway.systemLanguageCode = "ru"
+
+            repository.initialize()
+
+            assertEquals(AppLanguage.RUSSIAN, repository.current().appLanguage)
+            assertEquals(
+                AppLanguageVariant.APP_LANGUAGE_VARIANT_RUSSIAN,
+                storedFile().appLanguage,
+            )
+            assertEquals(listOf(AppLanguage.RUSSIAN), languageGateway.applied)
+        }
+
+    @Test
+    fun `first launch falls back to English for an unsupported system language`() =
+        runTest {
+            languageGateway.systemLanguageCode = "fr"
+
+            repository.initialize()
+
+            assertEquals(AppLanguage.ENGLISH, repository.current().appLanguage)
+            assertEquals(
+                AppLanguageVariant.APP_LANGUAGE_VARIANT_ENGLISH,
+                storedFile().appLanguage,
+            )
+            assertEquals(listOf(AppLanguage.ENGLISH), languageGateway.applied)
+        }
+
+    @Test
+    fun `an explicit language choice is stored and applied`() =
+        runTest {
+            repository.initialize()
+            languageGateway.applied.clear()
+
+            val result = repository.setAppLanguage(AppLanguage.RUSSIAN)
+
+            assertTrue(result.isSuccess)
+            assertEquals(listOf(AppLanguage.RUSSIAN), languageGateway.applied)
+            assertEquals(AppLanguage.RUSSIAN, repository.current().appLanguage)
+            assertEquals(AppLanguageVariant.APP_LANGUAGE_VARIANT_RUSSIAN, storedFile().appLanguage)
+        }
+
+    @Test
+    fun `a language already chosen is not re-detected on the next start`() =
+        runTest {
+            repository.initialize()
+            assertTrue(repository.setAppLanguage(AppLanguage.RUSSIAN).isSuccess)
+
+            // The system language changes later; the explicit app choice wins.
+            languageGateway.systemLanguageCode = "en"
+            repository.initialize()
+
+            assertEquals(AppLanguage.RUSSIAN, repository.current().appLanguage)
+        }
+
+    @Test
+    fun `a failed language switch keeps the previous setting`() =
+        runTest {
+            repository.initialize()
+            languageGateway.failure = IllegalStateException("platform refused")
+
+            val result = repository.setAppLanguage(AppLanguage.RUSSIAN)
+
+            assertTrue(result.isFailure)
+            assertEquals(AppLanguage.ENGLISH, repository.current().appLanguage)
+        }
+
+    @Test
+    fun `a stored file without a language detects it on upgrade`() =
+        runTest {
+            // A file written by 1.1.0: schema version is already 1, no app_language field yet.
+            settingsFile.outputStream().use { stream ->
+                Settings
+                    .newBuilder()
+                    .setSchemaVersion(SettingsRepository.SCHEMA_VERSION)
+                    .setGoal(12_000)
+                    .build()
+                    .writeTo(stream)
+            }
+            languageGateway.systemLanguageCode = "ru"
+
+            repository.initialize()
+
+            assertEquals(12_000, repository.current().goal.steps)
+            assertEquals(AppLanguage.RUSSIAN, repository.current().appLanguage)
+            assertEquals(
+                AppLanguageVariant.APP_LANGUAGE_VARIANT_RUSSIAN,
+                storedFile().appLanguage,
+            )
+        }
+
     private fun storedFile(): Settings = settingsFile.inputStream().use { Settings.parseFrom(it) }
+
+    private class FakeLanguageGateway : AppLanguageGateway {
+        var systemLanguageCode: String = "en"
+        var failure: Throwable? = null
+        val applied = mutableListOf<AppLanguage>()
+
+        override fun systemLanguage(): String = systemLanguageCode
+
+        override fun apply(language: AppLanguage): Result<Unit> {
+            failure?.let { return Result.failure(it) }
+            applied += language
+            return Result.success(Unit)
+        }
+    }
 
     private class FakeLegacySettings : LegacySettings {
         var values: UserSettings? = null

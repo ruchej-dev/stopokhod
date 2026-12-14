@@ -195,6 +195,9 @@ class TodayViewModelTest {
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
 
+        override suspend fun setAppLanguage(language: com.stopokhod.app.core.model.AppLanguage): Result<Unit> =
+            Result.success(Unit)
+
         override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }
 
