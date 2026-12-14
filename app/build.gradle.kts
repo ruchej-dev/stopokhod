@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.baselineprofile)
 }
 
 // Release signing parameters live in keystore.properties (git-ignored).
@@ -62,6 +63,14 @@ android {
             isShrinkResources = true
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+
+        // Release-like build for macrobenchmarks: shrunk and non-debuggable, debug-signed so CI
+        // can install it without the release keystore.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -136,6 +145,7 @@ dependencies {
     // Hilt 2.61 bundles a metadata reader capped at Kotlin 2.4; the project compiles with 2.5.
     annotationProcessor(libs.kotlin.metadata.jvm)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.profileinstaller)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -146,7 +156,14 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    baselineProfile(project(":baselineprofile"))
+
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+}
+
+baselineProfile {
+    saveInSrc = true
+    dexLayoutOptimization = true
 }

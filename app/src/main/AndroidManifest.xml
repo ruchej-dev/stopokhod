@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -19,6 +20,9 @@
         android:roundIcon="@mipmap/ic_launcher_warm"
         android:supportsRtl="true"
         android:theme="@style/Theme.Stopokhod.Starting">
+
+        <!-- Macrobenchmark profiling on release-like builds (shell only, no user data). -->
+        <profileable android:shell="true" />
 
         <!-- One activity; launch goes only through one of the aliases below.
              Switching the icon in settings enables the selected alias. -->

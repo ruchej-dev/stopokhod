@@ -18,20 +18,23 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.android.test) apply false
+    alias(libs.plugins.baselineprofile) apply false
 }
 
 // Coverage gate for the core modules (docs/REFACTOR_PLAN.md R4.1).
 val coreCoverageModules = setOf(":core:model", ":core:data", ":core:sensor", ":core:tracking")
 val CORE_COVERAGE_MIN_PERCENT = 70
+val performanceModules = setOf(":benchmark", ":baselineprofile")
 
 // Shared configuration for every module: static analysis, formatting and the Android library
 // defaults. Application-only settings (signing, release shrinking, version) stay in :app.
 subprojects {
     apply(plugin = "dev.detekt")
     apply(plugin = "com.diffplug.spotless")
-    apply(plugin = "org.jetbrains.kotlinx.kover")
+    if (path !in performanceModules) apply(plugin = "org.jetbrains.kotlinx.kover")
 
-    configure<KoverProjectExtension> {
+    if (path !in performanceModules) configure<KoverProjectExtension> {
         reports {
             filters {
                 excludes {

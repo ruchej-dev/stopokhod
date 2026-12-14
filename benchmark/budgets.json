@@ -1,0 +1,16 @@
+{
+  "coldStartup": {
+    "timeToInitialDisplayMs": {
+      "median": 1500,
+      "maximum": 2500
+    }
+  },
+  "reportScroll": {
+    "frameDurationCpuMs": {
+      "P90": 100
+    },
+    "frameOverrunMs": {
+      "P90": 120
+    }
+  }
+}

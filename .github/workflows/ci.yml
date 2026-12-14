@@ -101,10 +101,37 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            bash tools/ci-emulator-smoke.sh || {
+            set -e
+            capture_logs() {
               adb logcat -d > "logcat-api-${{ matrix.api-level }}.txt" || true
-              exit 1
             }
+            bash tools/ci-emulator-smoke.sh || { capture_logs; exit 1; }
+            if [ "${{ matrix.api-level }}" = "36" ]; then
+              # Macrobenchmark budgets on the current API level (release-like build).
+              adb uninstall com.stopokhod.app || true
+              ./gradlew :benchmark:connectedBenchmarkAndroidTest --stacktrace || {
+                capture_logs
+                exit 1
+              }
+              python3 tools/check_benchmark_budget.py \
+                benchmark/budgets.json \
+                benchmark/build/outputs/connected_android_test_additional_output || {
+                capture_logs
+                exit 1
+              }
+            fi
+
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-api-${{ matrix.api-level }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            benchmark/build/outputs/connected_android_test_additional_output/
+            benchmark/build/reports/androidTests/
+            benchmark/budgets.json
 
       - name: Upload logcat on failure
         if: failure()

@@ -39,7 +39,8 @@ O*, B* используются ниже для трассировки). Пра�
 | R4.1 тестовая база | ✅ | Kover 0.9.11 с порогом 70% на `core:*` (факт: model 79%, data 81%, sensor 74%, tracking 87% без Android-обвязки); `StepRepository`/`SettingsRepository` стали интерфейсами (`RoomStepRepository`/`DataStoreSettingsRepository`) ради ручных фейков; Turbine + `coroutines-test` во всех feature-модулях, тесты 4 ViewModel, 4 экранов Compose под Robolectric, `ServiceTrackingController`/`StepRecorder`/`StepSourceController`/`StepNotification`/`TrackingPermissions`/`AndroidSensorGateway`, `MigrationTestHelper` на Room v1; 190 тестов, 0 падений |
 | R4.2 CI | ✅ | `.github/workflows/ci.yml`: job `quality` (JDK 17, кэш Gradle, unit-тесты, lint/detekt/spotless, Kover-порог, `assembleDebug`, артефакты отчётов) и matrix `emulator-smoke` API 26/36 (`tools/ci-emulator-smoke.sh`: установка, разрешения, запуск, foreground-сервис, рестарт после `force-stop`, отсутствие fatal в logcat); включение branch protection остаётся настройкой репозитория на GitHub |
 | R4.3 Screenshot-тесты | ✅ | Roborazzi 1.82.0 в 4 feature-модулях: 32 эталона (`feature/*/src/test/screenshots`) — en/ru × light/dark × шрифт 100/200%; проверка `./gradlew verifyRoborazziDebug` в CI, обновление `./gradlew recordRoborazziDebug`; `roborazzi.record.filePathStrategy` кладёт эталоны в `outputDir` |
-| R4.4–R5.4 | ⏳ | следующие этапы (дальше R4.4) |
+| R4.4 Производительность | ✅ | `androidx.profileinstaller` 1.4.1 в `:app`, `:baselineprofile` (`BaselineProfileRule`: холодный старт + «Отчёт»/скролл) сгенерировал `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` (закоммичены, `dexLayoutOptimization`); `:benchmark` (`MacrobenchmarkRule`: холодный старт и скролл отчёта, `benchmark` build type) + `benchmark/budgets.json` и `tools/check_benchmark_budget.py`; бюджеты проверяются в CI на API 36; на эмуляторе API 34: старт median 524 мс (бюджет 1500), скролл P90 66.6 мс CPU / 68.8 мс overrun (бюджеты 100/120); попутно найден и исправлен R8-баг protobuf-lite (`schemaVersion_`) в `app/proguard-rules.pro`; AAB 3.8 МБ |
+| R4.5–R5.4 | ⏳ | следующие этапы (дальше R4.5) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -261,6 +262,33 @@ O*, B* используются ниже для трассировки). Пра�
   (видно на `settings_ru_light_200.png`); исправление вынесено отдельным коммитом после R4.3.
 - **Проверено**: `./gradlew verifyRoborazziDebug` зелёный на 32 эталонах; эталоны просмотрены
   (Today/Report/Settings ru 200%) — светлая/тёмная темы и оба языка рендерятся корректно.
+
+Технические решения R4.4:
+
+- **Baseline profile генерируется на устройстве и лежит в репозитории**: плагин
+  `androidx.baselineprofile` 1.5.0 (1.4.1 несовместим с AGP 9.5.3 — падает на `TestExtension`;
+  в 1.5 DSL переехал: `saveInSrc`/`dexLayoutOptimization` в `:app`, `useConnectedDevices` в
+  producer-модуле). `./gradlew :app:generateBaselineProfile` прогнал `:baselineprofile` на
+  эмуляторе API 34 и записал `baseline-prof.txt` (старт + «Отчёт»/скролл, 21k правил) и
+  `startup-prof.txt` (старт, `includeInStartupProfile = true`); `profileinstaller` установлен в
+  `:app`, поэтому правила попадают в AAB (`assets/dexopt/baseline.prof`).
+- **R8-баг, найденный макробенчмарком**: в minified-сборке protobuf-lite падал с
+  `Field schemaVersion_ for ... not found` при чтении DataStore (broadcast установки профиля
+  стартует процесс). В `app/proguard-rules.pro` добавлены правила сохранения полей
+  `GeneratedMessageLite`/`Builder`; после этого benchmark-вариант запускается без падений.
+- **Macrobenchmark**: модуль `:benchmark` (`com.android.test`, `targetProjectPath = ":app"`,
+  build type `benchmark` в `:app` — `initWith(release)`, debug-подпись, без `isDebuggable`),
+  `CompilationMode.Partial()`, 5 итераций; `coldStartup` меряет `StartupTimingMetric`, `reportScroll`
+  — `FrameTimingMetric` при трёх свайпах по «Отчету». В `:app` добавлен `<profileable shell="true">`.
+- **Бюджеты**: `benchmark/budgets.json` (старт: median ≤ 1500 мс, max ≤ 2500 мс; скролл:
+  `frameDurationCpuMs` P90 ≤ 100 мс, `frameOverrunMs` P90 ≤ 120 мс — с запасом на CI-эмулятор);
+  `tools/check_benchmark_budget.py` читает JSON Macrobenchmark и падает при превышении/пропаже
+  метрики. CI запускает это на API 36 в том же job'е, что и smoke (эмулятор живёт только внутри
+  `android-emulator-runner`), результаты и logcat загружаются артефактами.
+- **Локальный прогон (эмулятор API 34)**: `coldStartup.timeToInitialDisplayMs` median 524 мс,
+  max 613 мс; `reportScroll.frameDurationCpuMs` P90 66.6 мс, `frameOverrunMs` P90 68.8 мс;
+  `check_benchmark_budget.py` — 4/4 OK. `:app:assembleRelease`/`:app:bundleRelease` зелёные,
+  APK 1.88 МБ, AAB 3.99 МБ (baseline.prof внутри, ~9 КБ в сжатом виде).
 
 ---
 
