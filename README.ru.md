@@ -10,7 +10,7 @@
 - **Название:** Стопоход
 - **applicationId:** `com.stopokhod.app`
 - **minSdk 26, targetSdk 36**
-- **Поддержать проект:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (бесплатно, без рекламы и доступа в сеть)
+- **Поддержать проект:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (бесплатно, без рекламы; единственный запрос в сеть — необязательная проверка обновлений на GitHub)
 
 | Сегодня | Отчёт | Профиль | Настройки |
 |---|---|---|---|
@@ -32,7 +32,8 @@
   описание того, как считаются шаги.
 - **Настройки** (шестерёнка в шапке) — язык интерфейса (English / Русский),
   цель в шагах, длина шага, вес, чувствительность, выбор иконки, экспорт CSV,
-  «удалить все данные», сброс счётчика за сегодня и локальная диагностика.
+  «удалить все данные», сброс счётчика за сегодня, локальная диагностика и раздел
+  **«О приложении»** с версией и проверкой обновлений на GitHub.
 
 ## Иконка и её выбор
 
@@ -110,45 +111,43 @@ foreground/background разведены):
 ## Структура
 
 ```
-app/src/main/java/com/stopokhod/app/
-├── StopokhodApplication.kt          # синглтоны репозиториев + иконка при старте
-├── domain/                          # чистые use case'ы: без Android-типов
-│   ├── CalculateMetrics.kt          # дистанция, калории, прогресс цели
-│   ├── StepReport.kt                # BuildReport: неделя + окно 30 дней
-│   └── UserSettings.kt              # валидированные настройки в домене
-├── data/
-│   ├── StepCounter.kt               # чистая логика подсчёта (16 тестов)
-│   ├── StepRepository.kt            # шаги за день + очередь записи
-│   ├── StepDay.kt                   # домен: LocalDate + шаги
-│   ├── LegacySteps.kt               # чтение старого step_store.xml (только импорт)
-│   ├── local/                       # Room: steps_day + meta, импорт, retention
-│   ├── settings/                    # Proto DataStore: настройки + импорт старых
-│   ├── Sensitivity.kt               # пороги (4 теста)
-│   ├── DeviceCapabilities.kt        # опрос датчиков телефона
-│   ├── StepSourceType.kt            # источник шагов
-│   └── AppIcon.kt                   # варианты иконки + переключение alias'ов
-├── sensor/
-│   └── AccelerometerStepDetector.kt # детектор по ускорению (5 тестов)
-├── service/
-│   ├── StepCounterService.kt        # foreground service, выбор источника
-│   └── BootReceiver.kt              # автозапуск после ребута
-└── ui/
-    ├── MainActivity.kt              # разрешения, edge-to-edge
-    ├── MainScreen.kt                # NavHost + нижняя навигация
-    ├── today/                       # TodayScreen + ViewModel + UiState
-    ├── report/                      # ReportScreen + ViewModel + UiState
-    ├── profile/                     # ProfileScreen + ViewModel + UiState
-    ├── settings/                    # SettingsScreen + ViewModel + UiState
-    ├── Format.kt                    # русские числа и даты
-    ├── components/                  # карточки, кольцо, график, слайдеры
-    └── theme/Theme.kt
+app/                               # composition root: Hilt, навигация, разрешения, иконки
+├── MainActivity.kt, MainScreen.kt # splash, type-safe NavHost, нижняя навигация
+└── res/                           # строки приложения, правила бэкапа, alias'ы иконок
+
+core/
+├── model/                         # чистый Kotlin-домен: StepDay, StepCounter, value classes,
+│                                  #   CalculateMetrics, BuildReport, AppLanguage, Clock
+├── data/                          # Room-история, Proto DataStore настроек, репозитории,
+│                                  #   DataManagement (CSV/удаление), диагностика,
+│                                  #   AppLanguageGateway и проверка обновлений на GitHub
+├── sensor/                        # SensorGateway, DeviceCapabilities, стратегии источников
+├── tracking/                      # foreground-сервис, нотификация, boot/day-change ресиверы
+└── designsystem/                  # тема Material 3, общие компоненты и форматтеры
+
+feature/
+├── today/                         # экран «Сегодня», ViewModel, UiState
+├── report/                        # экран «Отчёт», ViewModel, UiState, график недели
+├── profile/                       # экран «Профиль», ViewModel, UiState
+└── settings/                      # экран «Настройки» (язык, данные, «О приложении»)
+
+baselineprofile/                   # генератор Baseline Profile
+benchmark/                         # Macrobenchmark старта/отчёта + budgets.json
 
 tools/
-├── make_icons.py                    # рисует варианты иконки (SVG → PNG)
-├── install_icons.py                 # раскладывает иконки в res/ (5 плотностей)
-├── make_social_preview.py           # docs/social-preview.png для GitHub
-└── feed_walk.py                     # синтетическая «ходьба» в эмулятор
+├── make_release.sh                # локальный релиз: версия, проверки, APK/AAB, dist/
+├── changelog_section.py           # извлекает раздел CHANGELOG для release notes
+├── android-env.sh                 # общий поиск SDK для run-скриптов
+├── make_icons.py                  # рисует варианты иконки (SVG → PNG)
+├── install_icons.py               # раскладывает иконки в res/ (5 плотностей)
+├── make_social_preview.py         # docs/social-preview.png для GitHub
+├── check_benchmark_budget.py      # проверка бюджетов в CI
+├── ci-emulator-smoke.sh           # smoke-тест эмулятора в CI
+└── feed_walk.py                   # синтетическая «ходьба» в эмулятор
 ```
+
+Порядок релиза и GitHub Actions workflow **Release** описаны в
+[`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Сборка и тесты
 
@@ -156,7 +155,8 @@ tools/
 echo "sdk.dir=/путь/к/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug-сборка
 ./gradlew assembleRelease      # подписанный release
-./gradlew testDebugUnitTest :core:model:test    # 272 юнит-теста
+./gradlew testDebugUnitTest :core:model:test    # JVM/Robolectric/Compose-тесты
+tools/make_release.sh 1.2.0    # версия + проверки + подписанные APK/AAB + dist
 ```
 
 Требуется JDK 17. Проект фиксирует toolchain для компиляции и тестов (`jvmToolchain(17)`),
@@ -181,13 +181,15 @@ org.gradle.java.home=/путь/к/jdk-17
 - [`docs/AUDIT.md`](docs/AUDIT.md) — находки с идентификаторами (P0-*, A*, L*, O*, B*).
 - [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) — этапы R0–R5, задачи, критерии приёмки,
   трассировка находок.
+- [`docs/RELEASING.md`](docs/RELEASING.md) — релизный процесс, секреты подписи, проверка обновлений.
+- [`docs/play/`](docs/play/README.md) — пакет для публикации в Play (en/ru).
 
 Готовые сборки (папка проекта: `stopokhod/`):
 
 | Файл | Размер | Подпись |
 |---|---|---|
-| `dist/stopokhod-1.1.0-release.aab` | 4.9 МБ | release-keystore (для Play) |
-| `dist/stopokhod-1.1.0-release.apk` | 2.3 МБ | release-keystore (для установки вручную) |
+| `dist/stopokhod-1.2.0-release.aab` | 4.9 МБ | release-keystore (для Play) |
+| `dist/stopokhod-1.2.0-release.apk` | 2.4 МБ | release-keystore (для установки вручную) |
 
 Подпись настраивается через `keystore.properties` (в git не попадает,
 .gitignore):
@@ -247,7 +249,7 @@ python3 tools/feed_walk.py          # 12 с «ходьбы» ≈ 24 шага
 ## Проверено
 
 - `./gradlew assembleDebug` — успешно;
-- `./gradlew testDebugUnitTest` — 272/272 юнит-, Robolectric- и Compose UI-тестов
+- `./gradlew testDebugUnitTest` — 287/287 юнит-, Robolectric- и Compose UI-тестов
   (подсчёт, хранилища, трекинг, ViewModel'и, экраны, скриншоты);
 - запуск на эмуляторе Android 14 (x86_64): навигация по трём вкладкам, настройки
   по шестерёнке, определение датчиков (`Акселерометр — есть`, счётчика нет);
@@ -257,11 +259,14 @@ python3 tools/feed_walk.py          # 12 с «ходьбы» ≈ 24 шага
 - переключение иконки: выбрал «Портрет» → `resolve-activity` вернул
   `com.stopokhod.app/.ui.LauncherHead`, на рабочем столе появилась новая иконка;
   вернул «Тёплый» → `LauncherWarm`, иконка сменилась обратно;
+- 1.2.0 на эмуляторе Android 14: «Настройки → О приложении» показывает установленную версию;
+  проверка обновлений по нажатию делает HTTPS-запрос и показывает понятную ошибку, если
+  публичного релиза ещё нет, без падений;
 - 1.1.0 на эмуляторе Android 14: обновление с 1.0.0 сохранило историю (2000 шагов) и
   настройки; экспорт CSV через системный выбор файла записал `date,steps` с реальной строкой;
   «удалить все данные» очистило Room/meta, сбросило настройки и удалило crash-отчёт;
-  minified release запускается, держит foreground-сервис и нотификацию, без debug-строк и
-  разрешения `INTERNET`.
+  minified release запускается, держит foreground-сервис и нотификацию, без debug-строк;
+  разрешение `INTERNET` используется только для явной проверки обновлений на GitHub.
 
 ## Ограничения
 
@@ -276,13 +281,18 @@ python3 tools/feed_walk.py          # 12 с «ходьбы» ≈ 24 шага
   DataStore: `settings.xml` импортируется и удаляется при первом запуске после обновления.
 - Облачный бэкап и перенос между устройствами Android охватывают только базу шагов и
   файл настроек; отчёты о падениях и старые prefs исключены.
+- Проверка обновлений использует публичные GitHub Releases репозитория
+  `ruchej-dev/stopokhod` и запускается только кнопкой в «Настройки → О приложении».
 
 ## Приватность
 
-«Стопоход» работает локально: у приложения нет разрешения `INTERNET`, и данные
-никуда не отправляются. История шагов хранится в Room, настройки — в Proto
-DataStore, а единственный диагностический артефакт — необязательный локальный
-отчёт о падении.
+«Стопоход» работает локально: нет аккаунта, собственного сервера и телеметрии.
+История шагов хранится в Room, настройки — в Proto DataStore, а единственный
+диагностический артефакт — необязательный локальный отчёт о падении. Разрешение
+`INTERNET` нужно только для необязательной проверки обновлений в «Настройки → О
+приложении»: один HTTPS-запрос к публичному GitHub Releases API по нажатию кнопки.
+Шаги, настройки и идентификаторы никуда не отправляются; как и любой веб-запрос,
+GitHub видит IP-адрес устройства.
 
 - **Отчёты о падениях** хранятся только на устройстве (имена классов, стек,
   версия приложения, время, метка `app`/`service`). Тексты исключений, число
@@ -295,13 +305,15 @@ DataStore, а единственный диагностический артеф
 - **Экспорт и удаление** — в **Настройки → Данные**: экспорт всей истории шагов в CSV через
   системный выбор файла и удаление всех данных (история, настройки, иконка, диагностика и
   легаси-файлы) с подтверждением.
+- **Проверка обновлений** — в **Настройки → О приложении**, запускается только по нажатию;
+  подробности в [`docs/RELEASING.md`](docs/RELEASING.md).
 
 Подробно: [`docs/PRIVACY.md`](docs/PRIVACY.md), пакет для публикации в Play:
 [`docs/play/`](docs/play/README.md), изменения: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Поддержать проект
 
-«Стопоход» — бесплатное приложение без рекламы, без доступа в сеть и без
+«Стопоход» — бесплатное приложение без рекламы, без телеметрии и без
 сторонней аналитики. Ничего не
 продаётся и не блокируется: все функции доступны всем. Если проект оказался
 полезен и хочется помочь развитию — можно отправить любую сумму:

@@ -52,7 +52,7 @@ O*, B* используются ниже для трассировки). Пра�
 - `compileSdk 37` + `compileSdkMinor 2` (AndroidX 2026 требует 37.1+), `targetSdk 36` — требование Play, `targetSdk 37` ожидается с 31.08.2027.
 - AGP 9 включает Kotlin сам: плагин `org.jetbrains.kotlin.android` больше не применяется.
 - `lint-baseline.xml` (33 предупреждения + 1 hint) и `config/detekt/baseline.xml` (5) — легаси; записи удаляются по мере исправления в R2–R3, новые нарушения блокируют сборку.
-- Язык приложения: системный per-app переключатель (Android 13+) работает через `generateLocaleConfig`; собственный переключатель в настройках перенесён в R3.6.
+- Язык приложения: системный per-app переключатель работает через `generateLocaleConfig` (Android 13+); собственный переключатель в настройках реализован в R5 (см. технические решения R5).
 - Release после R2.1: APK 1.6 МБ, 55 юнит-тестов (10 из них — Room под Robolectric), lint/detekt/spotless зелёные.
 
 Технические решения R2.1:
@@ -361,6 +361,13 @@ O*, B* используются ниже для трассировки). Пра�
   эмуляторе: первый запуск на `en-US` → `app_language = ENGLISH`, переключение на русский
   пересоздаёт Activity и даёт `[ru]` в `cmd locale get-app-locales` и русский UI; после
   `force-stop` выбор сохраняется.
+- **Follow-up 1.2.0**: раздел «О приложении» (версия + проверка обновлений по GitHub Releases
+  API, только по нажатию, `INTERNET` больше ни для чего не используется), `UpdateChecker` в
+  `core:data/update` с `HttpURLConnection`/`JSONObject` без новых зависимостей; релизный процесс
+  автоматизирован (`tools/make_release.sh`, `tools/changelog_section.py`,
+  `.github/workflows/release.yml`, `docs/RELEASING.md`); `ksp.incremental=false` из-за ложных
+  падений KSP-кэша при смене зависимостей; вычищены неиспользуемые скриншоты и вариант иконки
+  `03-dynamic`, структура проекта в README приведена к текущим модулям.
 - **Проверка R5 на эмуляторе API 34**: обновление установленной 1.0.0 → 1.1.0 без потери данных
   (`steps_day` 2000 шагов и `settings.pb` на месте); экспорт CSV через DocumentsUI дал
   `date,steps\r\n2026-12-14,2000\r\n`; «удалить все данные» очистило `steps_day`/`meta`,

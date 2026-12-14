@@ -65,6 +65,7 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties     # never commit
 ./gradlew spotlessCheck
 ./gradlew :app:assembleRelease         # needs keystore.properties, see below
 ./gradlew :app:bundleRelease
+tools/make_release.sh <versionName>    # version bump + gates + signed APK/AAB + dist/, see docs/RELEASING.md
 ```
 
 Environment facts for this machine:
@@ -212,5 +213,6 @@ matches. Do not re-derive these rules from scratch.
 
 - `docs/AUDIT.md` — findings (P0/A/L/O/B ids used above).
 - `docs/REFACTOR_PLAN.md` — phased backlog, tasks `R0.1` … , traceability matrix, acceptance criteria.
+- `docs/RELEASING.md` — release pipeline, GitHub Actions signing secrets and the in-app update check.
 - `README.md` — product description (English, default); `README.ru.md` — the same in Russian, with links to the Russian planning docs.
 - `tools/` — icon generation (`make_icons.py`, `install_icons.py`) and synthetic walking (`feed_walk.py`).

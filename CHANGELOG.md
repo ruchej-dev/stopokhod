@@ -4,6 +4,27 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- **About section** in Settings: installed version (`versionName (versionCode)`) and a
+  user-triggered **Check for updates** button backed by GitHub Releases
+  (`api.github.com/repos/ruchej-dev/stopokhod/releases/latest`); shows the latest version,
+  an error message on failure and opens the release page in the browser when an update exists.
+- Release automation: `tools/make_release.sh` (version bump, quality gates, signed APK/AAB,
+  dist artifacts), `tools/changelog_section.py`, the tag-driven **Release** GitHub Actions
+  workflow and [`docs/RELEASING.md`](docs/RELEASING.md).
+- `INTERNET` permission — used only by the explicit update check.
+
+### Changed
+
+- Privacy policy, Play Data Safety/permissions/content-rating drafts, store listings and
+  READMEs now describe the optional GitHub update request; removed the "no network access"
+  wording.
+- README project structure, screenshots and stale limitations updated to the current modules
+  and UI; unused prototype screenshots and the unused `03-dynamic` icon variant removed.
+
 ## [1.1.0] - 2026-12-15
 
 First product-ready release after the R0–R5 refactor.

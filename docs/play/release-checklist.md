@@ -1,4 +1,4 @@
-# Release checklist — 1.1.0
+# Release checklist — 1.2.0
 
 Based on `android-release-quality` §10 and `docs/REFACTOR_PLAN.md` R5.4.
 Items marked **[manual]** need the Play Console / a physical device and cannot be automated from
@@ -6,13 +6,15 @@ the repository.
 
 ## Automated / local gates
 
-- [x] `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck verifyRoborazziDebug`
-  and the Kover gates are green — 262 tests, 0 failures
-- [x] `./gradlew :app:assembleRelease :app:bundleRelease` green; AAB built with R8 + resource shrinking
-- [x] Size: release APK 2.3 MB; AAB 4.9 MB (of which 2.6 MB is `BUNDLE-METADATA/.../proguard.map`
-  for Play deobfuscation; the shipped base payload is ~2.3 MB); baseline profile present
-- [x] Version bumped: `version.properties` → `versionCode 2`, `versionName 1.1.0`
-- [x] `CHANGELOG.md` entry (English) and Russian release notes in `docs/play/release-notes-ru.md`
+- [x] `tools/make_release.sh 1.2.0` green: version bump, all tests, lint, detekt, spotless,
+  Roborazzi and Kover gates, signed release APK/AAB — 287 tests, 0 failures
+- [x] `CHANGELOG.md` entry (English), extracted release notes and Russian notes in
+  `docs/play/release-notes-ru.md`
+- [x] Size: release APK 2.4 MB; AAB 4.9 MB (of which 2.6 MB is `BUNDLE-METADATA/.../proguard.map`
+  for Play deobfuscation; the shipped base payload is ~2.3 MB); mapping saved in `dist/`
+- [x] Version bumped: `version.properties` → `versionCode 3`, `versionName 1.2.0`
+- [x] Release automation: `tools/make_release.sh`, `tools/changelog_section.py`,
+  `.github/workflows/release.yml` and `docs/RELEASING.md`
 - [x] Debug-only demo panel removed from the release build (source-set split)
 - [x] Backup rules checked: only `stopokhod.db` and `datastore/settings.pb` are backed up
 - [x] Export CSV and "Delete all data" verified on the emulator (history, settings, icon, crash report)
@@ -27,12 +29,19 @@ the repository.
 - [x] Both languages, dark theme, 200% font
 - [x] In-app language switch: first launch detects the system language, unsupported system
   languages fall back to English, and the explicit choice survives `force-stop`
+- [x] About section shows `1.2.0 (3)`; **Check for updates** performs the HTTPS GitHub request
+  and surfaces a visible error when no public release exists (HTTP 404) without crashing
 
-## Play Console [manual]
+## Publishing [manual]
 
-1. Publish the privacy policy (`docs/PRIVACY.md`) at a public HTTPS URL.
-2. Create the app entry, upload `app/build/outputs/bundle/release/app-release.aab` to the internal
-   track (or `dist/` after copying), add release notes from `docs/play/release-notes-ru.md`.
+1. Commit the bumped `version.properties` and `CHANGELOG.md`, then tag and push
+   `v1.2.0`; the **Release** workflow builds with the signing secrets and publishes the GitHub
+   Release (APK, AAB, mapping, changelog notes). See [`../RELEASING.md`](../RELEASING.md).
+   The in-app update check reads the latest public GitHub Release, so the repository and releases
+   must be public for it to find updates.
+2. Publish the privacy policy (`docs/PRIVACY.md`) at a public HTTPS URL.
+3. Create the app entry in Play Console, upload `dist/stopokhod-1.2.0-release.aab` to the internal
+   track, add release notes from `docs/play/release-notes-ru.md`.
 3. Fill **App content**:
    - Data Safety per `docs/play/data-safety.md`;
    - Permission declarations per `docs/play/permissions.md` (`ACTIVITY_RECOGNITION` rationale,
@@ -57,9 +66,12 @@ the repository.
   notification "0 steps today" run, launcher alias resolves, no `FATAL EXCEPTION` in logcat,
   and no debug strings/resources ("Demo mode") remain in the release APK.
 - Manifest check (`aapt2 dump xmltree`): `fullBackupContent` and `dataExtractionRules` present;
-  permission list has no `INTERNET`.
+  `INTERNET` is present and used only by the explicit update check.
+- 1.2.0 release APK on the emulator: Settings → About shows `Version 1.2.0 (3)`; tapping
+  **Check for updates** reached the GitHub API, logged HTTP 404 (no public release yet) and
+  showed the visible error message; no `FATAL EXCEPTION` in logcat.
 - Language: fresh install on `en-US` detected English (`app_language = ENGLISH`,
   `cmd locale get-app-locales` → `[en]`); switching to Русский in Settings recreated the
   activity, showed Russian UI/formats and `[ru]`; the choice survived `force-stop`.
-- 272 unit/Robolectric/Compose tests and 33 Roborazzi goldens are green, including the new
-  language section in Settings.
+- 287 unit/Robolectric/Compose tests and 34 Roborazzi goldens are green, including the new
+  language section and the About/update-check screen in Settings.

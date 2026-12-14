@@ -10,7 +10,7 @@ The launcher icon can be changed right from the settings.
 - **Name:** Stopokhod / Стопоход
 - **applicationId:** `com.stopokhod.app`
 - **minSdk 26, targetSdk 36**
-- **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads, no network access)
+- **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads; the only network request is the optional GitHub update check)
 
 | Today | Report | Profile | Settings |
 |---|---|---|---|
@@ -35,7 +35,8 @@ The launcher icon can be changed right from the settings.
   description of how steps are counted.
 - **Settings** (gear icon in the top bar) — UI language (English / Русский),
   step goal, stride length, weight, sensitivity, icon choice, CSV export,
-  "delete all data", reset of today's counter and local diagnostics.
+  "delete all data", reset of today's counter, local diagnostics and an
+  **About** section with the app version and a GitHub update check.
 
 ## Icon and how it is selected
 
@@ -116,45 +117,43 @@ covered by tests.
 ## Project structure
 
 ```
-app/src/main/java/com/stopokhod/app/
-├── StopokhodApplication.kt          # repository singletons + icon on start
-├── domain/                          # pure use cases: no Android types
-│   ├── CalculateMetrics.kt          # distance, calories, goal progress
-│   ├── StepReport.kt                # BuildReport: week + 30-day window
-│   └── UserSettings.kt              # validated settings as the app sees them
-├── data/
-│   ├── StepCounter.kt               # pure counting logic (16 tests)
-│   ├── StepRepository.kt            # today's steps + write queue
-│   ├── StepDay.kt                   # domain: LocalDate + steps
-│   ├── LegacySteps.kt               # reads the old step_store.xml (import only)
-│   ├── local/                       # Room: steps_day + meta, import, retention
-│   ├── settings/                    # Proto DataStore: user settings + legacy import
-│   ├── Sensitivity.kt               # thresholds (4 tests)
-│   ├── DeviceCapabilities.kt        # phone sensor probing
-│   ├── StepSourceType.kt            # step source
-│   └── AppIcon.kt                   # icon variants + alias switching
-├── sensor/
-│   └── AccelerometerStepDetector.kt # acceleration-based detector (5 tests)
-├── service/
-│   ├── StepCounterService.kt        # foreground service, source selection
-│   └── BootReceiver.kt              # autostart after reboot
-└── ui/
-    ├── MainActivity.kt              # permissions, edge-to-edge
-    ├── MainScreen.kt                # NavHost + bottom navigation
-    ├── today/                       # TodayScreen + ViewModel + UiState
-    ├── report/                      # ReportScreen + ViewModel + UiState
-    ├── profile/                     # ProfileScreen + ViewModel + UiState
-    ├── settings/                    # SettingsScreen + ViewModel + UiState
-    ├── Format.kt                    # locale numbers and dates
-    ├── components/                  # cards, ring, chart, sliders
-    └── theme/Theme.kt
+app/                               # composition root: Hilt, navigation, permissions, launcher icons
+├── MainActivity.kt, MainScreen.kt # splash, type-safe NavHost, bottom navigation
+└── res/                           # app-level strings, backup rules, icon aliases
+
+core/
+├── model/                         # pure Kotlin domain: StepDay, StepCounter, value classes,
+│                                  #   CalculateMetrics, BuildReport, AppLanguage, Clock
+├── data/                          # Room history, Proto DataStore settings, repositories,
+│                                  #   DataManagement (CSV export / delete all), diagnostics,
+│                                  #   AppLanguageGateway and the GitHub update checker
+├── sensor/                        # SensorGateway, DeviceCapabilities, step source strategies
+├── tracking/                      # foreground service, notification, day-change/boot receivers
+└── designsystem/                  # Material 3 theme, shared components and formatters
+
+feature/
+├── today/                         # Today screen, ViewModel, UiState
+├── report/                        # Report screen, ViewModel, UiState, weekly chart
+├── profile/                       # Profile screen, ViewModel, UiState
+└── settings/                      # Settings screen, ViewModel, UiState (language, data, about)
+
+baselineprofile/                   # Baseline Profile generator
+benchmark/                         # Macrobenchmark startup/report + budgets.json
 
 tools/
-├── make_icons.py                    # draws icon variants (SVG → PNG)
-├── install_icons.py                 # lays icons out into res/ (5 densities)
-├── make_social_preview.py           # docs/social-preview.png for GitHub
-└── feed_walk.py                     # synthetic "walking" into the emulator
+├── make_release.sh                # local release pipeline (version, gates, APK/AAB, dist/)
+├── changelog_section.py           # extracts a CHANGELOG section for release notes
+├── android-env.sh                 # shared SDK lookup for the run scripts
+├── make_icons.py                  # draws icon variants (SVG → PNG)
+├── install_icons.py               # lays icons out into app res/ (5 densities)
+├── make_social_preview.py         # docs/social-preview.png for GitHub
+├── check_benchmark_budget.py      # CI budget gate
+├── ci-emulator-smoke.sh           # CI emulator smoke test
+└── feed_walk.py                   # synthetic "walking" into the emulator
 ```
+
+See [`docs/RELEASING.md`](docs/RELEASING.md) for the release process and the tag-driven
+GitHub Actions **Release** workflow.
 
 ## Build and tests
 
@@ -162,7 +161,8 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest :core:model:test    # 272 unit tests
+./gradlew testDebugUnitTest :core:model:test    # JVM/Robolectric/Compose tests
+tools/make_release.sh 1.2.0    # version bump + gates + signed APK/AAB + dist artifacts
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests
@@ -189,13 +189,15 @@ and is not committed.
 - [`docs/AUDIT.md`](docs/AUDIT.md) — findings with IDs (P0-*, A*, L*, O*, B*), Russian.
 - [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) — phases R0–R5, tasks,
   acceptance criteria, finding traceability, Russian.
+- [`docs/RELEASING.md`](docs/RELEASING.md) — release pipeline, signing secrets, update check.
+- [`docs/play/`](docs/play/README.md) — Play Store submission package (English/Russian).
 
 Ready-made builds (project folder: `stopokhod/`):
 
 | File | Size | Signing |
 |---|---|---|
-| `dist/stopokhod-1.1.0-release.aab` | 4.9 MB | release keystore (for Play) |
-| `dist/stopokhod-1.1.0-release.apk` | 2.3 MB | release keystore (sideload) |
+| `dist/stopokhod-1.2.0-release.aab` | 4.9 MB | release keystore (for Play) |
+| `dist/stopokhod-1.2.0-release.apk` | 2.4 MB | release keystore (sideload) |
 
 Signing is configured through `keystore.properties` (not committed, ignored by
 `.gitignore`):
@@ -256,7 +258,7 @@ absent in release.
 ## Verified
 
 - `./gradlew assembleDebug` — passes;
-- `./gradlew testDebugUnitTest` — 272/272 unit, Robolectric and Compose UI tests
+- `./gradlew testDebugUnitTest` — 287/287 unit, Robolectric and Compose UI tests
   (counting, storage, tracking, ViewModels, screens, screenshots);
 - run on an Android 14 emulator (x86_64): navigation across the three tabs,
   settings behind the gear icon, sensor detection (`Accelerometer — yes`, no
@@ -267,11 +269,15 @@ absent in release.
 - icon switching: selected "Portrait" → `resolve-activity` returned
   `com.stopokhod.app/.ui.LauncherHead`, the new icon appeared on the home screen;
   switched back to "Warm" → `LauncherWarm`, the icon changed back;
+- 1.2.0 on the Android 14 emulator: Settings → About shows the installed version; the
+  user-triggered GitHub update check performs the HTTPS request and shows a clear error when no
+  public release is available yet, with no crash;
 - 1.1.0 on the Android 14 emulator: upgrade from 1.0.0 kept the 2000-step history and
   settings; CSV export wrote `date,steps` with the real row through the system document
   picker; "Delete all data" emptied Room/meta, reset settings and removed the crash report;
   the minified release build starts, keeps the foreground service and notification running
-  and contains no debug strings or `INTERNET` permission.
+  and contains no debug strings; the only network permission is used for the explicit
+  GitHub update check.
 
 ## Limitations
 
@@ -287,12 +293,18 @@ absent in release.
   the update.
 - Android cloud backup and device-to-device transfer cover only the step database
   and the settings file; crash reports and legacy preferences are excluded.
+- The update check relies on public GitHub Releases in `ruchej-dev/stopokhod`; it only
+  runs when you tap **Check for updates** in Settings → About.
 
 ## Privacy
 
-Stopokhod is local-first: the app has no `INTERNET` permission and sends no data
-anywhere. Step history stays in Room, settings in Proto DataStore, and the only
-diagnostic artifact is an optional local crash report.
+Stopokhod is local-first: there is no account, no server of its own and no
+telemetry. Step history stays in Room, settings in Proto DataStore, and the only
+diagnostic artifact is an optional local crash report. The app declares
+`INTERNET` solely for the optional update check in **Settings → About**: one
+HTTPS request to the public GitHub Releases API when you tap the button. No
+steps, settings or identifiers are sent; like any web request, GitHub sees the
+device IP.
 
 - **Crash reports** are stored on the device only (class names, stack frames,
   app version, time, `app`/`service` label). Exception messages, step counts,
@@ -304,13 +316,15 @@ diagnostic artifact is an optional local crash report.
 - **Export and deletion** live in **Settings → Data**: export the full step history as
   CSV through the system document picker, or delete all data (history, settings,
   launcher icon, diagnostics and legacy files) after a confirmation dialog.
+- **Update check** lives in **Settings → About** and runs only when you tap it; see
+  [`docs/RELEASING.md`](docs/RELEASING.md).
 
 Full notes: [`docs/PRIVACY.md`](docs/PRIVACY.md), Play submission package:
 [`docs/play/`](docs/play/README.md), changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Support the project
 
-Stopokhod is a free app with no ads, no network access and no third-party
+Stopokhod is a free app with no ads, no telemetry and no third-party
 analytics. Nothing is sold and
 nothing is locked: every feature is available to everyone. If the project is
 useful and you want to help it grow, you can send any amount:

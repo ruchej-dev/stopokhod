@@ -279,28 +279,13 @@ variants.append(dict(
     flat_bg=None,
 ))
 
-# 3. Динамика
-chevrons = ('<g stroke="#FFFFFF" stroke-opacity=".85" stroke-width="17" '
-            'stroke-linecap="round" fill="none">'
-            '<path d="M96 210 L54 262 L96 314"/>'
-            '<path d="M152 210 L110 262 L152 314"/></g>')
-variants.append(dict(
-    name="03-dynamic", label="3. Динамика",
-    bg=background("", ("#123D1B", "#5E9B33"), "0,1;1,0"),
-    fg=fg_svg(
-        chevrons + turtle(palette(shell="#12301B", shell_light="#1B4A28", belly="#1B4A28",
-                                  skin="#12301B", skin_dark="#0D2414", band="#FFC107"),
-                          flat=True, eye=False, mouth=False)),
-    flat_bg=None,
-))
-
-# 4. Чиби
+# 3. Чиби
 dots = ('<g opacity=".75"><circle cx="92" cy="108" r="24" fill="#FFFFFF"/>'
         '<circle cx="416" cy="92" r="15" fill="#FFFFFF"/>'
         '<circle cx="436" cy="392" r="21" fill="#FFFFFF"/>'
         '<circle cx="70" cy="352" r="12" fill="#FFFFFF"/></g>')
 variants.append(dict(
-    name="04-chibi", label="4. Чиби",
+    name="04-chibi", label="3. Чиби",
     bg=background(dots, ("#EEF9F0", "#B2DFDB"), "0,0;0.6,1"),
     fg=fg_svg(
         turtle(palette(shell="#558B2F", shell_light="#8BC34A", belly="#DCEDC8",
@@ -311,9 +296,9 @@ variants.append(dict(
 ))
 
 
-# 5. Голова
+# 4. Голова
 variants.append(dict(
-    name="05-head", label="5. Голова",
+    name="05-head", label="4. Голова",
     bg=background("", ("#0C3B3A", "#17706A"), "0,0;1,1"),
     fg=fg_svg(
         '<g stroke="#FFFFFF" stroke-opacity=".45" stroke-linecap="round" stroke-width="22">'
