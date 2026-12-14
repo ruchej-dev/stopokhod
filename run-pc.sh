@@ -10,7 +10,7 @@ cd "$PROJECT_DIR"
 # shellcheck source=tools/android-env.sh
 . "$PROJECT_DIR/tools/android-env.sh"
 
-AVD="${AVD_NAME:-Pedometer}"
+AVD="${AVD_NAME:-Stopokhod}"
 # Компактное разрешение, чтобы окно scrcpy влезало в экран (переопределяется через env).
 DEVICE_SIZE="${DEVICE_SIZE:-480x1067}"
 DEVICE_DENSITY="${DEVICE_DENSITY:-187}"

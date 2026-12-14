@@ -10,7 +10,7 @@ cd "$PROJECT_DIR"
 # shellcheck source=tools/android-env.sh
 . "$PROJECT_DIR/tools/android-env.sh"
 
-AVD="${AVD_NAME:-Pedometer}"
+AVD="${AVD_NAME:-Stopokhod}"
 
 resolve_android_sdk
 require_emulator
