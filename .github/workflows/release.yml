@@ -197,7 +197,9 @@ jobs:
             fi
           fi
           python3 tools/telegram/render.py "$VERSION" "$GITHUB_REPOSITORY" > /tmp/message.txt
-          test -f docs/social-preview.png || { echo "docs/social-preview.png is missing" >&2; exit 1; }
+          PHOTO="$GITHUB_WORKSPACE/docs/social-preview.png"
+          test -f "$PHOTO" || { echo "docs/social-preview.png is missing" >&2; exit 1; }
+          ls -l "$PHOTO"
           CHARS=$(python3 -c "print(len(open('/tmp/message.txt', encoding='utf-8').read()))")
           echo "the post: $CHARS chars, $(wc -l < /tmp/message.txt) lines, $(wc -c < /tmp/message.txt) bytes"
           if [ "$CHARS" -gt 1024 ]; then
@@ -207,7 +209,7 @@ jobs:
           if [ "${DRY_RUN:-false}" = "true" ]; then
             echo "--- dry run: this is the message, nothing is sent ---"
             cat /tmp/message.txt
-            echo "--- the photo would be docs/social-preview.png ---"
+            echo "--- the photo would be $PHOTO ---"
             exit 0
           fi
           if [ -n "$MESSAGE_ID" ] && [ "${EDIT:-false}" = "true" ]; then
@@ -217,13 +219,14 @@ jobs:
           else
             METHOD=sendPhoto
             EXTRA=()
-            MEDIA=(-F "photo=@docs/social-preview.png")
+            MEDIA=(-F "photo=@$PHOTO")
           fi
+          CAPTION=$(cat /tmp/message.txt)
           CODE=$(curl --silent --show-error -o /tmp/telegram.json -w '%{http_code}' \
             -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/$METHOD" \
             "${MEDIA[@]}" "${EXTRA[@]}" \
             -F "chat_id=$TELEGRAM_CHAT_ID" \
-            --form-string "caption=$(cat /tmp/message.txt)")
+            --form-string "caption=$CAPTION")
           head -c 400 /tmp/telegram.json; echo
           if [ "$CODE" != "200" ]; then
             echo "Telegram answered $CODE — the chat id is wrong, or the bot is not a member of the group" >&2
