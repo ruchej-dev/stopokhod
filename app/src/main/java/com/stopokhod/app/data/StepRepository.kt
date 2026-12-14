@@ -16,16 +16,18 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * Single owner of today's steps and of the per-day history (docs/REFACTOR_PLAN.md R2.1).
+ * Single owner of today's steps and of the per-day history (docs/REFACTOR_PLAN.md R2.1, R2.6).
  *
  * Responsibility split:
  *  - arithmetic and day boundaries live in [StepCounter] (pure, unit-tested);
  *  - persistence lives in [StepDayStore] / Room; one row per day, ISO dates as keys;
- *  - this class keeps today's value in memory so sensor callbacks never touch the disk and the UI
- *    sees an immediate update, then writes asynchronously through [persistSignal].
+ *  - this class owns exactly one copy of the live counter: [today] is both the value the UI
+ *    observes and the value the sensor path mutates. There is no mirrored `steps` field, no
+ *    counter state object and no preferences copy to keep in sync (docs/AUDIT.md O2, A9).
  *
- * Sensor callbacks arrive on the service's sensor thread, so all in-memory state is guarded by
- * [lock] and every persistence flush reads a consistent snapshot under the same lock.
+ * Sensor callbacks arrive on the service's sensor thread, so the live value is mutated under
+ * [lock]; persistence then reads a consistent snapshot under the same lock and writes it
+ * asynchronously, so no callback ever waits for the disk.
  */
 class StepRepository(
     dao: StepDayDao,
@@ -39,9 +41,20 @@ class StepRepository(
     private val store = StepDayStore(dao, metaDao, clock, retentionDays = RETENTION_DAYS)
 
     private val lock = Any()
-    private var day: LocalDate? = null
-    private var steps: Int = 0
+
+    /**
+     * Today's row, the only live copy of the counter state.
+     *
+     * The date is known at construction: "today" is a calendar fact from the injected [Clock], not
+     * something that has to wait for a sensor event or for the database read.
+     */
+    private val _today = MutableStateFlow(StepDay(date = clock.today(), steps = 0))
+    val today: StateFlow<StepDay> = _today.asStateFlow()
+
+    /** Raw baseline of the cumulative counter, or [StepCounter.NO_RAW] when there is none yet. */
     private var lastRaw: Float = StepCounter.NO_RAW
+
+    /** Days closed since the last successful write; the only data that must never be dropped. */
     private val closedDays = ArrayDeque<StepDay>()
 
     /**
@@ -51,18 +64,24 @@ class StepRepository(
     @Volatile
     private var loaded = false
 
-    private val _todaySteps = MutableStateFlow(0)
-    val todaySteps: StateFlow<Int> = _todaySteps.asStateFlow()
+    /** Last snapshot that was written successfully: an unchanged snapshot is not written again. */
+    private var lastWritten: Snapshot? = null
 
     private val _activeSource = MutableStateFlow(StepSourceType.NONE)
     val activeSource: StateFlow<StepSourceType> = _activeSource.asStateFlow()
 
-    /** Persisted history; today's live value is exposed separately through [todaySteps]. */
-    val history: StateFlow<Map<LocalDate, Int>> =
+    /**
+     * Persisted history in chronological order.
+     *
+     * Today's live value is exposed separately through [today]: the row on disk lags it by at most
+     * one flush. Domain objects only — the UI and the use cases never see storage keys
+     * (docs/AUDIT.md A9).
+     */
+    val history: StateFlow<List<StepDay>> =
         dao
             .observeAll()
-            .map { rows -> rows.mapNotNull { it.toStepDay() }.associate { it.date to it.steps } }
-            .stateIn(scope, SharingStarted.WhileSubscribed(HISTORY_STOP_TIMEOUT_MS), emptyMap())
+            .map { rows -> rows.mapNotNull { it.toStepDay() } }
+            .stateIn(scope, SharingStarted.WhileSubscribed(HISTORY_STOP_TIMEOUT_MS), emptyList())
 
     private val persistSignal = Channel<Unit>(Channel.CONFLATED)
 
@@ -132,36 +151,33 @@ class StepRepository(
     fun resetToday() {
         syncDay()
         synchronized(lock) {
-            steps = 0
-            _todaySteps.value = 0
+            _today.value = _today.value.copy(steps = 0)
         }
         signalPersist()
     }
 
     private fun update(transform: (StepCounter.State) -> StepCounter.Update): Int {
-        val result: Int
+        val steps: Int
         synchronized(lock) {
-            val update = transform(currentStateLocked())
+            val current = _today.value
+            val update = transform(current.toCounterState())
             applyLocked(update)
-            result = update.state.steps
+            steps = update.state.steps
         }
         signalPersist()
-        return result
+        return steps
     }
 
-    private fun currentStateLocked() = StepCounter.State(day = day, steps = steps, lastRaw = lastRaw)
-
     private fun applyLocked(update: StepCounter.Update) {
-        val newDay = update.state.day
+        // The repository always knows its day, so the counter cannot return an unset one.
+        val newDay = update.state.day ?: return
         val closedDay = update.closedDay
-        if (closedDay != null && newDay != null) {
+        if (closedDay != null) {
             enqueueClosedDays(closedDay, update.closedSteps, newDay)
         }
 
-        day = newDay
-        steps = update.state.steps
         lastRaw = update.state.lastRaw
-        _todaySteps.value = steps
+        _today.value = StepDay(date = newDay, steps = update.state.steps)
     }
 
     /**
@@ -173,13 +189,15 @@ class StepRepository(
     private fun applyRestored(restored: StepDayStore.Restored) {
         val today = clock.today()
         synchronized(lock) {
-            if (day != null && day != today) return
-            day = today
-            steps = maxOf(steps, restored.steps)
+            val current = _today.value
+            // A sensor event already rolled the counter over to another day: its value is fresher.
+            if (current.date != today) return
+            if (restored.steps > current.steps) {
+                _today.value = current.copy(steps = restored.steps)
+            }
             if (lastRaw == StepCounter.NO_RAW) {
                 lastRaw = restored.lastRaw ?: StepCounter.NO_RAW
             }
-            _todaySteps.value = steps
         }
     }
 
@@ -203,31 +221,52 @@ class StepRepository(
         persistSignal.trySend(Unit)
     }
 
+    /**
+     * Writes the pending snapshot.
+     *
+     * The write is idempotent by construction: it stores the whole live value, never a delta, and a
+     * snapshot identical to the last written one is skipped. A conflated signal therefore cannot
+     * lose counts — the writer always reads the latest value — and cannot double them either.
+     */
     private suspend fun persistPending() {
         // Nothing is written before the persisted state is read, otherwise an early sensor event
         // could overwrite the stored row with a lower count.
         if (!loaded) return
 
-        val pendingClosed: List<StepDay>
-        val today: StepDay?
-        val raw: Float
+        val pending: PendingWrite
         synchronized(lock) {
-            pendingClosed = closedDays.toList()
+            pending = PendingWrite(closed = closedDays.toList(), today = _today.value, lastRaw = lastRaw)
             closedDays.clear()
-            val currentDay = day
-            today = currentDay?.let { StepDay(it, steps) }
-            raw = lastRaw
         }
-        if (today == null) return
 
-        val saved = store.persist(closed = pendingClosed, today = today, lastRaw = raw)
-        if (!saved) {
+        val snapshot = Snapshot(today = pending.today, lastRaw = pending.lastRaw)
+        if (pending.closed.isEmpty() && snapshot == lastWritten) return
+
+        val saved = store.persist(closed = pending.closed, today = pending.today, lastRaw = pending.lastRaw)
+        if (saved) {
+            lastWritten = snapshot
+        } else {
             // Put the closed days back: they are the only data that would be lost forever.
             synchronized(lock) {
-                pendingClosed.asReversed().forEach { closedDays.addFirst(it) }
+                pending.closed.asReversed().forEach { closedDays.addFirst(it) }
             }
         }
     }
+
+    private fun StepDay.toCounterState() = StepCounter.State(day = date, steps = steps, lastRaw = lastRaw)
+
+    /** What has to be written in one go; compared to detect no-op writes. */
+    private data class PendingWrite(
+        val closed: List<StepDay>,
+        val today: StepDay,
+        val lastRaw: Float,
+    )
+
+    /** The part of [PendingWrite] that survives a successful write as "already on disk". */
+    private data class Snapshot(
+        val today: StepDay,
+        val lastRaw: Float,
+    )
 
     private companion object {
         const val HISTORY_STOP_TIMEOUT_MS = 5_000L

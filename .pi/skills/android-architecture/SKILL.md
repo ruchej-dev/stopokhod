@@ -87,8 +87,9 @@ class TodayViewModel @Inject constructor(
 - One-shot events (navigate, snackbar) go through `Channel`/`SharedFlow`, not boolean flags in state.
 - `SharingStarted.WhileSubscribed(5_000)` for anything backed by a sensor or the database.
 - Add `SavedStateHandle` when state must survive process death (selected tab, filters).
-- Never call a ViewModel function from composition (`viewModel.report(history, steps)` in
-  `ReportScreen` is the current violation, A5). Compute in the flow chain instead.
+- Never call a ViewModel function from composition: the report used to be built by
+  `StepsViewModel.report(history, steps)` inside `ReportScreen` (A5); since R2.5 it lives in
+  `BuildReport` behind `ReportViewModel.uiState`. Keep it that way.
 
 ## 4. Strategy for step sources
 

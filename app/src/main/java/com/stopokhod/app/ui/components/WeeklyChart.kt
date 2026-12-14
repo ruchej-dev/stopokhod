@@ -18,17 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.stopokhod.app.ui.DayStat
 import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatWeekdayShort
+import com.stopokhod.app.ui.report.ReportBar
 
 @Composable
 fun WeeklyChart(
-    data: List<DayStat>,
-    goal: Int,
+    data: List<ReportBar>,
     modifier: Modifier = Modifier,
 ) {
-    val maxValue = maxOf(data.maxOfOrNull { it.steps } ?: 0, goal).coerceAtLeast(1)
     val locale = currentLocale()
 
     Row(
@@ -39,12 +37,7 @@ fun WeeklyChart(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         data.forEach { day ->
-            val fraction =
-                if (day.steps <= 0) {
-                    0f
-                } else {
-                    (day.steps.toFloat() / maxValue).coerceIn(0.05f, 1f)
-                }
+            val fraction = day.fraction
 
             Column(
                 modifier =

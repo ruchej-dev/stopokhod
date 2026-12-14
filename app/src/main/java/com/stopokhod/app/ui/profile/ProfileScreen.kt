@@ -1,4 +1,4 @@
-package com.stopokhod.app.ui.screens
+package com.stopokhod.app.ui.profile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +19,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stopokhod.app.R
-import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.InfoRow
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
@@ -31,19 +31,15 @@ import com.stopokhod.app.ui.formatInt
 
 @Composable
 fun ProfileScreen(
-    viewModel: StepsViewModel,
     onOpenSettings: () -> Unit,
+    viewModel: ProfileViewModel = viewModel(),
 ) {
-    val goal by viewModel.goal.collectAsStateWithLifecycle()
-    val weight by viewModel.weight.collectAsStateWithLifecycle()
-    val stepLength by viewModel.stepLength.collectAsStateWithLifecycle()
-    val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
-    val source by viewModel.activeSource.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val locale = currentLocale()
 
-    val capabilities = viewModel.capabilities
     val yes = MaterialTheme.colorScheme.secondary
     val no = MaterialTheme.colorScheme.onSurfaceVariant
+    val capabilities = state.capabilities
 
     Column(
         modifier =
@@ -60,19 +56,28 @@ fun ProfileScreen(
         SectionCard(title = stringResource(R.string.profile_my_params)) {
             InfoRow(
                 title = stringResource(R.string.profile_goal),
-                value = pluralStringResource(R.plurals.steps_count, goal.steps, formatInt(goal.steps, locale)),
+                value =
+                    pluralStringResource(
+                        R.plurals.steps_count,
+                        state.goal.steps,
+                        formatInt(state.goal.steps, locale),
+                    ),
             )
             InfoRow(
                 title = stringResource(R.string.profile_weight),
-                value = stringResource(R.string.unit_kg, formatDecimal(weight.kilograms, locale, decimals = 0)),
+                value = stringResource(R.string.unit_kg, formatDecimal(state.weight.kilograms, locale, decimals = 0)),
             )
             InfoRow(
                 title = stringResource(R.string.profile_step_length),
-                value = stringResource(R.string.unit_cm, formatDecimal(stepLength.centimeters, locale, decimals = 0)),
+                value =
+                    stringResource(
+                        R.string.unit_cm,
+                        formatDecimal(state.stepLength.centimeters, locale, decimals = 0),
+                    ),
             )
             InfoRow(
                 title = stringResource(R.string.profile_sensitivity),
-                value = stringResource(R.string.profile_sensitivity_of_100, sensitivity.value),
+                value = stringResource(R.string.profile_sensitivity_of_100, state.sensitivity.value),
             )
             Spacer(Modifier.height(12.dp))
             Button(
@@ -86,7 +91,7 @@ fun ProfileScreen(
         SectionCard(title = stringResource(R.string.profile_device)) {
             WideInfoRow(
                 title = stringResource(R.string.profile_source),
-                value = stringResource(source.titleRes),
+                value = stringResource(state.source.titleRes),
                 valueColor = yes,
             )
             CapabilityRow(stringResource(R.string.profile_has_step_counter), capabilities.hasStepCounter, yes, no)
@@ -120,7 +125,7 @@ fun ProfileScreen(
 
         SectionCard(title = stringResource(R.string.profile_how_it_works)) {
             Text(
-                text = stringResource(source.descriptionRes),
+                text = stringResource(state.source.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1,4 +1,4 @@
-package com.stopokhod.app.ui.screens
+package com.stopokhod.app.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,9 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stopokhod.app.BuildConfig
 import com.stopokhod.app.R
-import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.ProgressRing
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
@@ -35,30 +35,14 @@ import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
-/**
- * Rough energy estimate: walking burns about 0.5 kcal per kilogram of body weight per kilometre.
- * A deliberate approximation — the app has no height, age or sex data, so anything more precise
- * would be false precision (docs/AUDIT.md L4).
- */
-private const val CALORIES_PER_KG_KM = 0.5f
-
 @Composable
 fun TodayScreen(
-    viewModel: StepsViewModel,
     onOpenSettings: () -> Unit,
     permissionGranted: Boolean = true,
+    viewModel: TodayViewModel = viewModel(),
 ) {
-    val steps by viewModel.todaySteps.collectAsStateWithLifecycle()
-    val goal by viewModel.goal.collectAsStateWithLifecycle()
-    val weight by viewModel.weight.collectAsStateWithLifecycle()
-    val stepLength by viewModel.stepLength.collectAsStateWithLifecycle()
-    val source by viewModel.activeSource.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val locale = currentLocale()
-
-    val distanceKm = steps * stepLength.centimeters / 100f / 1000f
-    val calories = distanceKm * weight.kilograms * CALORIES_PER_KG_KM
-    val progress = steps.toFloat() / goal.steps
-    val capabilities = viewModel.capabilities
 
     Column(
         modifier =
@@ -73,7 +57,7 @@ fun TodayScreen(
         Spacer(Modifier.height(8.dp))
 
         ProgressRing(
-            progress = progress,
+            progress = state.progress,
             modifier =
                 Modifier
                     .size(240.dp)
@@ -81,19 +65,24 @@ fun TodayScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = formatInt(steps, locale),
+                    text = formatInt(state.steps, locale),
                     fontSize = 48.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.today_goal_of, goal.steps, formatInt(goal.steps, locale)),
+                    text =
+                        pluralStringResource(
+                            R.plurals.today_goal_of,
+                            state.goal.steps,
+                            formatInt(state.goal.steps, locale),
+                        ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.percent_value, (progress * 100).toInt()),
+                    text = stringResource(R.string.percent_value, state.percent),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -108,18 +97,18 @@ fun TodayScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatTile(
-                value = stringResource(R.string.unit_km, formatDecimal(distanceKm, locale)),
+                value = stringResource(R.string.unit_km, formatDecimal(state.distanceKm, locale)),
                 label = stringResource(R.string.today_metric_distance),
                 modifier = Modifier.weight(1f),
             )
             StatTile(
-                value = stringResource(R.string.unit_kcal, formatInt(calories.toInt(), locale)),
+                value = stringResource(R.string.unit_kcal, formatInt(state.caloriesKcal, locale)),
                 label = stringResource(R.string.today_metric_calories),
                 modifier = Modifier.weight(1f),
             )
         }
 
-        if (!capabilities.hasAnySource) {
+        if (!state.hasAnySource) {
             Spacer(Modifier.height(16.dp))
             SectionCard(modifier = Modifier) {
                 Text(
@@ -132,13 +121,13 @@ fun TodayScreen(
             Spacer(Modifier.height(16.dp))
             SectionCard(title = stringResource(R.string.today_source_title)) {
                 Text(
-                    text = stringResource(source.titleRes),
+                    text = stringResource(state.source.titleRes),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = stringResource(source.descriptionRes),
+                    text = stringResource(state.source.descriptionRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

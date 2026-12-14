@@ -88,7 +88,7 @@ class StepCounterService :
             ServiceCompat.startForeground(
                 this,
                 NOTIFICATION_ID,
-                buildNotification(app.stepRepository.todaySteps.value),
+                buildNotification(app.stepRepository.today.value.steps),
                 type,
             )
         } catch (e: SecurityException) {
@@ -228,7 +228,7 @@ class StepCounterService :
 
         if (notifyDue || flushDue) {
             flushPending(force = notifyDue)
-            if (notifyDue) notifyIfDue(app.stepRepository.todaySteps.value)
+            if (notifyDue) notifyIfDue(app.stepRepository.today.value.steps)
         }
     }
 

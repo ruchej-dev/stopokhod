@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 
 /** In-memory [StepDayDao] with the same conflict semantics as the Room implementation. */
 class FakeStepDayDao : StepDayDao {
@@ -11,6 +12,13 @@ class FakeStepDayDao : StepDayDao {
 
     /** Every `trim` threshold that was requested, newest last. */
     val trimRequests = mutableListOf<String>()
+
+    /** Number of successful row writes, including rewrites of an identical value. */
+    var writes = 0
+        private set
+
+    /** Upcoming writes that must fail, to reproduce a full disk or a locked database. */
+    var failuresRemaining = 0
 
     fun stored(): Map<String, StepDayEntity> = rows.value
 
@@ -27,10 +35,14 @@ class FakeStepDayDao : StepDayDao {
         }
 
     override suspend fun upsert(entity: StepDayEntity) {
+        failIfRequested()
+        writes++
         rows.update { it + (entity.date to entity) }
     }
 
     override suspend fun upsertAll(entities: List<StepDayEntity>) {
+        failIfRequested()
+        writes += entities.size
         rows.update { current -> current + entities.associateBy { it.date } }
     }
 
@@ -51,5 +63,11 @@ class FakeStepDayDao : StepDayDao {
 
     override suspend fun deleteAll() {
         rows.value = emptyMap()
+    }
+
+    private fun failIfRequested() {
+        if (failuresRemaining <= 0) return
+        failuresRemaining--
+        throw IOException("Simulated storage failure")
     }
 }

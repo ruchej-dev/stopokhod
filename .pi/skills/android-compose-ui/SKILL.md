@@ -36,12 +36,12 @@ fun TodayScreen(state: TodayUiState, onOpenSettings: () -> Unit, onAction: (Toda
 
 ```kotlin
 @Immutable
-data class DayStat(val date: LocalDate, val steps: Int, val isToday: Boolean)
+data class ReportBar(val date: LocalDate, val steps: Int, val isToday: Boolean, val fraction: Float)
 
 @Immutable
 data class ReportUiState(
-    val week: ImmutableList<DayStat>,
-    val month: ImmutableList<DayStat>,
+    val week: ImmutableList<ReportBar>,
+    val month: ImmutableList<ReportBar>,
     val weekTotal: Int,
 )
 ```

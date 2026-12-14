@@ -1,4 +1,4 @@
-package com.stopokhod.app.ui.screens
+package com.stopokhod.app.ui.settings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -31,10 +31,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stopokhod.app.R
 import com.stopokhod.app.data.AppIcon
 import com.stopokhod.app.data.settings.SettingsSpec
-import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
 import com.stopokhod.app.ui.components.SettingSlider
@@ -44,16 +44,10 @@ import com.stopokhod.app.ui.formatInt
 
 @Composable
 fun SettingsScreen(
-    viewModel: StepsViewModel,
     onBack: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(),
 ) {
-    val goal by viewModel.goal.collectAsStateWithLifecycle()
-    val weight by viewModel.weight.collectAsStateWithLifecycle()
-    val stepLength by viewModel.stepLength.collectAsStateWithLifecycle()
-    val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
-    val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
-    val iconChangeFailed by viewModel.iconChangeFailed.collectAsStateWithLifecycle()
-    val saveFailed by viewModel.settingsSaveFailed.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val locale = currentLocale()
 
     Column(
@@ -66,7 +60,7 @@ fun SettingsScreen(
     ) {
         ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
 
-        if (saveFailed) {
+        if (state.saveFailed) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.settings_save_error),
@@ -80,7 +74,7 @@ fun SettingsScreen(
         SectionCard(title = stringResource(R.string.settings_section_goal)) {
             SettingSlider(
                 title = stringResource(R.string.settings_goal_title),
-                value = goal.steps.toFloat(),
+                value = state.goal.steps.toFloat(),
                 spec = SettingsSpec.goal,
                 format = { formatInt(it.toInt(), locale) },
                 onValueChange = { viewModel.setGoal(it.toInt()) },
@@ -91,7 +85,7 @@ fun SettingsScreen(
 
             SettingSlider(
                 title = stringResource(R.string.settings_step_length_title),
-                value = stepLength.centimeters,
+                value = state.stepLength.centimeters,
                 spec = SettingsSpec.stepLength,
                 format = { formatDecimal(it, locale, decimals = SettingsSpec.stepLength.decimals) },
                 onValueChange = { viewModel.setStepLength(it) },
@@ -102,7 +96,7 @@ fun SettingsScreen(
 
             SettingSlider(
                 title = stringResource(R.string.settings_weight_title),
-                value = weight.kilograms,
+                value = state.weight.kilograms,
                 spec = SettingsSpec.weight,
                 format = { formatDecimal(it, locale, decimals = SettingsSpec.weight.decimals) },
                 onValueChange = { viewModel.setWeight(it) },
@@ -115,7 +109,7 @@ fun SettingsScreen(
         SectionCard(title = stringResource(R.string.settings_section_sensitivity)) {
             SettingSlider(
                 title = stringResource(R.string.settings_sensitivity_level),
-                value = sensitivity.value.toFloat(),
+                value = state.sensitivity.value.toFloat(),
                 spec = SettingsSpec.sensitivity,
                 format = { formatInt(it.toInt(), locale) },
                 onValueChange = { viewModel.setSensitivity(it.toInt()) },
@@ -123,7 +117,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(sensitivity.band().descriptionRes),
+                text = stringResource(state.sensitivity.band().descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -152,7 +146,7 @@ fun SettingsScreen(
                     row.forEach { icon ->
                         IconOption(
                             icon = icon,
-                            selected = appIcon == icon,
+                            selected = state.appIcon == icon,
                             onSelect = { viewModel.setAppIcon(icon) },
                             modifier = Modifier.weight(1f),
                         )
@@ -160,7 +154,7 @@ fun SettingsScreen(
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            if (iconChangeFailed) {
+            if (state.iconChangeFailed) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.settings_icon_error),

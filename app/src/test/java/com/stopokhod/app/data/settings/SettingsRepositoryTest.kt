@@ -8,6 +8,7 @@ import com.stopokhod.app.data.Goal
 import com.stopokhod.app.data.Sensitivity
 import com.stopokhod.app.data.StepLength
 import com.stopokhod.app.data.Weight
+import com.stopokhod.app.domain.UserSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

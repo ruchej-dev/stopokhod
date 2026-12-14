@@ -106,6 +106,10 @@ foreground/background разведены):
 ```
 app/src/main/java/com/stopokhod/app/
 ├── StopokhodApplication.kt          # синглтоны репозиториев + иконка при старте
+├── domain/                          # чистые use case'ы: без Android-типов
+│   ├── CalculateMetrics.kt          # дистанция, калории, прогресс цели
+│   ├── StepReport.kt                # BuildReport: неделя + окно 30 дней
+│   └── UserSettings.kt              # валидированные настройки в домене
 ├── data/
 │   ├── StepCounter.kt               # чистая логика подсчёта (16 тестов)
 │   ├── StepRepository.kt            # шаги за день + очередь записи
@@ -125,9 +129,11 @@ app/src/main/java/com/stopokhod/app/
 └── ui/
     ├── MainActivity.kt              # разрешения, edge-to-edge
     ├── MainScreen.kt                # NavHost + нижняя навигация
-    ├── StepsViewModel.kt            # StateFlow + отчёт
+    ├── today/                       # TodayScreen + ViewModel + UiState
+    ├── report/                      # ReportScreen + ViewModel + UiState
+    ├── profile/                     # ProfileScreen + ViewModel + UiState
+    ├── settings/                    # SettingsScreen + ViewModel + UiState
     ├── Format.kt                    # русские числа и даты
-    ├── screens/TodayScreen.kt, ReportScreen.kt, ProfileScreen.kt, SettingsScreen.kt
     ├── components/                  # карточки, кольцо, график, слайдеры
     └── theme/Theme.kt
 
@@ -144,7 +150,7 @@ tools/
 echo "sdk.dir=/путь/к/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug-сборка
 ./gradlew assembleRelease      # подписанный release
-./gradlew testDebugUnitTest    # 70 юнит-тестов
+./gradlew testDebugUnitTest    # 117 юнит-тестов
 ```
 
 Требуется JDK 17. Проект фиксирует toolchain для компиляции и тестов (`jvmToolchain(17)`),

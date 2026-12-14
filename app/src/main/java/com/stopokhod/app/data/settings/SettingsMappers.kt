@@ -5,6 +5,7 @@ import com.stopokhod.app.data.Goal
 import com.stopokhod.app.data.Sensitivity
 import com.stopokhod.app.data.StepLength
 import com.stopokhod.app.data.Weight
+import com.stopokhod.app.domain.UserSettings
 
 /**
  * Maps the persisted proto to and from [UserSettings].

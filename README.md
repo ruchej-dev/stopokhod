@@ -112,6 +112,10 @@ covered by tests.
 ```
 app/src/main/java/com/stopokhod/app/
 ├── StopokhodApplication.kt          # repository singletons + icon on start
+├── domain/                          # pure use cases: no Android types
+│   ├── CalculateMetrics.kt          # distance, calories, goal progress
+│   ├── StepReport.kt                # BuildReport: week + 30-day window
+│   └── UserSettings.kt              # validated settings as the app sees them
 ├── data/
 │   ├── StepCounter.kt               # pure counting logic (16 tests)
 │   ├── StepRepository.kt            # today's steps + write queue
@@ -131,9 +135,11 @@ app/src/main/java/com/stopokhod/app/
 └── ui/
     ├── MainActivity.kt              # permissions, edge-to-edge
     ├── MainScreen.kt                # NavHost + bottom navigation
-    ├── StepsViewModel.kt            # StateFlow + report
+    ├── today/                       # TodayScreen + ViewModel + UiState
+    ├── report/                      # ReportScreen + ViewModel + UiState
+    ├── profile/                     # ProfileScreen + ViewModel + UiState
+    ├── settings/                    # SettingsScreen + ViewModel + UiState
     ├── Format.kt                    # locale numbers and dates
-    ├── screens/TodayScreen.kt, ReportScreen.kt, ProfileScreen.kt, SettingsScreen.kt
     ├── components/                  # cards, ring, chart, sliders
     └── theme/Theme.kt
 
@@ -150,7 +156,7 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest    # 70 unit tests
+./gradlew testDebugUnitTest    # 117 unit tests
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests

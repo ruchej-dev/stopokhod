@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -26,10 +25,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.stopokhod.app.R
 import com.stopokhod.app.ui.components.PermissionCard
-import com.stopokhod.app.ui.screens.ProfileScreen
-import com.stopokhod.app.ui.screens.ReportScreen
-import com.stopokhod.app.ui.screens.SettingsScreen
-import com.stopokhod.app.ui.screens.TodayScreen
+import com.stopokhod.app.ui.profile.ProfileScreen
+import com.stopokhod.app.ui.report.ReportScreen
+import com.stopokhod.app.ui.settings.SettingsScreen
+import com.stopokhod.app.ui.today.TodayScreen
 
 object Routes {
     const val TODAY = "today"
@@ -57,8 +56,6 @@ fun MainScreen(
     onGrantPermission: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
 ) {
-    // A single ViewModel for the whole app: all screens read the same repositories.
-    val viewModel: StepsViewModel = viewModel()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -80,7 +77,6 @@ fun MainScreen(
             }
             AppNavHost(
                 navController = navController,
-                viewModel = viewModel,
                 permissionGranted = permissionState.activityRecognitionGranted,
                 modifier = Modifier.weight(1f),
             )
@@ -116,7 +112,6 @@ private fun BottomBar(
 @Composable
 private fun AppNavHost(
     navController: NavHostController,
-    viewModel: StepsViewModel,
     permissionGranted: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -129,19 +124,18 @@ private fun AppNavHost(
     ) {
         composable(Routes.TODAY) {
             TodayScreen(
-                viewModel = viewModel,
                 onOpenSettings = ::openSettings,
                 permissionGranted = permissionGranted,
             )
         }
         composable(Routes.REPORT) {
-            ReportScreen(viewModel = viewModel, onOpenSettings = ::openSettings)
+            ReportScreen(onOpenSettings = ::openSettings)
         }
         composable(Routes.PROFILE) {
-            ProfileScreen(viewModel = viewModel, onOpenSettings = ::openSettings)
+            ProfileScreen(onOpenSettings = ::openSettings)
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+            SettingsScreen(onBack = { navController.popBackStack() })
         }
     }
 }

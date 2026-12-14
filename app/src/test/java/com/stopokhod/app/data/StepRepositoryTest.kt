@@ -47,7 +47,7 @@ class StepRepositoryTest {
             advanceUntilIdle()
 
             assertEquals(120, repository.addSteps(120))
-            assertEquals(120, repository.todaySteps.value)
+            assertEquals(120, repository.today.value.steps)
             advanceUntilIdle()
 
             assertEquals(120, dao.stored()[TODAY.toString()]?.steps)
@@ -83,7 +83,7 @@ class StepRepositoryTest {
             assertEquals(300, dao.stored()[TODAY.toString()]?.steps)
             assertEquals(0, dao.stored()[TODAY.plusDays(1).toString()]?.steps)
             assertEquals(0, dao.stored()[TODAY.plusDays(2).toString()]?.steps)
-            assertEquals(0, repository.todaySteps.value)
+            assertEquals(0, repository.today.value.steps)
         }
 
     @Test
@@ -100,7 +100,7 @@ class StepRepositoryTest {
 
             assertEquals(300, dao.stored()[TODAY.toString()]?.steps)
             assertEquals(0, dao.stored()[TODAY.plusDays(1).toString()]?.steps)
-            assertEquals(0, repository.todaySteps.value)
+            assertEquals(0, repository.today.value.steps)
         }
 
     @Test
@@ -117,7 +117,7 @@ class StepRepositoryTest {
             restarted.initialize()
             advanceUntilIdle()
 
-            assertEquals(500, restarted.todaySteps.value)
+            assertEquals(500, restarted.today.value.steps)
         }
 
     @Test
@@ -135,7 +135,7 @@ class StepRepositoryTest {
             restarted.initialize()
             advanceUntilIdle()
 
-            assertEquals(500, restarted.todaySteps.value)
+            assertEquals(500, restarted.today.value.steps)
         }
 
     @Test
@@ -196,8 +196,82 @@ class StepRepositoryTest {
             repository.history.test {
                 var history = awaitItem()
                 if (history.isEmpty()) history = awaitItem()
-                assertEquals(250, history[TODAY])
+                assertEquals(listOf(StepDay(TODAY, 250)), history)
             }
+        }
+
+    @Test
+    fun `repeated flushes never double the steps`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+            val writesAfterStart = dao.writes
+
+            repository.addSteps(120)
+            advanceUntilIdle()
+            repository.addSteps(30)
+            advanceUntilIdle()
+
+            assertEquals(150, dao.stored()[TODAY.toString()]?.steps)
+            assertEquals(150, repository.today.value.steps)
+            // One write per changed value: an idle writer does not touch the row again.
+            assertEquals(writesAfterStart + 2, dao.writes)
+        }
+
+    @Test
+    fun `conflated flushes persist the latest total`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            // Five updates in a row, one conflated write signal: no step may be lost.
+            repeat(5) { repository.addSteps(10) }
+            advanceUntilIdle()
+
+            assertEquals(50, dao.stored()[TODAY.toString()]?.steps)
+            assertEquals(50, repository.today.value.steps)
+        }
+
+    @Test
+    fun `a failed write is retried without losing steps`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            dao.failuresRemaining = 1
+            repository.addSteps(120)
+            advanceUntilIdle()
+            // The failed write leaves the previously stored snapshot in place.
+            assertEquals(0, dao.stored()[TODAY.toString()]?.steps)
+
+            repository.addSteps(5)
+            advanceUntilIdle()
+
+            // The retry writes the whole snapshot once, so the failed write cannot double anything.
+            assertEquals(125, dao.stored()[TODAY.toString()]?.steps)
+            assertEquals(125, repository.today.value.steps)
+        }
+
+    @Test
+    fun `a failed rollover write keeps the closed day`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            repository.addSteps(300)
+
+            clock.date = TODAY.plusDays(1)
+            dao.failuresRemaining = 1
+            repository.syncDay()
+            advanceUntilIdle()
+
+            repository.addSteps(7)
+            advanceUntilIdle()
+
+            assertEquals(300, dao.stored()[TODAY.toString()]?.steps)
+            assertEquals(7, dao.stored()[TODAY.plusDays(1).toString()]?.steps)
         }
 
     @Test
@@ -219,7 +293,7 @@ class StepRepositoryTest {
             advanceUntilIdle()
             assertEquals(400, dao.stored()[TODAY.minusDays(1).toString()]?.steps)
             assertEquals(900, dao.stored()[TODAY.toString()]?.steps)
-            assertEquals(900, repository.todaySteps.value)
+            assertEquals(900, repository.today.value.steps)
 
             // A second import attempt must be a no-op even if the legacy store changed.
             legacy.current =

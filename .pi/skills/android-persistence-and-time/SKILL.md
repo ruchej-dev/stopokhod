@@ -86,7 +86,9 @@ Room/DataStore ──Flow──► Repository ──Flow──► UseCase ──
 ```
 
 - Never mirror the same value into a `MutableStateFlow` **and** a disk store with hand-written
-  sync (`StepRepository` keeps `_todaySteps`, `KEY_TODAY`, `StepCounter.State` — three copies).
+  sync. `StepRepository` used to keep three copies (`_todaySteps`, `KEY_TODAY`,
+  `StepCounter.State`); since R2.6 the only live copy is `today: StateFlow<StepDay>` and the
+  counter derives its next state from it.
 - The in-memory buffer is allowed only as a write optimization: buffer → flush → store; reads
   come from the store + buffer merged in the repository (single place).
 - A write must be idempotent so a retry after process death cannot double-count.
