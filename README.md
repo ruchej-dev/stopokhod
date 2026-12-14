@@ -1,175 +1,186 @@
-# Стопоход — шагомер для Android (Jetpack Compose)
+# Stopokhod — step tracker for Android (Jetpack Compose)
 
-Приложение-шагомер: шаги за сегодня, дистанция, калории, цель, отчёт по дням,
-профиль с параметрами и настройками. Само определяет, что умеет телефон, и
-выбирает источник шагов: аппаратный счётчик → детектор шагов → акселерометр.
-Иконку приложения можно менять прямо в настройках.
+**Language:** English · [Русский](README.ru.md)
 
-- **Название:** Стопоход
+Step tracker app: today's steps, distance, calories, goal, multi-day report,
+profile with body parameters and settings. It detects what the phone can do and
+picks the step source by itself: hardware counter → step detector → accelerometer.
+The launcher icon can be changed right from the settings.
+
+- **Name:** Stopokhod / Стопоход
 - **applicationId:** `com.stopokhod.app`
-- **minSdk 26, targetSdk 34**
+- **minSdk 26, targetSdk 36**
+- **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads, no analytics)
 
-| Сегодня | Отчёт | Профиль | Настройки |
+| Today | Report | Profile | Settings |
 |---|---|---|---|
 | ![](docs/screenshot-today.png) | ![](docs/screenshot-report.png) | ![](docs/screenshot-profile.png) | ![](docs/screenshot-settings.png) |
 
-> **Статус:** прототип → продукт. Аудит текущего состояния — [`docs/AUDIT.md`](docs/AUDIT.md),
-> пошаговый план — [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md). Планируемая поддержка
-> двух языков (English + Русский), Room/DataStore вместо SharedPreferences, модульная
-> архитектура, CI и тесты описаны там же.
+> **Status:** prototype → product. Planning documents are written in Russian:
+> [`docs/AUDIT.md`](docs/AUDIT.md) — current-state audit,
+> [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) — step-by-step refactor plan.
+> They describe the planned bilingual UI (English + Russian), Room/DataStore
+> instead of SharedPreferences, modular architecture, CI and tests.
+>
+> Full Russian version of this document: [`README.ru.md`](README.ru.md).
 
-## Экраны
+## Screens
 
-- **Сегодня** — кольцо прогресса к цели, шаги, дистанция, калории, карточка
-  «Откуда берутся шаги» (активный источник и пояснение).
-- **Отчёт** — итоги за 7 дней (всего, в среднем, лучший день), столбчатый график
-  недели, список последних 30 дней с полосками.
-- **Профиль** — мои параметры, возможности телефона (какие датчики есть),
-  описание того, как считаются шаги.
-- **Настройки** (шестерёнка в шапке) — цель в шагах, длина шага, вес,
-  чувствительность, выбор иконки, сброс счётчика за сегодня.
+- **Today** — progress ring towards the goal, steps, distance, calories, a
+  "Where the steps come from" card (active source and its explanation).
+- **Report** — 7-day totals (sum, average, best day), a bar chart for the week,
+  and the last 30 days as a list with bars.
+- **Profile** — my parameters, phone capabilities (which sensors exist), and a
+  description of how steps are counted.
+- **Settings** (gear icon in the top bar) — step goal, stride length, weight,
+  sensitivity, icon choice, reset of today's counter.
 
-## Иконка и её выбор
+## Icon and how it is selected
 
-Нарисована черепашка в спортивной повязке, 4 варианта (SVG + PNG, слои
-foreground/background разведены и вписаны в безопасную зону адаптивной иконки):
+A turtle wearing a sports headband, 4 variants (SVG + PNG, foreground/background
+layers are separate and fit inside the adaptive icon safe zone):
 
-| `warm` (по умолчанию) | `badge` | `chibi` | `head` |
+| `warm` (default) | `badge` | `chibi` | `head` |
 |---|---|---|---|
 | ![](docs/icons/01-warm_96.png) | ![](docs/icons/02-badge_96.png) | ![](docs/icons/04-chibi_96.png) | ![](docs/icons/05-head_96.png) |
 
-Переключение — в **Настройки → Иконка приложения**. Работает так:
+Switching happens in **Settings → App icon**. How it works:
 
-1. в манифесте объявлено 4 `activity-alias` с разными иконками
-   (`LauncherWarm`, `LauncherBadge`, `LauncherChibi`, `LauncherHead`),
-   у каждого один и тот же `MAIN/LAUNCHER`-фильтр, включён всегда ровно один;
-2. `AppIconManager` включает нужный alias и выключает остальные через
+1. the manifest declares 4 `activity-alias` entries with different icons
+   (`LauncherWarm`, `LauncherBadge`, `LauncherChibi`, `LauncherHead`), each with
+   the same `MAIN/LAUNCHER` filter, exactly one of them enabled at a time;
+2. `AppIconManager` enables the selected alias and disables the others via
    `PackageManager.setComponentEnabledSetting(..., DONT_KILL_APP)`;
-3. выбор хранится в SharedPreferences, и при старте приложение приводит alias'ы
-   к сохранённому значению (после обновления/переустановки состояние сбрасывается).
+3. the choice is stored in SharedPreferences, and on start the app reconciles the
+   aliases with the stored value (the state is reset after an update/reinstall).
 
-Лаунчер подхватывает новую иконку с задержкой; иногда ярлык нужно перетащить
-на рабочий стол заново — это ограничение Android, а не приложения.
+The launcher picks up the new icon with a delay; sometimes the shortcut has to be
+dragged onto the home screen again — that is an Android limitation, not an app
+bug.
 
-Исходники иконок: `docs/icons/*.svg`, генератор — `tools/make_icons.py`,
-раскладка в ресурсы — `tools/install_icons.py`.
+Icon sources: `docs/icons/*.svg`, generator — `tools/make_icons.py`,
+resource layout — `tools/install_icons.py`.
 
-## Как выбирается источник шагов
+## How the step source is chosen
 
-`DeviceCapabilities` опрашивает `SensorManager` и показывает список датчиков в
-профиле. Дальше `StepCounterService` берёт лучший доступный:
+`DeviceCapabilities` queries `SensorManager` and shows the sensor list in the
+profile. Then `StepCounterService` takes the best available one:
 
-| Приоритет | Датчик | Как считает |
+| Priority | Sensor | How it counts |
 |---|---|---|
-| 1 | `TYPE_STEP_COUNTER` | накопительное значение → считаем приращения |
-| 2 | `TYPE_STEP_DETECTOR` | событие на каждый шаг |
-| 3 | `TYPE_ACCELEROMETER` | `AccelerometerStepDetector`: фильтр гравитации + пик с гистерезисом |
-| — | нет ничего | показываем предупреждение |
+| 1 | `TYPE_STEP_COUNTER` | cumulative value → increments are computed |
+| 2 | `TYPE_STEP_DETECTOR` | one event per step |
+| 3 | `TYPE_ACCELEROMETER` | `AccelerometerStepDetector`: gravity filter + peak with hysteresis |
+| — | nothing available | a warning is shown |
 
-Датчики значимых движений, гироскоп и пульсометр определяются и показываются,
-но пока не используются (честно написано в профиле).
+Significant-motion, gyroscope and heart-rate sensors are detected and displayed,
+but are not used yet (stated honestly in the profile).
 
-## Чувствительность
+## Sensitivity
 
-Одна настройка (1..100), влияет сразу и без перезапуска:
+A single setting (1..100) that takes effect immediately, without a restart:
 
-| Значение | Макс. приращение счётчика | Порог акселерометра | Мин. интервал шага |
+| Value | Max counter increment | Accelerometer threshold | Min step interval |
 |---|---|---|---|
-| 1 | 248 шагов | 2.38 м/с² | 517 мс |
-| 50 (по умолчанию) | 2 600 шагов | 1.60 м/с² | 370 мс |
-| 100 | 5 000 шагов | 0.80 м/с² | 220 мс |
+| 1 | 248 steps | 2.38 m/s² | 517 ms |
+| 50 (default) | 2 600 steps | 1.60 m/s² | 370 ms |
+| 100 | 5 000 steps | 0.80 m/s² | 220 ms |
 
-Формулы — в `data/Sensitivity.kt`, покрыты тестами.
+The formulas live in `data/Sensitivity.kt` and are covered by tests.
 
-## Как считается день
+## How a day is counted
 
-`Sensor.TYPE_STEP_COUNTER` накопительный с момента загрузки, поэтому:
+`Sensor.TYPE_STEP_COUNTER` is cumulative since boot, therefore:
 
 1. `delta = raw - lastRaw`, `today += delta`;
-2. самое первое событие шагами не считается (только запоминаем `lastRaw`);
-3. `raw < lastRaw` → был ребут, считаем от нуля;
-4. сменилась дата → вчерашний итог пишется в историю (Room, 365 дней), `today = 0`;
-5. приращение больше лимита чувствительности игнорируется (мусор сенсора).
+2. the very first step event is never counted as steps (only `lastRaw` is stored);
+3. `raw < lastRaw` → the device rebooted, counting starts from zero;
+4. the date changed → yesterday's total is written to history (Room, 365 days),
+   `today = 0`;
+5. an increment larger than the sensitivity limit is ignored (sensor garbage).
 
-Арифметика вынесена в чистый `data/StepCounter.kt` (без Android) и покрыта тестами.
+The arithmetic is extracted into pure `data/StepCounter.kt` (no Android) and
+covered by tests.
 
-## Структура
+## Project structure
 
 ```
 app/src/main/java/com/stopokhod/app/
-├── StopokhodApplication.kt          # синглтоны репозиториев + иконка при старте
+├── StopokhodApplication.kt          # repository singletons + icon on start
 ├── data/
-│   ├── StepCounter.kt               # чистая логика подсчёта (16 тестов)
-│   ├── StepRepository.kt            # шаги за день + очередь записи
-│   ├── StepDay.kt                   # домен: LocalDate + шаги
-│   ├── LegacySteps.kt               # чтение старого step_store.xml (только импорт)
-│   ├── local/                       # Room: steps_day + meta, импорт, retention
-│   ├── SettingsRepository.kt        # цель, вес, шаг, чувствительность, иконка
-│   ├── Sensitivity.kt               # пороги (4 теста)
-│   ├── DeviceCapabilities.kt        # опрос датчиков телефона
-│   ├── StepSourceType.kt            # источник шагов
-│   └── AppIcon.kt                   # варианты иконки + переключение alias'ов
+│   ├── StepCounter.kt               # pure counting logic (16 tests)
+│   ├── StepRepository.kt            # today's steps + write queue
+│   ├── StepDay.kt                   # domain: LocalDate + steps
+│   ├── LegacySteps.kt               # reads the old step_store.xml (import only)
+│   ├── local/                       # Room: steps_day + meta, import, retention
+│   ├── SettingsRepository.kt        # goal, weight, stride, sensitivity, icon
+│   ├── Sensitivity.kt               # thresholds (4 tests)
+│   ├── DeviceCapabilities.kt        # phone sensor probing
+│   ├── StepSourceType.kt            # step source
+│   └── AppIcon.kt                   # icon variants + alias switching
 ├── sensor/
-│   └── AccelerometerStepDetector.kt # детектор по ускорению (5 тестов)
+│   └── AccelerometerStepDetector.kt # acceleration-based detector (5 tests)
 ├── service/
-│   ├── StepCounterService.kt        # foreground service, выбор источника
-│   └── BootReceiver.kt              # автозапуск после ребута
+│   ├── StepCounterService.kt        # foreground service, source selection
+│   └── BootReceiver.kt              # autostart after reboot
 └── ui/
-    ├── MainActivity.kt              # разрешения, edge-to-edge
-    ├── MainScreen.kt                # NavHost + нижняя навигация
-    ├── StepsViewModel.kt            # StateFlow + отчёт
-    ├── Format.kt                    # русские числа и даты
+    ├── MainActivity.kt              # permissions, edge-to-edge
+    ├── MainScreen.kt                # NavHost + bottom navigation
+    ├── StepsViewModel.kt            # StateFlow + report
+    ├── Format.kt                    # locale numbers and dates
     ├── screens/TodayScreen.kt, ReportScreen.kt, ProfileScreen.kt, SettingsScreen.kt
-    ├── components/                  # карточки, кольцо, график, слайдеры
+    ├── components/                  # cards, ring, chart, sliders
     └── theme/Theme.kt
 
 tools/
-├── make_icons.py                    # рисует варианты иконки (SVG → PNG)
-├── install_icons.py                 # раскладывает иконки в res/ (5 плотностей)
-└── feed_walk.py                     # синтетическая «ходьба» в эмулятор
+├── make_icons.py                    # draws icon variants (SVG → PNG)
+├── install_icons.py                 # lays icons out into res/ (5 densities)
+└── feed_walk.py                     # synthetic "walking" into the emulator
 ```
 
-## Сборка и тесты
+## Build and tests
 
 ```bash
-echo "sdk.dir=/путь/к/Android/Sdk" > local.properties
-./gradlew assembleDebug        # debug-сборка
-./gradlew assembleRelease      # подписанный release
-./gradlew testDebugUnitTest    # 20 юнит-тестов
+echo "sdk.dir=/path/to/Android/Sdk" > local.properties
+./gradlew assembleDebug        # debug build
+./gradlew assembleRelease      # signed release
+./gradlew testDebugUnitTest    # 20 unit tests
 ```
 
-Требуется JDK 17. Проект фиксирует toolchain для компиляции и тестов (`jvmToolchain(17)`),
-но сам демон Gradle тоже должен работать на поддерживаемом JDK: Gradle 8.7 не стартует на
-JDK 27. Один раз укажите JDK 17 в `~/.gradle/gradle.properties`:
+JDK 17 is required. The project pins the toolchain for compilation and tests
+(`jvmToolchain(17)`), but the Gradle daemon itself must also run on a supported
+JDK: Gradle 8.7 does not start on JDK 27. Point it at JDK 17 once in
+`~/.gradle/gradle.properties`:
 
 ```
-org.gradle.java.home=/путь/к/jdk-17
+org.gradle.java.home=/path/to/jdk-17
 ```
 
-или запускайте `JAVA_HOME=/путь/к/jdk-17 ./gradlew ...`. Путь машинно-зависимый и в репозиторий
-не попадает.
+or run `JAVA_HOME=/path/to/jdk-17 ./gradlew ...`. The path is machine-specific
+and is not committed.
 
-## Для разработчиков и агентов
+## For developers and agents
 
-- [`AGENTS.md`](AGENTS.md) — контракт работы в репозитории: язык кода (английский),
-  язык общения (русский), обязательные правила, Definition of Done, подводные камни.
-- `.pi/skills/` — скиллы для агента: `android-architecture`, `kotlin-idioms`,
-  `android-compose-ui`, `android-sensors-and-background`, `android-persistence-and-time`,
-  `android-localization`, `android-testing`, `android-release-quality`. Подключаются командой
-  `/skill:<name>`.
-- [`docs/AUDIT.md`](docs/AUDIT.md) — находки с идентификаторами (P0-*, A*, L*, O*, B*).
-- [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) — этапы R0–R5, задачи, критерии приёмки,
-  трассировка находок.
+- [`AGENTS.md`](AGENTS.md) — repository working contract (in English): code
+  language (English), dialogue language with the developer (Russian), mandatory
+  rules, Definition of Done, pitfalls.
+- `.pi/skills/` — agent skills: `android-architecture`, `kotlin-idioms`,
+  `android-compose-ui`, `android-sensors-and-background`,
+  `android-persistence-and-time`, `android-localization`, `android-testing`,
+  `android-release-quality`. Loaded with `/skill:<name>`.
+- [`docs/AUDIT.md`](docs/AUDIT.md) — findings with IDs (P0-*, A*, L*, O*, B*), Russian.
+- [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) — phases R0–R5, tasks,
+  acceptance criteria, finding traceability, Russian.
 
-Готовые сборки (папка проекта: `stopokhod/`):
+Ready-made builds (project folder: `stopokhod/`):
 
-| Файл | Размер | Подпись |
+| File | Size | Signing |
 |---|---|---|
-| `dist/stopokhod-1.0-release.apk` | 7.0 МБ | release-keystore |
-| `dist/stopokhod-1.0-debug.apk` | 10 МБ | debug |
+| `dist/stopokhod-1.0-release.apk` | 7.0 MB | release keystore |
+| `dist/stopokhod-1.0-debug.apk` | 10 MB | debug |
 
-Подпись настраивается через `keystore.properties` (в git не попадает,
-.gitignore):
+Signing is configured through `keystore.properties` (not committed, ignored by
+`.gitignore`):
 
 ```
 storeFile=release.keystore
@@ -178,24 +189,24 @@ keyAlias=stopokhod
 keyPassword=…
 ```
 
-`release.keystore` и `keystore.properties` **надо сохранить**: с другим ключом
-обновление уже установленного приложения (и публикация в Play) невозможны.
+`release.keystore` and `keystore.properties` **must be kept**: with a different
+key, updating an already installed app (and publishing to Play) is impossible.
 
-Требования: JDK 17 (toolchain для компиляции/тестов; демон Gradle может работать на
-JDK 17–27), Android SDK Platform 37.2 и Build-Tools 37.0.0. Kotlin 2.5, AGP 9.5,
-Gradle 9.9.4 (wrapper включён, контрольная сумма зафиксирована), Compose BOM 2026.12,
+Requirements: JDK 17 (toolchain for compilation/tests; the Gradle daemon may run
+on JDK 17–27), Android SDK Platform 37.2 and Build-Tools 37.0.0. Kotlin 2.5,
+AGP 9.5, Gradle 9.9.4 (wrapper included, checksum pinned), Compose BOM 2026.12,
 Navigation Compose 2.10. `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26`.
 
-## Посмотреть на ПК
+## Trying it on a PC
 
 ```bash
-./run-pc.sh     # headless-эмулятор + окно scrcpy, ставит и открывает приложение
+./run-pc.sh     # headless emulator + scrcpy window, installs and opens the app
 ```
 
-Почему так: Qt-окно эмулятора под тайловыми Wayland-композиторами (проверено на
-**niri**) разваливается — боковая панель уезжает в отдельную колонку. Поэтому
-эмулятор работает без окна, а картинку показывает scrcpy. Для niri удобно
-сделать окно scrcpy плавающим:
+Why: the emulator's Qt window falls apart under tiling Wayland compositors
+(verified on **niri**) — the side panel drifts into a separate column. So the
+emulator runs headless and scrcpy shows the picture. On niri it is handy to make
+the scrcpy window floating:
 
 ```kdl
 window-rule {
@@ -205,38 +216,54 @@ window-rule {
 }
 ```
 
-### Если в эмуляторе 0 шагов
+### If the emulator shows 0 steps
 
-Образы эмулятора не публикуют `TYPE_STEP_COUNTER`, но акселерометр у них есть —
-приложение автоматически переключается на расчёт по ускорению. Реальные шаги
-можно подать синтетикой через консоль эмулятора:
+Emulator images do not publish `TYPE_STEP_COUNTER`, but they do have an
+accelerometer — the app switches to acceleration-based counting automatically.
+Real steps can be fed synthetically through the emulator console:
 
 ```bash
-python3 tools/feed_walk.py          # 12 с «ходьбы» ≈ 24 шага
+python3 tools/feed_walk.py          # 12 s of "walking" ≈ 24 steps
 ```
 
-В debug-сборке на экране «Сегодня» есть карточка «Демо-режим» с кнопками
-`+500` / `+2 000` — шаги идут тем же путём, что и настоящие. В release её нет.
+The debug build has a "Demo mode" card on the Today screen with `+500` /
+`+2 000` buttons — those steps go through the same path as real ones. It is
+absent in release.
 
-## Проверено
+## Verified
 
-- `./gradlew assembleDebug` — успешно;
-- `./gradlew testDebugUnitTest` — 20/20 (подсчёт, ребут, смена суток, фильтр
-  мусора, пороги чувствительности, детектор по акселерометру);
-- запуск на эмуляторе Android 14 (x86_64): навигация по трём вкладкам, настройки
-  по шестерёнке, определение датчиков (`Акселерометр — есть`, счётчика нет);
-- сквозная проверка источника: 12 с синтетической ходьбы (2 шага/с) → 24 шага;
-- чувствительность: при 50 и амплитуде 1.5 м/с² — 0 шагов (порог 1.6),
-  при 100 — шаги засчитываются (порог 0.8);
-- переключение иконки: выбрал «Портрет» → `resolve-activity` вернул
-  `com.stopokhod.app/.ui.LauncherHead`, на рабочем столе появилась новая иконка;
-  вернул «Тёплый» → `LauncherWarm`, иконка сменилась обратно.
+- `./gradlew assembleDebug` — passes;
+- `./gradlew testDebugUnitTest` — 20/20 (counting, reboot, day rollover, garbage
+  filter, sensitivity thresholds, accelerometer detector);
+- run on an Android 14 emulator (x86_64): navigation across the three tabs,
+  settings behind the gear icon, sensor detection (`Accelerometer — yes`, no
+  step counter);
+- end-to-end source check: 12 s of synthetic walking (2 steps/s) → 24 steps;
+- sensitivity: at 50 and amplitude 1.5 m/s² — 0 steps (threshold 1.6), at 100 —
+  steps are counted (threshold 0.8);
+- icon switching: selected "Portrait" → `resolve-activity` returned
+  `com.stopokhod.app/.ui.LauncherHead`, the new icon appeared on the home screen;
+  switched back to "Warm" → `LauncherWarm`, the icon changed back.
 
-## Ограничения
+## Limitations
 
-- Шаги **до первого запуска за день** не восстанавливаются (для полных данных
-  нужен Health Connect).
-- Расчёт по акселерометру — приблизительный: езда в транспорте может давать
-  ложные шаги; лечится чувствительностью.
-- История — в Room (`steps_day`), 365 дней; старый `step_store.xml` читается один раз при обновлении и остаётся как fallback на один релиз.
-- Monochrome-слой для тематических иконок Android 13+ не сделан.
+- Steps taken **before the first launch of the day** are not recovered (full data
+  requires Health Connect).
+- Acceleration-based counting is approximate: riding in transport may produce
+  false steps; the sensitivity setting mitigates it.
+- History lives in Room (`steps_day`), 365 days; the old `step_store.xml` is read
+  once on upgrade and stays as a fallback for one release.
+- No monochrome layer for Android 13+ themed icons yet.
+
+## Support the project
+
+Stopokhod is a free app with no ads and no analytics. Nothing is sold and
+nothing is locked: every feature is available to everyone. If the project is
+useful and you want to help it grow, you can send any amount:
+
+**Support link:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53)
+
+The money goes towards current devices and Android versions for testing, paid
+services (builds, distribution hosting) and the time needed to keep the app
+working. Support does not unlock anything special and is not required: bugs and
+feature requests are welcome via Issues regardless of donations.

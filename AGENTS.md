@@ -32,7 +32,8 @@ Sources of truth, in order: this file → `docs/REFACTOR_PLAN.md` → `docs/AUDI
 | Commit messages, PR titles/bodies, branch names | **English** |
 | File names, resource *keys* (`step_goal_title`, `error_no_sensor`) | **English** (snake_case) |
 | Technical docs: ADRs in `docs/adr/`, architecture specs, `CHANGELOG.md` | **English** |
-| Planning/dialogue docs: `docs/AUDIT.md`, `docs/REFACTOR_PLAN.md`, `README.md` | **Russian** (they are addressed to the developer) |
+| Planning/dialogue docs: `docs/AUDIT.md`, `docs/REFACTOR_PLAN.md`, `README.ru.md` | **Russian** (they are addressed to the developer) |
+| Public entry document `README.md` | **English** (default), with a link to [`README.ru.md`](README.ru.md); keep both in sync in the same commit |
 | User-visible UI strings | **English + Russian**, both mandatory, via `strings.xml` (`values/` = en default, `values-ru/`) |
 | Chat with the developer (this session), review summaries, plans | **Russian** |
 
@@ -208,5 +209,5 @@ matches. Do not re-derive these rules from scratch.
 
 - `docs/AUDIT.md` — findings (P0/A/L/O/B ids used above).
 - `docs/REFACTOR_PLAN.md` — phased backlog, tasks `R0.1` … , traceability matrix, acceptance criteria.
-- `README.md` — product description, icon generator, emulator recipes.
+- `README.md` — product description (English, default); `README.ru.md` — the same in Russian, with links to the Russian planning docs.
 - `tools/` — icon generation (`make_icons.py`, `install_icons.py`) and synthetic walking (`feed_walk.py`).
