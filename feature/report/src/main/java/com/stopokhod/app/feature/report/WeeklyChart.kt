@@ -16,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.currentLocale
@@ -27,12 +31,15 @@ fun WeeklyChart(
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
+    val chartDescription = stringResource(R.string.report_week_chart_a11y)
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(150.dp),
+                .height(150.dp)
+                .testTag("report_week_chart")
+                .semantics(mergeDescendants = true) { contentDescription = chartDescription },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         data.forEach { day ->

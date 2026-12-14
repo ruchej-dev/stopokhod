@@ -9,4 +9,9 @@
 <string name="report_best_day_when">when</string>
 <string name="report_week_chart">Steps per day this week</string>
 <string name="report_last_30_days">Last 30 days</string>
+<string name="report_week_chart_a11y">Step chart for the last 7 days</string>
+<plurals name="report_day_a11y">
+        <item quantity="one">%1$s: %2$s step</item>
+        <item quantity="other">%1$s: %2$s steps</item>
+    </plurals>
 </resources>

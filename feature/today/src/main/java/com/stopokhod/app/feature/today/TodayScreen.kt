@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -67,11 +68,14 @@ fun TodayScreen(
 ) {
     val locale = currentLocale()
     val progressDescription = stringResource(R.string.today_progress_a11y, state.percent)
+    val fontScale = LocalDensity.current.fontScale
+    val ringSize = if (fontScale > LARGE_FONT_THRESHOLD) 300.dp else 240.dp
 
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
+                .testTag("today_screen")
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
@@ -84,7 +88,7 @@ fun TodayScreen(
             progress = state.progress,
             modifier =
                 Modifier
-                    .size(240.dp)
+                    .size(ringSize)
                     .align(Alignment.CenterHorizontally)
                     .testTag("today_progress")
                     .semantics(mergeDescendants = true) { contentDescription = progressDescription },
@@ -165,6 +169,8 @@ fun TodayScreen(
         }
     }
 }
+
+private const val LARGE_FONT_THRESHOLD = 1.5f
 
 @Composable
 private fun TrackingCard(

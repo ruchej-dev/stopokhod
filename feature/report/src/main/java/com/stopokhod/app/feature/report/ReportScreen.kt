@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -119,15 +123,20 @@ private fun DayRow(
     day: ReportBar,
     locale: Locale,
 ) {
-    val barColor =
-        if (day.isToday) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-        }
+    val rowDescription =
+        pluralStringResource(
+            R.plurals.report_day_a11y,
+            day.steps,
+            formatDate(day.date, locale),
+            formatInt(day.steps, locale),
+        )
 
     Card(
-        modifier = Modifier.fillMaxWidth().testTag("report_day_${day.date}"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("report_day_${day.date}")
+                .semantics(mergeDescendants = true) { contentDescription = rowDescription },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
@@ -142,32 +151,43 @@ private fun DayRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
             )
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                if (day.fraction > 0f) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth(day.fraction)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(barColor),
-                    )
-                }
-            }
+            DayBar(day = day)
             Text(
                 text = formatInt(day.steps, locale),
                 modifier = Modifier.weight(0.26f),
                 textAlign = TextAlign.End,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.DayBar(day: ReportBar) {
+    val barColor =
+        if (day.isToday) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        }
+    Box(
+        modifier =
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp)
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        if (day.fraction > 0f) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(day.fraction)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(barColor),
             )
         }
     }

@@ -76,6 +76,7 @@ fun SettingsScreen(
         modifier =
             Modifier
                 .fillMaxSize()
+                .testTag("settings_screen")
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
@@ -232,7 +233,7 @@ private fun IconOption(
         ) {
             Image(
                 painter = painterResource(icon.previewRes()),
-                contentDescription = title,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier

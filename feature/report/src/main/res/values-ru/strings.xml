@@ -9,4 +9,11 @@
 <string name="report_best_day_when">когда</string>
 <string name="report_week_chart">По дням за неделю</string>
 <string name="report_last_30_days">Последние 30 дней</string>
+<string name="report_week_chart_a11y">График шагов за последние 7 дней</string>
+<plurals name="report_day_a11y">
+        <item quantity="one">%1$s: %2$s шаг</item>
+        <item quantity="few">%1$s: %2$s шага</item>
+        <item quantity="many">%1$s: %2$s шагов</item>
+        <item quantity="other">%1$s: %2$s шага</item>
+    </plurals>
 </resources>
