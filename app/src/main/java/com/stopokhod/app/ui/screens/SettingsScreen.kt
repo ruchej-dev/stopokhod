@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.R
 import com.stopokhod.app.data.AppIcon
-import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.settings.SettingsSpec
 import com.stopokhod.app.ui.StepsViewModel
 import com.stopokhod.app.ui.components.ScreenHeader
 import com.stopokhod.app.ui.components.SectionCard
@@ -48,8 +48,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val goal by viewModel.goal.collectAsStateWithLifecycle()
-    val weight by viewModel.weightKg.collectAsStateWithLifecycle()
-    val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
+    val weight by viewModel.weight.collectAsStateWithLifecycle()
+    val stepLength by viewModel.stepLength.collectAsStateWithLifecycle()
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     val iconChangeFailed by viewModel.iconChangeFailed.collectAsStateWithLifecycle()
@@ -80,9 +80,8 @@ fun SettingsScreen(
         SectionCard(title = stringResource(R.string.settings_section_goal)) {
             SettingSlider(
                 title = stringResource(R.string.settings_goal_title),
-                value = goal.toFloat(),
-                range = 1_000f..30_000f,
-                steps = 57,
+                value = goal.steps.toFloat(),
+                spec = SettingsSpec.goal,
                 format = { formatInt(it.toInt(), locale) },
                 onValueChange = { viewModel.setGoal(it.toInt()) },
                 description = stringResource(R.string.settings_goal_desc),
@@ -92,11 +91,10 @@ fun SettingsScreen(
 
             SettingSlider(
                 title = stringResource(R.string.settings_step_length_title),
-                value = stepLength,
-                range = 40f..120f,
-                steps = 79,
-                format = { formatDecimal(it, locale, decimals = 0) },
-                onValueChange = { viewModel.setStepLengthCm(it) },
+                value = stepLength.centimeters,
+                spec = SettingsSpec.stepLength,
+                format = { formatDecimal(it, locale, decimals = SettingsSpec.stepLength.decimals) },
+                onValueChange = { viewModel.setStepLength(it) },
                 description = stringResource(R.string.settings_step_length_desc),
             )
 
@@ -104,11 +102,10 @@ fun SettingsScreen(
 
             SettingSlider(
                 title = stringResource(R.string.settings_weight_title),
-                value = weight,
-                range = 30f..150f,
-                steps = 119,
-                format = { formatDecimal(it, locale, decimals = 0) },
-                onValueChange = { viewModel.setWeightKg(it) },
+                value = weight.kilograms,
+                spec = SettingsSpec.weight,
+                format = { formatDecimal(it, locale, decimals = SettingsSpec.weight.decimals) },
+                onValueChange = { viewModel.setWeight(it) },
                 description = stringResource(R.string.settings_weight_desc),
             )
         }
@@ -118,23 +115,15 @@ fun SettingsScreen(
         SectionCard(title = stringResource(R.string.settings_section_sensitivity)) {
             SettingSlider(
                 title = stringResource(R.string.settings_sensitivity_level),
-                value = sensitivity.toFloat(),
-                range = Sensitivity.MIN.toFloat()..Sensitivity.MAX.toFloat(),
-                steps = Sensitivity.MAX - Sensitivity.MIN - 1,
-                format = { it.toInt().toString() },
+                value = sensitivity.value.toFloat(),
+                spec = SettingsSpec.sensitivity,
+                format = { formatInt(it.toInt(), locale) },
                 onValueChange = { viewModel.setSensitivity(it.toInt()) },
                 description = null,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text =
-                    stringResource(
-                        when {
-                            sensitivity <= 33 -> R.string.settings_sensitivity_low
-                            sensitivity >= 67 -> R.string.settings_sensitivity_high
-                            else -> R.string.settings_sensitivity_medium
-                        },
-                    ),
+                text = stringResource(sensitivity.band().descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

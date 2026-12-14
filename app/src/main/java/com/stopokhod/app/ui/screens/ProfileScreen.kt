@@ -35,8 +35,8 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
 ) {
     val goal by viewModel.goal.collectAsStateWithLifecycle()
-    val weight by viewModel.weightKg.collectAsStateWithLifecycle()
-    val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
+    val weight by viewModel.weight.collectAsStateWithLifecycle()
+    val stepLength by viewModel.stepLength.collectAsStateWithLifecycle()
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val source by viewModel.activeSource.collectAsStateWithLifecycle()
     val locale = currentLocale()
@@ -60,19 +60,19 @@ fun ProfileScreen(
         SectionCard(title = stringResource(R.string.profile_my_params)) {
             InfoRow(
                 title = stringResource(R.string.profile_goal),
-                value = pluralStringResource(R.plurals.steps_count, goal, formatInt(goal, locale)),
+                value = pluralStringResource(R.plurals.steps_count, goal.steps, formatInt(goal.steps, locale)),
             )
             InfoRow(
                 title = stringResource(R.string.profile_weight),
-                value = stringResource(R.string.unit_kg, formatDecimal(weight, locale, decimals = 0)),
+                value = stringResource(R.string.unit_kg, formatDecimal(weight.kilograms, locale, decimals = 0)),
             )
             InfoRow(
                 title = stringResource(R.string.profile_step_length),
-                value = stringResource(R.string.unit_cm, formatDecimal(stepLength, locale, decimals = 0)),
+                value = stringResource(R.string.unit_cm, formatDecimal(stepLength.centimeters, locale, decimals = 0)),
             )
             InfoRow(
                 title = stringResource(R.string.profile_sensitivity),
-                value = stringResource(R.string.profile_sensitivity_of_100, sensitivity),
+                value = stringResource(R.string.profile_sensitivity_of_100, sensitivity.value),
             )
             Spacer(Modifier.height(12.dp))
             Button(

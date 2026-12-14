@@ -3,6 +3,10 @@ package com.stopokhod.app.data.settings
 import android.util.Log
 import androidx.datastore.core.DataStore
 import com.stopokhod.app.data.AppIcon
+import com.stopokhod.app.data.Goal
+import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.StepLength
+import com.stopokhod.app.data.Weight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -40,13 +44,13 @@ class SettingsRepository(
             }.map { it.toUserSettings() }
             .stateIn(scope, SharingStarted.Eagerly, UserSettings())
 
-    val goal: StateFlow<Int> = derived { it.goal }
+    val goal: StateFlow<Goal> = derived { it.goal }
 
-    val weightKg: StateFlow<Float> = derived { it.weightKg }
+    val weight: StateFlow<Weight> = derived { it.weight }
 
-    val stepLengthCm: StateFlow<Float> = derived { it.stepLengthCm }
+    val stepLength: StateFlow<StepLength> = derived { it.stepLength }
 
-    val sensitivity: StateFlow<Int> = derived { it.sensitivity }
+    val sensitivity: StateFlow<Sensitivity> = derived { it.sensitivity }
 
     val appIcon: StateFlow<AppIcon> = derived { it.appIcon }
 
@@ -64,16 +68,14 @@ class SettingsRepository(
     /** Values persisted right now, including ones the flows have not emitted yet. */
     suspend fun current(): UserSettings = readSettings()
 
-    suspend fun setGoal(value: Int): Result<Unit> = update { it.copy(goal = value.clampedTo(UserSettings.GOAL_RANGE)) }
+    suspend fun setGoal(steps: Int): Result<Unit> = update { it.copy(goal = Goal.of(steps)) }
 
-    suspend fun setWeightKg(value: Float): Result<Unit> =
-        update { it.copy(weightKg = value.clampedTo(UserSettings.WEIGHT_KG_RANGE)) }
+    suspend fun setWeight(kilograms: Float): Result<Unit> = update { it.copy(weight = Weight.of(kilograms)) }
 
-    suspend fun setStepLengthCm(value: Float): Result<Unit> =
-        update { it.copy(stepLengthCm = value.clampedTo(UserSettings.STEP_LENGTH_CM_RANGE)) }
+    suspend fun setStepLength(centimeters: Float): Result<Unit> =
+        update { it.copy(stepLength = StepLength.of(centimeters)) }
 
-    suspend fun setSensitivity(value: Int): Result<Unit> =
-        update { it.copy(sensitivity = value.clampedTo(UserSettings.SENSITIVITY_RANGE)) }
+    suspend fun setSensitivity(points: Int): Result<Unit> = update { it.copy(sensitivity = Sensitivity.of(points)) }
 
     /**
      * Switches the launcher icon and remembers the choice.
@@ -151,10 +153,6 @@ class SettingsRepository(
 
     private fun <T> derived(selector: (UserSettings) -> T): StateFlow<T> =
         settings.map(selector).stateIn(scope, SharingStarted.Eagerly, selector(UserSettings()))
-
-    private fun Int.clampedTo(range: IntRange): Int = coerceIn(range)
-
-    private fun Float.clampedTo(range: ClosedFloatingPointRange<Float>): Float = coerceIn(range)
 
     companion object {
         /**

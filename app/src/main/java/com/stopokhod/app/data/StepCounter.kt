@@ -33,7 +33,7 @@ class StepCounter {
         state: State,
         raw: Float,
         day: LocalDate,
-        maxDelta: Float = DEFAULT_MAX_DELTA,
+        maxDelta: Int = DEFAULT_MAX_DELTA,
     ): Update {
         var steps = state.steps
         var lastRaw = state.lastRaw
@@ -95,7 +95,7 @@ class StepCounter {
         state: State,
         delta: Int,
         day: LocalDate,
-        maxDelta: Int = DEFAULT_MAX_DELTA.toInt(),
+        maxDelta: Int = DEFAULT_MAX_DELTA,
     ): Update {
         var steps = state.steps
         var closedDay: LocalDate? = null
@@ -122,8 +122,9 @@ class StepCounter {
 
         /**
          * Upper bound for a single plausible increment of the cumulative counter.
-         * The default mirrors [Sensitivity.DEFAULT]; real callers pass a sensitivity-based value.
+         * Mirrors [Sensitivity.Default] instead of duplicating the number; real callers pass a
+         * sensitivity-based value through [Sensitivity.maxDelta].
          */
-        const val DEFAULT_MAX_DELTA = 5_000f
+        val DEFAULT_MAX_DELTA: Int = Sensitivity.Default.maxDelta()
     }
 }

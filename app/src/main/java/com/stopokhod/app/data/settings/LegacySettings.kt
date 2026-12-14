@@ -3,7 +3,10 @@ package com.stopokhod.app.data.settings
 import android.content.Context
 import android.content.SharedPreferences
 import com.stopokhod.app.data.AppIcon
+import com.stopokhod.app.data.Goal
 import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.StepLength
+import com.stopokhod.app.data.Weight
 
 /**
  * Read side of the pre-DataStore settings storage.
@@ -19,33 +22,39 @@ interface LegacySettings {
     fun clear()
 }
 
+/**
+ * @param fileName name of the legacy preferences file; overridable so tests can give every case
+ *   its own file (Robolectric caches `SharedPreferences` instances for the whole process).
+ */
 class SharedPreferencesLegacySettings(
     context: Context,
+    private val fileName: String = LEGACY_FILE_NAME,
 ) : LegacySettings {
     private val appContext = context.applicationContext
 
     private val prefs: SharedPreferences
-        get() = appContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        get() = appContext.getSharedPreferences(fileName, Context.MODE_PRIVATE)
 
     override fun read(): UserSettings? {
         val stored = prefs
         if (stored.all.isEmpty()) return null
 
+        // Values are clamped by the value classes: the old version could store anything.
         return UserSettings(
-            goal = stored.getInt(KEY_GOAL, UserSettings.DEFAULT_GOAL),
-            weightKg = stored.getFloat(KEY_WEIGHT, UserSettings.DEFAULT_WEIGHT_KG),
-            stepLengthCm = stored.getFloat(KEY_STEP_LENGTH, UserSettings.DEFAULT_STEP_LENGTH_CM),
-            sensitivity = stored.getInt(KEY_SENSITIVITY, Sensitivity.DEFAULT),
+            goal = Goal.of(stored.getInt(KEY_GOAL, Goal.Default.steps)),
+            weight = Weight.of(stored.getFloat(KEY_WEIGHT, Weight.Default.kilograms)),
+            stepLength = StepLength.of(stored.getFloat(KEY_STEP_LENGTH, StepLength.Default.centimeters)),
+            sensitivity = Sensitivity.of(stored.getInt(KEY_SENSITIVITY, Sensitivity.Default.value)),
             appIcon = AppIcon.byName(stored.getString(KEY_ICON, null)),
         )
     }
 
     override fun clear() {
-        appContext.deleteSharedPreferences(FILE_NAME)
+        appContext.deleteSharedPreferences(fileName)
     }
 
     private companion object {
-        const val FILE_NAME = "settings"
+        const val LEGACY_FILE_NAME = "settings"
         const val KEY_GOAL = "goal"
         const val KEY_WEIGHT = "weight"
         const val KEY_STEP_LENGTH = "step_length"

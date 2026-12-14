@@ -1,21 +1,25 @@
 package com.stopokhod.app.data.settings
 
 import com.stopokhod.app.data.AppIcon
+import com.stopokhod.app.data.Goal
 import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.StepLength
+import com.stopokhod.app.data.Weight
 
 /**
  * Maps the persisted proto to and from [UserSettings].
  *
  * Proto3 scalars have no presence, so `0` is read as "not set" and replaced by the product
- * default. Every write stamps [SettingsRepository.SCHEMA_VERSION], which is what makes the one-time
- * SharedPreferences migration idempotent.
+ * default before the value class validates it. Every write stamps
+ * [SettingsRepository.SCHEMA_VERSION], which is what makes the one-time SharedPreferences
+ * migration idempotent.
  */
 internal fun Settings.toUserSettings(): UserSettings =
     UserSettings(
-        goal = goal.takeIf { it > 0 } ?: UserSettings.DEFAULT_GOAL,
-        weightKg = weightKg.takeIf { it > 0f } ?: UserSettings.DEFAULT_WEIGHT_KG,
-        stepLengthCm = stepLengthCm.takeIf { it > 0f } ?: UserSettings.DEFAULT_STEP_LENGTH_CM,
-        sensitivity = sensitivity.takeIf { it > 0 } ?: Sensitivity.DEFAULT,
+        goal = if (goal > 0) Goal.of(goal) else Goal.Default,
+        weight = if (weightKg > 0f) Weight.of(weightKg) else Weight.Default,
+        stepLength = if (stepLengthCm > 0f) StepLength.of(stepLengthCm) else StepLength.Default,
+        sensitivity = if (sensitivity > 0) Sensitivity.of(sensitivity) else Sensitivity.Default,
         appIcon = appIcon.toDomain(),
     )
 
@@ -23,10 +27,10 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
     Settings
         .newBuilder()
         .setSchemaVersion(schemaVersion)
-        .setGoal(goal)
-        .setWeightKg(weightKg)
-        .setStepLengthCm(stepLengthCm)
-        .setSensitivity(sensitivity)
+        .setGoal(goal.steps)
+        .setWeightKg(weight.kilograms)
+        .setStepLengthCm(stepLength.centimeters)
+        .setSensitivity(sensitivity.value)
         .setAppIcon(appIcon.toProto())
         .build()
 

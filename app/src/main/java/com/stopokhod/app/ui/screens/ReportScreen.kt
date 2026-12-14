@@ -95,7 +95,7 @@ fun ReportScreen(
         Spacer(Modifier.height(16.dp))
 
         SectionCard(title = stringResource(R.string.report_week_chart)) {
-            WeeklyChart(data = report.week, goal = goal)
+            WeeklyChart(data = report.week, goal = goal.steps)
         }
 
         Spacer(Modifier.height(16.dp))

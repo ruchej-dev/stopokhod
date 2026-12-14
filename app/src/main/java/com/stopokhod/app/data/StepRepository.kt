@@ -105,23 +105,23 @@ class StepRepository(
     /** Daily step counter event (`TYPE_STEP_COUNTER`); returns today's step count. */
     fun onRawCounter(
         raw: Float,
-        sensitivity: Int = Sensitivity.DEFAULT,
+        sensitivity: Sensitivity = Sensitivity.Default,
     ): Int =
         update { state ->
-            counter.onRaw(state, raw, clock.today(), Sensitivity.maxDelta(sensitivity))
+            counter.onRaw(state, raw, clock.today(), sensitivity.maxDelta())
         }
 
     /** A ready number of steps from the step detector or the accelerometer. */
     fun addSteps(
         delta: Int,
-        sensitivity: Int = Sensitivity.DEFAULT,
+        sensitivity: Sensitivity = Sensitivity.Default,
     ): Int =
         update { state ->
             counter.onDelta(
                 state = state,
                 delta = delta,
                 day = clock.today(),
-                maxDelta = Sensitivity.maxDelta(sensitivity).toInt(),
+                maxDelta = sensitivity.maxDelta(),
             )
         }
 

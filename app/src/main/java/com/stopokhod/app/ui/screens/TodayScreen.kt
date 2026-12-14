@@ -35,6 +35,13 @@ import com.stopokhod.app.ui.currentLocale
 import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
+/**
+ * Rough energy estimate: walking burns about 0.5 kcal per kilogram of body weight per kilometre.
+ * A deliberate approximation — the app has no height, age or sex data, so anything more precise
+ * would be false precision (docs/AUDIT.md L4).
+ */
+private const val CALORIES_PER_KG_KM = 0.5f
+
 @Composable
 fun TodayScreen(
     viewModel: StepsViewModel,
@@ -43,14 +50,14 @@ fun TodayScreen(
 ) {
     val steps by viewModel.todaySteps.collectAsStateWithLifecycle()
     val goal by viewModel.goal.collectAsStateWithLifecycle()
-    val weight by viewModel.weightKg.collectAsStateWithLifecycle()
-    val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
+    val weight by viewModel.weight.collectAsStateWithLifecycle()
+    val stepLength by viewModel.stepLength.collectAsStateWithLifecycle()
     val source by viewModel.activeSource.collectAsStateWithLifecycle()
     val locale = currentLocale()
 
-    val distanceKm = steps * stepLength / 100f / 1000f
-    val calories = distanceKm * weight * 0.5f
-    val progress = if (goal > 0) steps.toFloat() / goal else 0f
+    val distanceKm = steps * stepLength.centimeters / 100f / 1000f
+    val calories = distanceKm * weight.kilograms * CALORIES_PER_KG_KM
+    val progress = steps.toFloat() / goal.steps
     val capabilities = viewModel.capabilities
 
     Column(
@@ -80,7 +87,7 @@ fun TodayScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.today_goal_of, goal, formatInt(goal, locale)),
+                    text = pluralStringResource(R.plurals.today_goal_of, goal.steps, formatInt(goal.steps, locale)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

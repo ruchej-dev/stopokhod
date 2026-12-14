@@ -15,14 +15,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import com.stopokhod.app.data.settings.NumberSetting
 
-/** Слайдер с подписью и текущим значением; сохраняет по отпусканию. */
+/**
+ * Slider with a label and the current value. The value is saved when the finger is lifted, not on
+ * every frame.
+ *
+ * Range and step come from [NumberSetting], so the screen cannot offer values the repository
+ * rejects (docs/AUDIT.md L3, L4).
+ */
 @Composable
 fun SettingSlider(
     title: String,
     value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int,
+    spec: NumberSetting,
     format: (Float) -> String,
     onValueChange: (Float) -> Unit,
     description: String? = null,
@@ -44,11 +50,11 @@ fun SettingSlider(
             )
         }
         Slider(
-            value = local.coerceIn(range.start, range.endInclusive),
+            value = local.coerceIn(spec.range.start, spec.range.endInclusive),
             onValueChange = { local = it },
             onValueChangeFinished = { onValueChange(local) },
-            valueRange = range,
-            steps = steps,
+            valueRange = spec.range,
+            steps = spec.sliderSteps,
         )
         if (description != null) {
             Text(

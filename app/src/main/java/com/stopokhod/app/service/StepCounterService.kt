@@ -148,8 +148,8 @@ class StepCounterService :
                         ?.also {
                             accelerometerDetector =
                                 AccelerometerStepDetector(
-                                    threshold = Sensitivity.accelThreshold(sensitivity),
-                                    minIntervalMs = Sensitivity.minStepIntervalMs(sensitivity),
+                                    threshold = sensitivity.accelThreshold(),
+                                    minIntervalMs = sensitivity.minStepIntervalMs(),
                                 )
                         }
                 }
@@ -255,7 +255,7 @@ class StepCounterService :
         notificationManager.notify(NOTIFICATION_ID, buildNotification(steps))
     }
 
-    private fun sensitivity(): Int = app.settingsRepository.sensitivity.value
+    private fun sensitivity(): Sensitivity = app.settingsRepository.sensitivity.value
 
     override fun onAccuracyChanged(
         sensor: Sensor?,

@@ -8,7 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.stopokhod.app.StopokhodApplication
 import com.stopokhod.app.data.AppIcon
 import com.stopokhod.app.data.DeviceCapabilities
+import com.stopokhod.app.data.Goal
+import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.StepLength
 import com.stopokhod.app.data.StepSourceType
+import com.stopokhod.app.data.Weight
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,10 +45,10 @@ class StepsViewModel(
     val history: StateFlow<Map<LocalDate, Int>> = stepsRepo.history
     val activeSource: StateFlow<StepSourceType> = stepsRepo.activeSource
 
-    val goal: StateFlow<Int> = settingsRepo.goal
-    val weightKg: StateFlow<Float> = settingsRepo.weightKg
-    val stepLengthCm: StateFlow<Float> = settingsRepo.stepLengthCm
-    val sensitivity: StateFlow<Int> = settingsRepo.sensitivity
+    val goal: StateFlow<Goal> = settingsRepo.goal
+    val weight: StateFlow<Weight> = settingsRepo.weight
+    val stepLength: StateFlow<StepLength> = settingsRepo.stepLength
+    val sensitivity: StateFlow<Sensitivity> = settingsRepo.sensitivity
     val appIcon: StateFlow<AppIcon> = settingsRepo.appIcon
 
     /** True when the last settings write failed; the screen has to say so instead of lying. */
@@ -62,11 +66,11 @@ class StepsViewModel(
 
     fun setGoal(value: Int) = save { settingsRepo.setGoal(value) }
 
-    fun setWeightKg(value: Float) = save { settingsRepo.setWeightKg(value) }
+    fun setWeight(kilograms: Float) = save { settingsRepo.setWeight(kilograms) }
 
-    fun setStepLengthCm(value: Float) = save { settingsRepo.setStepLengthCm(value) }
+    fun setStepLength(centimeters: Float) = save { settingsRepo.setStepLength(centimeters) }
 
-    fun setSensitivity(value: Int) = save { settingsRepo.setSensitivity(value) }
+    fun setSensitivity(points: Int) = save { settingsRepo.setSensitivity(points) }
 
     fun setAppIcon(icon: AppIcon) {
         viewModelScope.launch {

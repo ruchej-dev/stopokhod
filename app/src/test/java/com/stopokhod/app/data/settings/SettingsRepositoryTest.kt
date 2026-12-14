@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.data.AppIcon
+import com.stopokhod.app.data.Goal
+import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.StepLength
+import com.stopokhod.app.data.Weight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,8 +81,8 @@ class SettingsRepositoryTest {
             repository.initialize()
 
             assertTrue(repository.setGoal(12_000).isSuccess)
-            assertTrue(repository.setWeightKg(82f).isSuccess)
-            assertTrue(repository.setStepLengthCm(70f).isSuccess)
+            assertTrue(repository.setWeight(82f).isSuccess)
+            assertTrue(repository.setStepLength(70f).isSuccess)
             assertTrue(repository.setSensitivity(73).isSuccess)
 
             // Read the file itself: that is what a restarted process would see.
@@ -96,15 +100,15 @@ class SettingsRepositoryTest {
             repository.initialize()
 
             repository.setGoal(999_999)
-            repository.setWeightKg(1f)
-            repository.setStepLengthCm(500f)
+            repository.setWeight(1f)
+            repository.setStepLength(500f)
             repository.setSensitivity(0)
 
             val stored = storedFile()
-            assertEquals(UserSettings.GOAL_RANGE.endInclusive, stored.goal)
-            assertEquals(UserSettings.WEIGHT_KG_RANGE.start, stored.weightKg)
-            assertEquals(UserSettings.STEP_LENGTH_CM_RANGE.endInclusive, stored.stepLengthCm)
-            assertEquals(UserSettings.SENSITIVITY_RANGE.start, stored.sensitivity)
+            assertEquals(Goal.Range.endInclusive, stored.goal)
+            assertEquals(Weight.Range.start, stored.weightKg)
+            assertEquals(StepLength.Range.endInclusive, stored.stepLengthCm)
+            assertEquals(Sensitivity.Range.first, stored.sensitivity)
         }
 
     @Test
@@ -112,10 +116,10 @@ class SettingsRepositoryTest {
         runTest {
             val legacyValues =
                 UserSettings(
-                    goal = 12_000,
-                    weightKg = 82f,
-                    stepLengthCm = 70f,
-                    sensitivity = 70,
+                    goal = Goal.of(12_000),
+                    weight = Weight.of(82f),
+                    stepLength = StepLength.of(70f),
+                    sensitivity = Sensitivity.of(70),
                     appIcon = AppIcon.BADGE,
                 )
             legacy.values = legacyValues
@@ -143,22 +147,22 @@ class SettingsRepositoryTest {
             repository.setGoal(15_000)
 
             // A leftover legacy store (restored backup, interrupted cleanup) appears again.
-            legacy.values = UserSettings(goal = 9_000)
+            legacy.values = UserSettings(goal = Goal.of(9_000))
             repository.initialize()
 
-            assertEquals(15_000, repository.current().goal)
+            assertEquals(15_000, repository.current().goal.steps)
         }
 
     @Test
     fun `the migration runs only once`() =
         runTest {
-            legacy.values = UserSettings(goal = 12_000)
+            legacy.values = UserSettings(goal = Goal.of(12_000))
             repository.initialize()
             legacy.clearCalls = 0
 
             repository.initialize()
 
-            assertEquals(12_000, repository.current().goal)
+            assertEquals(12_000, repository.current().goal.steps)
             assertEquals("The legacy store is only touched again to clean it up", 1, legacy.clearCalls)
         }
 
@@ -171,7 +175,7 @@ class SettingsRepositoryTest {
 
             assertEquals(UserSettings(), repository.current())
             assertTrue(repository.setGoal(12_000).isSuccess)
-            assertEquals(12_000, repository.current().goal)
+            assertEquals(12_000, repository.current().goal.steps)
         }
 
     @Test
