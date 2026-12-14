@@ -1,0 +1,109 @@
+package com.stopokhod.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDate
+
+/**
+ * Хранит шаги за сегодня и историю по дням.
+ * Вся арифметика — в [StepCounter], здесь только персистентность.
+ */
+class StepRepository(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("step_store", Context.MODE_PRIVATE)
+
+    private val counter = StepCounter()
+
+    private val _todaySteps = MutableStateFlow(
+        if (prefs.getString(KEY_DAY, null) == today()) prefs.getInt(KEY_TODAY, 0) else 0
+    )
+    val todaySteps: StateFlow<Int> = _todaySteps.asStateFlow()
+
+    private val _history = MutableStateFlow(readHistory())
+    val history: StateFlow<Map<String, Int>> = _history.asStateFlow()
+
+    private val _activeSource = MutableStateFlow(StepSourceType.NONE)
+    val activeSource: StateFlow<StepSourceType> = _activeSource.asStateFlow()
+
+    fun setActiveSource(source: StepSourceType) {
+        _activeSource.value = source
+    }
+
+    /** Событие накопительного счётчика шагов (TYPE_STEP_COUNTER). */
+    @Synchronized
+    fun onRawCounter(raw: Float, sensitivity: Int = Sensitivity.DEFAULT): Int =
+        applyUpdate(counter.onRaw(currentState(), raw, today(), Sensitivity.maxDelta(sensitivity)))
+
+    /** Готовое число шагов от детектора/акселерометра. */
+    @Synchronized
+    fun addSteps(delta: Int, sensitivity: Int = Sensitivity.DEFAULT): Int = applyUpdate(
+        counter.onDelta(
+            state = currentState(),
+            delta = delta,
+            day = today(),
+            maxDelta = Sensitivity.maxDelta(sensitivity).toInt()
+        )
+    )
+
+    /** Сброс счётчика за сегодня. */
+    @Synchronized
+    fun resetToday() {
+        prefs.edit().putInt(KEY_TODAY, 0).apply()
+        _todaySteps.value = 0
+    }
+
+    private fun applyUpdate(update: StepCounter.Update): Int {
+        update.closedDay?.let { closedDay ->
+            val history = readHistory().toMutableMap()
+            history[closedDay] = update.closedSteps
+            writeHistory(history)
+            _history.value = history
+        }
+
+        prefs.edit()
+            .putString(KEY_DAY, update.state.day)
+            .putFloat(KEY_LAST_RAW, update.state.lastRaw)
+            .putInt(KEY_TODAY, update.state.steps)
+            .apply()
+
+        _todaySteps.value = update.state.steps
+        return update.state.steps
+    }
+
+    private fun currentState() = StepCounter.State(
+        day = prefs.getString(KEY_DAY, null),
+        steps = prefs.getInt(KEY_TODAY, 0),
+        lastRaw = prefs.getFloat(KEY_LAST_RAW, -1f)
+    )
+
+    private fun readHistory(): Map<String, Int> {
+        val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyMap()
+        return raw.split(';').mapNotNull { entry ->
+            val parts = entry.split(':')
+            if (parts.size != 2) return@mapNotNull null
+            val value = parts[1].toIntOrNull() ?: return@mapNotNull null
+            parts[0] to value
+        }.toMap()
+    }
+
+    private fun writeHistory(history: Map<String, Int>) {
+        val packed = history.entries
+            .sortedBy { it.key }
+            .takeLast(90)
+            .joinToString(";") { "${it.key}:${it.value}" }
+        prefs.edit().putString(KEY_HISTORY, packed).apply()
+    }
+
+    private fun today(): String = LocalDate.now().toString()
+
+    private companion object {
+        const val KEY_DAY = "day"
+        const val KEY_TODAY = "today_steps"
+        const val KEY_LAST_RAW = "last_raw"
+        const val KEY_HISTORY = "history"
+    }
+}
