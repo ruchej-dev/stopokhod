@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.spotless)
     alias(libs.plugins.ksp)
     alias(libs.plugins.protobuf)
+    alias(libs.plugins.hilt)
 }
 
 // Release signing parameters live in keystore.properties (git-ignored).
@@ -169,6 +170,11 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore)
     implementation(libs.protobuf.javalite)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    // Hilt 2.61 bundles a metadata reader capped at Kotlin 2.4; compileSdk uses Kotlin 2.5 metadata.
+    annotationProcessor(libs.kotlin.metadata.jvm)
+    implementation(libs.androidx.hilt.navigation.compose)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

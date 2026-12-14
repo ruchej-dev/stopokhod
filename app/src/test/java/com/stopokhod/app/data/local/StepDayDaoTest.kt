@@ -16,7 +16,10 @@ import java.time.LocalDate
 
 /** Real SQLite through Room: queries, conflict handling and retention (docs/REFACTOR_PLAN.md R2.1). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(
+    sdk = [34],
+    application = android.app.Application::class,
+)
 class StepDayDaoTest {
     private lateinit var database: StopokhodDatabase
     private lateinit var dao: StepDayDao

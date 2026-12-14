@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stopokhod.app.R
 import com.stopokhod.app.ui.components.InfoRow
 import com.stopokhod.app.ui.components.ScreenHeader
@@ -32,7 +32,7 @@ import com.stopokhod.app.ui.formatInt
 @Composable
 fun ProfileScreen(
     onOpenSettings: () -> Unit,
-    viewModel: ProfileViewModel = viewModel(),
+    viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val locale = currentLocale()

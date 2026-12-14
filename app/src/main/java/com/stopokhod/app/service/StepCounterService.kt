@@ -24,13 +24,16 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.stopokhod.app.BuildConfig
 import com.stopokhod.app.R
-import com.stopokhod.app.StopokhodApplication
 import com.stopokhod.app.data.DeviceCapabilities
 import com.stopokhod.app.data.Sensitivity
+import com.stopokhod.app.data.StepRepository
 import com.stopokhod.app.data.StepSourceType
 import com.stopokhod.app.data.TrackingPermissions
+import com.stopokhod.app.data.settings.SettingsRepository
+import com.stopokhod.app.di.AppEntryPoint
 import com.stopokhod.app.sensor.AccelerometerStepDetector
 import com.stopokhod.app.ui.MainActivity
+import dagger.hilt.EntryPoints
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,10 +52,12 @@ import java.text.NumberFormat
 class StepCounterService :
     Service(),
     SensorEventListener {
-    private lateinit var sensorManager: SensorManager
-    private lateinit var notificationManager: NotificationManager
-    private lateinit var capabilities: DeviceCapabilities
-    private lateinit var sensorHandler: Handler
+    private val sensorManager: SensorManager
+        get() = getSystemService(SENSOR_SERVICE) as SensorManager
+    private val notificationManager: NotificationManager
+        get() = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+    private val capabilities: DeviceCapabilities by lazy { DeviceCapabilities.from(sensorManager) }
+    private var sensorHandler: Handler? = null
 
     private val sensorThread: HandlerThread by lazy {
         HandlerThread(SENSOR_THREAD_NAME).apply { start() }
@@ -68,19 +73,23 @@ class StepCounterService :
     private var lastNotifiedSteps = -1
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val app: StopokhodApplication get() = application as StopokhodApplication
+    private val dependencies: AppEntryPoint by lazy {
+        EntryPoints.get(applicationContext, AppEntryPoint::class.java)
+    }
+    private val steps: StepRepository get() = dependencies.stepRepository()
+    private val settings: SettingsRepository get() = dependencies.settingsRepository()
 
     override fun onCreate() {
         super.onCreate()
         if (!TrackingPermissions.hasActivityRecognition(this)) {
             Log.w(TAG, "ACTIVITY_RECOGNITION is not granted; tracking is not started")
-            app.stepRepository.setActiveSource(StepSourceType.NONE)
+            steps.setActiveSource(StepSourceType.NONE)
             stopSelf()
             return
         }
 
-        sensorHandler = Handler(sensorThread.looper)
-        notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val handler = Handler(sensorThread.looper)
+        sensorHandler = handler
         createChannel()
 
         val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0
@@ -88,7 +97,7 @@ class StepCounterService :
             ServiceCompat.startForeground(
                 this,
                 NOTIFICATION_ID,
-                buildNotification(app.stepRepository.today.value.steps),
+                buildNotification(steps.today.value.steps),
                 type,
             )
         } catch (e: SecurityException) {
@@ -102,21 +111,18 @@ class StepCounterService :
             return
         }
 
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
-        capabilities = DeviceCapabilities.from(sensorManager)
-
-        sensorHandler.post {
+        handler.post {
             if (!registerBestSource()) {
                 Log.w(TAG, "No usable step source: ${capabilities.bestSource}")
-                app.stepRepository.setActiveSource(StepSourceType.NONE)
+                steps.setActiveSource(StepSourceType.NONE)
                 stopSelf()
             }
         }
 
         // Sensitivity changed: rebuild the accelerometer detector with new thresholds.
         scope.launch {
-            app.settingsRepository.sensitivity.drop(1).collect {
-                sensorHandler.post {
+            settings.sensitivity.drop(1).collect {
+                handler.post {
                     if (sourceType == StepSourceType.ACCELEROMETER) registerBestSource()
                 }
             }
@@ -130,7 +136,7 @@ class StepCounterService :
 
         val sensitivity = sensitivity()
         sourceType = capabilities.bestSource
-        app.stepRepository.setActiveSource(sourceType)
+        steps.setActiveSource(sourceType)
 
         val target: Sensor? =
             when (sourceType) {
@@ -190,8 +196,8 @@ class StepCounterService :
         when (sourceType) {
             // Cumulative counter: about one event per minute, persist it right away.
             StepSourceType.STEP_COUNTER -> {
-                val steps = app.stepRepository.onRawCounter(event.values[0], sensitivity())
-                notifyIfDue(steps)
+                val counted = steps.onRawCounter(event.values[0], sensitivity())
+                notifyIfDue(counted)
             }
 
             StepSourceType.STEP_DETECTOR -> {
@@ -228,7 +234,7 @@ class StepCounterService :
 
         if (notifyDue || flushDue) {
             flushPending(force = notifyDue)
-            if (notifyDue) notifyIfDue(app.stepRepository.today.value.steps)
+            if (notifyDue) notifyIfDue(steps.today.value.steps)
         }
     }
 
@@ -240,7 +246,7 @@ class StepCounterService :
         val batch = pendingSteps
         pendingSteps = 0
         lastFlushAt = now
-        app.stepRepository.addSteps(batch, sensitivity())
+        steps.addSteps(batch, sensitivity())
     }
 
     private fun notifyIfDue(steps: Int) {
@@ -255,7 +261,7 @@ class StepCounterService :
         notificationManager.notify(NOTIFICATION_ID, buildNotification(steps))
     }
 
-    private fun sensitivity(): Sensitivity = app.settingsRepository.sensitivity.value
+    private fun sensitivity(): Sensitivity = settings.sensitivity.value
 
     override fun onAccuracyChanged(
         sensor: Sensor?,
@@ -264,10 +270,10 @@ class StepCounterService :
 
     override fun onDestroy() {
         scope.cancel()
-        if (::sensorManager.isInitialized) sensorManager.unregisterListener(this)
-        if (::sensorHandler.isInitialized) {
+        sensorManager.unregisterListener(this)
+        sensorHandler?.let { handler ->
             // quitSafely() runs already queued work, so the final flush is not lost.
-            sensorHandler.post { flushPending(force = true) }
+            handler.post { flushPending(force = true) }
             sensorThread.quitSafely()
         }
         super.onDestroy()

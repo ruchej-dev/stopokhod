@@ -17,7 +17,10 @@ import org.robolectric.annotation.Config
  * (docs/AUDIT.md A11).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(
+    sdk = [34],
+    application = android.app.Application::class,
+)
 class AppIconManagerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 

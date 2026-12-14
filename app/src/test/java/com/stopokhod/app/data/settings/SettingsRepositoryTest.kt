@@ -33,7 +33,10 @@ import java.io.File
  * The legacy store is faked here; [SharedPreferencesLegacySettingsTest] covers the reader itself.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(
+    sdk = [34],
+    application = android.app.Application::class,
+)
 class SettingsRepositoryTest {
     @get:Rule
     val tempFolder = TemporaryFolder()

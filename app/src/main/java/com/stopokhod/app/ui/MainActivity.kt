@@ -14,12 +14,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.stopokhod.app.StopokhodApplication
+import com.stopokhod.app.data.StepRepository
 import com.stopokhod.app.data.TrackingPermissions
+import com.stopokhod.app.di.AppEntryPoint
 import com.stopokhod.app.service.StepCounterService
 import com.stopokhod.app.ui.theme.StopokhodTheme
+import dagger.hilt.EntryPoints
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val stepRepository: StepRepository by lazy {
+        EntryPoints.get(applicationContext, AppEntryPoint::class.java).stepRepository()
+    }
+
     private var permissionState by mutableStateOf(PermissionUiState())
     private var requestedAutomatically = false
 
@@ -54,7 +62,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // The screen may stay open across midnight: close the previous day before rendering.
-        (application as StopokhodApplication).stepRepository.syncDay()
+        stepRepository.syncDay()
         refreshPermissionState()
         startTrackingIfAllowed()
     }

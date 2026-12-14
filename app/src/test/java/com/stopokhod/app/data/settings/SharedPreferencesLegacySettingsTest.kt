@@ -18,7 +18,10 @@ import org.robolectric.annotation.Config
 
 /** Reading and deleting the pre-DataStore settings file (docs/REFACTOR_PLAN.md R2.2, R2.3). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(
+    sdk = [34],
+    application = android.app.Application::class,
+)
 class SharedPreferencesLegacySettingsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 

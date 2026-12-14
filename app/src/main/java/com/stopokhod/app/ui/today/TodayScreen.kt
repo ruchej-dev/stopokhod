@@ -23,8 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stopokhod.app.BuildConfig
 import com.stopokhod.app.R
 import com.stopokhod.app.ui.components.ProgressRing
@@ -39,7 +39,7 @@ import com.stopokhod.app.ui.formatInt
 fun TodayScreen(
     onOpenSettings: () -> Unit,
     permissionGranted: Boolean = true,
-    viewModel: TodayViewModel = viewModel(),
+    viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val locale = currentLocale()
