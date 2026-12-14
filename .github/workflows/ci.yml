@@ -93,6 +93,8 @@ jobs:
 
       - name: Run emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
@@ -100,26 +102,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -e
-            capture_logs() {
-              adb logcat -d > "logcat-api-${{ matrix.api-level }}.txt" || true
-            }
-            bash tools/ci-emulator-smoke.sh || { capture_logs; exit 1; }
-            if [ "${{ matrix.api-level }}" = "36" ]; then
-              # Macrobenchmark budgets on the current API level (release-like build).
-              adb uninstall com.stopokhod.app || true
-              ./gradlew :benchmark:connectedBenchmarkAndroidTest --stacktrace || {
-                capture_logs
-                exit 1
-              }
-              python3 tools/check_benchmark_budget.py \
-                benchmark/budgets.json \
-                benchmark/build/outputs/connected_android_test_additional_output || {
-                capture_logs
-                exit 1
-              }
-            fi
+          script: bash tools/ci-emulator-run.sh
 
       - name: Upload benchmark results
         if: always()

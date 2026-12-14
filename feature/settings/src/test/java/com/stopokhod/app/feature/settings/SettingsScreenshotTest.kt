@@ -10,12 +10,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.TimeZone
 
 /** Reference screenshots: en/ru × light/dark × font scale 100/200% (docs/REFACTOR_PLAN.md R4.3). */
 @RunWith(RobolectricTestRunner::class)
@@ -28,6 +31,21 @@ import org.robolectric.annotation.GraphicsMode
 class SettingsScreenshotTest {
     @get:Rule
     val rule = createComposeRule()
+
+    private lateinit var previousTimeZone: TimeZone
+
+    @Before
+    fun setUp() {
+        // The crash report timestamp is formatted in the system zone; pin it so goldens are
+        // identical on developer machines and CI runners.
+        previousTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    }
+
+    @After
+    fun tearDown() {
+        TimeZone.setDefault(previousTimeZone)
+    }
 
     private fun capture(
         name: String,
