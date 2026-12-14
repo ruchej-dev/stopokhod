@@ -17,7 +17,13 @@ O*, B* используются ниже для трассировки). Пра�
 | R0.3 release | ✅ | R8 + shrinkResources, AAB, `version.properties`, подпись с понятной ошибкой, `resConfigs` → `localeFilters`; APK 1.5 МБ вместо 9.9, AAB 3.3 МБ, 16 KB-выравнивание OK |
 | R0.4 git/гигиена | ✅ | `git init`, `.gitignore` (build/, dist/, keystores), первый коммит |
 | R0.5 статический анализ | ✅ | lint (0 errors, 38 в baseline), detekt 2.0 + baseline (5), ktlint + spotless, форматирование применено |
-| R1.1–R5.4 | ⏳ | в работе |
+| R1.1 смена суток | ✅ | `Clock`, `StepCounter.onDayChange`, `syncDay` при старте/резюме/broadcast, защита `resetToday`; проверено на эмуляторе подменой дня |
+| R1.2 потоки датчиков | ✅ | `HandlerThread`, буфер шагов (флеш 3 с / 100 шагов), debug-проверка «не main thread»; 19 шагов с синтетической ходьбы |
+| R1.3 локализация | ✅ | en/ru, плюралы (ru one/few/many/other), `@StringRes` в enum, 0 кириллицы в Kotlin, `generateLocaleConfig` |
+| R1.4 форматтеры | ✅ | локаль из `LocalConfiguration`, без общего `NumberFormat`, `DayStat` без `label` |
+| R1.5 разрешения | ✅ | карточка «подсчёт выключен», однократный автозапрос, «открыть настройки» после отказа, проверка в сервисе и BootReceiver |
+| R1.6 ошибки | ✅ | `Result` + английские логи для иконки/сервиса/истории, ошибка смены иконки видна в настройках |
+| R2.1–R5.4 | ⏳ | следующие этапы |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -25,6 +31,8 @@ O*, B* используются ниже для трассировки). Пра�
 - `compileSdk 37` + `compileSdkMinor 2` (AndroidX 2026 требует 37.1+), `targetSdk 36` — требование Play, `targetSdk 37` ожидается с 31.08.2027.
 - AGP 9 включает Kotlin сам: плагин `org.jetbrains.kotlin.android` больше не применяется.
 - `lint-baseline.xml` (38) и `config/detekt/baseline.xml` (5) — легаси; записи удаляются по мере исправления в R1–R3, новые нарушения блокируют сборку.
+- Язык приложения: системный per-app переключатель (Android 13+) работает через `generateLocaleConfig`; собственный переключатель в настройках перенесён в R3.6.
+- Release после R1: APK 1.5 МБ, AAB 3.3 МБ, 25 юнит-тестов, lint/detekt/spotless зелёные.
 
 ---
 
