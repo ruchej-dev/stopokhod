@@ -79,7 +79,10 @@ Environment facts for this machine:
 - Emulator: published AVD images have no `TYPE_STEP_COUNTER`, so the app falls back to the
   accelerometer. Feed synthetic walking with `python3 tools/feed_walk.py`; debug builds also
   expose `+500` / `+2 000` buttons on the Today screen.
-- `run-pc.sh` runs a headless emulator + scrcpy (Wayland/Qt workaround for niri).
+- `run-pc.sh` runs a headless emulator + scrcpy (Wayland/Qt workaround for niri);
+  `run-emulator.sh` opens the regular emulator window. Both resolve the SDK from `sdk.dir` in
+  `local.properties`, then `ANDROID_HOME`, then `~/Android/Sdk` (`tools/android-env.sh`) — do not
+  add `ANDROID_HOME=...` workarounds to commands or scripts.
 
 Never claim a build or test passed without running it. If it cannot run (missing SDK, JDK,
 network), say so explicitly and state what you verified instead.

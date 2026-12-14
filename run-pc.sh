@@ -1,53 +1,61 @@
 #!/usr/bin/env bash
 # Смотреть приложение на ПК без Qt-окна эмулятора:
 # headless-эмулятор + scrcpy (обычное окно, работает под niri/Wayland без артефактов).
-set -e
+#
+# SDK берётся из local.properties, $ANDROID_HOME или ~/Android/Sdk — см. tools/android-env.sh.
+set -euo pipefail
 
-ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
-ADB="$ANDROID_HOME/platform-tools/adb"
-EMU="$ANDROID_HOME/emulator/emulator"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$PROJECT_DIR"
+# shellcheck source=tools/android-env.sh
+. "$PROJECT_DIR/tools/android-env.sh"
+
 AVD="${AVD_NAME:-Pedometer}"
+# Компактное разрешение, чтобы окно scrcpy влезало в экран (переопределяется через env).
+DEVICE_SIZE="${DEVICE_SIZE:-480x1067}"
+DEVICE_DENSITY="${DEVICE_DENSITY:-187}"
 
-# где взять scrcpy: системный, либо статическая сборка рядом
-if command -v scrcpy >/dev/null; then
-    SCRCPY_BIN="$(command -v scrcpy)"
+find_scrcpy() {
+    if command -v scrcpy >/dev/null 2>&1; then
+        command -v scrcpy
+        return 0
+    fi
+    if [ -n "${SCRCPY:-}" ] && [ -x "${SCRCPY}" ]; then
+        printf '%s\n' "$SCRCPY"
+        return 0
+    fi
+
+    # Статическая сборка, распакованная рядом с JDK/SDK.
+    local candidate
+    candidate="$(ls -1dt "$HOME"/android-env/scrcpy-*/scrcpy 2>/dev/null | head -n 1 || true)"
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+        printf '%s\n' "$candidate"
+        return 0
+    fi
+
+    return 1
+}
+
+resolve_android_sdk
+require_emulator
+SCRCPY_BIN="$(find_scrcpy)" || die "scrcpy не найден.
+Поставьте пакет: pacman -S scrcpy
+или распакуйте scrcpy-linux-x86_64-*.tar.gz в ~/android-env/
+или укажите путь: SCRCPY=/путь/к/scrcpy ./run-pc.sh"
+
+if adb_has_device; then
+    echo "Использую уже запущенное устройство: $("$ADB" get-serialno)"
 else
-    SCRCPY_BIN="${SCRCPY:-$HOME/android-env/scrcpy-linux-x86_64-v5.1/scrcpy}"
+    ensure_avd "$AVD"
+    # Окно Qt под niri/Wayland глючит: панель уезжает в отдельную колонку, поэтому headless.
+    start_emulator "$AVD" -no-window -gpu swiftshader_indirect -no-boot-anim
+    echo "Эмулятор загрузился."
 fi
 
-if [ ! -x "$SCRCPY_BIN" ]; then
-    echo "scrcpy не найден. Поставьте его: pacman -S scrcpy" >&2
-    echo "или скачайте статическую сборку scrcpy-linux-x86_64-*.tar.gz с github.com/Genymobile/scrcpy/releases" >&2
-    exit 1
-fi
+# Компактный экран нужен окну scrcpy, поэтому выставляется и на уже запущенном устройстве.
+"$ADB" shell wm size "$DEVICE_SIZE"
+"$ADB" shell wm density "$DEVICE_DENSITY"
 
-# 1. AVD (создаётся при первом запуске)
-if [ ! -d "$HOME/.android/avd/$AVD.avd" ]; then
-    echo "Создаю AVD '$AVD'..."
-    echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-        -n "$AVD" -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
-fi
+launch_app
 
-# 2. Эмулятор без окна (окно Qt под niri/Wayland глючит: панель уезжает в отдельную колонку)
-if ! "$ADB" shell true >/dev/null 2>&1; then
-    echo "Запускаю headless-эмулятор..."
-    "$EMU" -avd "$AVD" -no-window -gpu swiftshader_indirect \
-        -no-snapshot -no-audio -no-boot-anim -memory 4096 -cores 4 &
-    "$ADB" wait-for-device
-    until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
-        sleep 2
-    done
-    # компактное разрешение, чтобы окно scrcpy влезало в экран
-    "$ADB" shell wm size 480x1067
-    "$ADB" shell wm density 187
-fi
-
-# 3. Сборка, установка, запуск
-./gradlew installDebug
-"$ADB" shell pm grant com.stopokhod.app android.permission.ACTIVITY_RECOGNITION 2>/dev/null || true
-# MainActivity не экспортирована: запускаем через включённый alias (их несколько — по одному на иконку)
-COMPONENT=$("$ADB" shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER com.stopokhod.app | tail -1 | tr -d '\r')
-"$ADB" shell am start -n "$COMPONENT"
-
-# 4. Окно на ПК
 exec "$SCRCPY_BIN" --no-audio --window-title="Стопоход (эмулятор)" --stay-awake
