@@ -2,6 +2,7 @@ package com.stopokhod.app.feature.report
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -46,6 +48,8 @@ import com.stopokhod.app.core.designsystem.components.StatTile
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.formatWeekdayShort
+import java.time.DayOfWeek
 import java.util.Locale
 import com.stopokhod.app.core.designsystem.R as DesignR
 
@@ -96,6 +100,9 @@ fun ReportScreen(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp),
             )
+        }
+        if (!state.isEmpty && state.calendar.isNotEmpty()) {
+            item(key = "calendar") { MonthCalendarCard(cells = state.calendar, locale = locale) }
         }
         if (state.topDays.isNotEmpty()) {
             item(key = "top_days") { TopDaysCard(topDays = state.topDays, locale = locale) }
@@ -344,3 +351,133 @@ private fun medalRes(place: Int): Int =
         2 -> R.drawable.ic_medal_silver
         else -> R.drawable.ic_medal_bronze
     }
+
+@Composable
+private fun MonthCalendarCard(
+    cells: List<CalendarCell>,
+    locale: Locale,
+) {
+    SectionCard(modifier = Modifier.testTag("report_month_calendar")) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            DayOfWeek.entries.forEach { day ->
+                Text(
+                    text = formatWeekdayShort(day, locale),
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        cells.chunked(DAYS_IN_CALENDAR_ROW).forEach { week ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                week.forEach { cell -> CalendarDayCell(cell = cell, locale = locale) }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        CalendarLegend()
+    }
+}
+
+@Composable
+private fun RowScope.CalendarDayCell(
+    cell: CalendarCell,
+    locale: Locale,
+) {
+    val date = cell.date
+    if (date == null) {
+        Spacer(Modifier.weight(1f).height(CALENDAR_CELL_HEIGHT))
+        return
+    }
+    val description =
+        pluralStringResource(
+            R.plurals.report_calendar_day_a11y,
+            cell.steps,
+            formatDate(date, locale),
+            formatInt(cell.steps, locale),
+            cell.percent,
+        )
+    val shape = RoundedCornerShape(8.dp)
+    val modifier =
+        Modifier
+            .weight(1f)
+            .height(CALENDAR_CELL_HEIGHT)
+            .clip(shape)
+            .background(heatColor(cell.level))
+            .then(
+                if (cell.isToday) {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                } else {
+                    Modifier
+                },
+            ).testTag("report_calendar_day_$date")
+            .semantics(mergeDescendants = true) { contentDescription = description }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Text(
+            text = formatInt(cell.dayOfMonth, locale),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Normal,
+            color =
+                if (cell.level == HeatLevel.GOAL) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+        )
+    }
+}
+
+@Composable
+private fun CalendarLegend() {
+    val items =
+        listOf(
+            HeatLevel.NONE to R.string.report_calendar_legend_none,
+            HeatLevel.LOW to R.string.report_calendar_legend_low,
+            HeatLevel.MID to R.string.report_calendar_legend_mid,
+            HeatLevel.GOAL to R.string.report_calendar_legend_goal,
+        )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items.forEach { (level, labelRes) ->
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(12.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(heatColor(level)),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun heatColor(level: HeatLevel): Color =
+    when (level) {
+        HeatLevel.NONE -> MaterialTheme.colorScheme.surfaceVariant
+        HeatLevel.LOW -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+        HeatLevel.MID -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+        HeatLevel.GOAL -> MaterialTheme.colorScheme.primary
+    }
+
+private const val DAYS_IN_CALENDAR_ROW = 7
+private val CALENDAR_CELL_HEIGHT = 34.dp

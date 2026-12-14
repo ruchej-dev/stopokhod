@@ -15,6 +15,12 @@
     <string name="report_top_place_3">3rd place</string>
     <string name="report_kcal_unit">kcal</string>
     <string name="report_week_chart_a11y">Step chart for the last 7 days</string>
+    <string name="report_calendar_title">Month calendar</string>
+    <string name="report_calendar_a11y">Calendar heatmap for the last 30 days</string>
+    <string name="report_calendar_legend_none">0</string>
+    <string name="report_calendar_legend_low" formatted="false">&lt;50%</string>
+    <string name="report_calendar_legend_mid" formatted="false">50–99%</string>
+    <string name="report_calendar_legend_goal" formatted="false">100%+</string>
     <plurals name="report_day_a11y">
         <item quantity="one">%1$s: %2$s step</item>
         <item quantity="other">%1$s: %2$s steps</item>
@@ -22,6 +28,10 @@
     <plurals name="report_top_day_a11y">
         <item quantity="one">%1$s, %2$s: %3$s step, %4$s</item>
         <item quantity="other">%1$s, %2$s: %3$s steps, %4$s</item>
+    </plurals>
+    <plurals name="report_calendar_day_a11y">
+        <item quantity="one">%1$s: %2$s step, %3$s%% of goal</item>
+        <item quantity="other">%1$s: %2$s steps, %3$s%% of goal</item>
     </plurals>
     <string name="report_empty_title">No data yet</string>
     <string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>

@@ -31,8 +31,9 @@ and the foreground notification uses the turtle-head silhouette in the status ba
   real tracking state with Start/Stop control, and the active step source with
   its explanation.
 - **Report** — 7-day totals (sum, average, best day), a bar chart for the week
-  with calendar-style vertical dividers, a top-3 days rating with gold / silver /
-  bronze turtle-head medals and the day's calories, and the last 30 days as a list with bars.
+  with calendar-style vertical dividers, a 30-day calendar heatmap colored by goal
+  progress, a top-3 days rating with gold / silver / bronze turtle-head medals and
+  the day's calories, and the last 30 days as a list with bars.
 - **Profile** — editable personal parameters: daily step goal, step length, weight
   and sensitivity, set with sliders and saved immediately.
 - **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone
@@ -40,6 +41,8 @@ and the foreground notification uses the turtle-head silhouette in the status ba
 - **Settings** (gear icon in the header) — UI language (English / Русский), app icon
   choice, CSV export, "delete all data", reset of today's counter and local
   diagnostics.
+- **Home-screen widget** (2×2) — today's steps, a progress ring with percent and the
+  daily goal; a tap opens the app, colors follow the light/dark theme.
 
 ## Icon and how it is selected
 
@@ -120,7 +123,8 @@ covered by tests.
 ## Project structure
 
 ```
-app/                               # composition root: Hilt, navigation, permissions, launcher icons
+app/                               # composition root: Hilt, navigation, permissions, launcher icons,
+                                   #   Glance home-screen widget (widget/)
 ├── MainActivity.kt, MainScreen.kt # splash, type-safe NavHost, bottom navigation
 └── res/                           # app-level strings, backup rules, icon aliases
 
@@ -262,7 +266,7 @@ absent in release.
 ## Verified
 
 - `./gradlew assembleDebug` — passes;
-- `./gradlew testDebugUnitTest` — 304/304 unit, Robolectric and Compose UI tests
+- `./gradlew testDebugUnitTest` — 311/311 unit, Robolectric and Compose UI tests
   (counting, storage, tracking, ViewModels, screens, screenshots);
 - run on an Android 14 emulator (x86_64): navigation across the three tabs,
   settings behind the gear icon, sensor detection (`Accelerometer — yes`, no

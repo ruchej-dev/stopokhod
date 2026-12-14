@@ -6,6 +6,7 @@ import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -140,6 +141,47 @@ class ReportUiStateTest {
         val state = report(week = month, month = month).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(emptyList<TopDay>(), state.topDays)
+    }
+
+    @Test
+    fun `the 30-day calendar maps days to heat levels and pads full weeks`() {
+        val month =
+            (29 downTo 0).map { daysAgo ->
+                val steps =
+                    when {
+                        daysAgo == 0 -> 12_000
+                        daysAgo % 3 == 0 -> 6_000
+                        daysAgo % 3 == 1 -> 2_000
+                        else -> 0
+                    }
+                day(daysAgo.toLong(), steps)
+            }
+
+        val state = report(week = month.takeLast(7), month = month).toUiState(goal, Weight.Default, StepLength.Default)
+
+        assertEquals(0, state.calendar.size % 7)
+        val leading =
+            (
+                month
+                    .first()
+                    .date.dayOfWeek.value - 1
+            ) % 7
+        assertEquals(leading, state.calendar.indexOfFirst { it.date != null })
+        val todayCell = state.calendar.single { it.isToday }
+        assertEquals(HeatLevel.GOAL, todayCell.level)
+        assertEquals(120, todayCell.percent)
+        assertEquals(12_000, todayCell.steps)
+        assertTrue(state.calendar.any { it.level == HeatLevel.MID })
+        assertTrue(state.calendar.any { it.level == HeatLevel.LOW })
+        assertTrue(state.calendar.any { it.date != null && it.level == HeatLevel.NONE })
+        assertTrue(state.calendar.take(leading).all { it.date == null })
+    }
+
+    @Test
+    fun `an empty month has no calendar cells`() {
+        val state = StepReport.Empty.toUiState(goal, Weight.Default, StepLength.Default)
+
+        assertTrue(state.calendar.isEmpty())
     }
 
     private companion object {

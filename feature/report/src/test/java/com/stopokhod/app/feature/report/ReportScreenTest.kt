@@ -12,7 +12,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.model.BuildReport
+import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.ReportDay
+import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.Weight
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +69,22 @@ class ReportScreenTest {
             .onNodeWithTag("report_list")
             .performScrollToNode(hasTestTag("report_day_$today"))
         rule.onNodeWithTag("report_day_$today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the month calendar shows a heatmap cell for today`() {
+        val state =
+            BuildReport()
+                .of(
+                    history = listOf(StepDay(today.minusDays(1), 4_000)),
+                    today = StepDay(today, 12_000),
+                ).toUiState(Goal.of(10_000), Weight.Default, StepLength.Default)
+        setState(state)
+
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_month_calendar"))
+        rule.onNodeWithTag("report_month_calendar").assertIsDisplayed()
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_calendar_day_$today"))
+        rule.onNodeWithTag("report_calendar_day_$today").assertIsDisplayed()
     }
 
     @Test

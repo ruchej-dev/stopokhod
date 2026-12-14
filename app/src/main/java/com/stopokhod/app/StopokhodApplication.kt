@@ -19,5 +19,6 @@ class StopokhodApplication : Application() {
         CrashContext.mark(CrashComponent.APP)
         entryPoint.crashReporting().install()
         entryPoint.initializer().initialize()
+        entryPoint.widgetUpdater().start()
     }
 }

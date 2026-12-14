@@ -15,6 +15,12 @@
     <string name="report_top_place_3">3-е место</string>
     <string name="report_kcal_unit">ккал</string>
     <string name="report_week_chart_a11y">График шагов за последние 7 дней</string>
+    <string name="report_calendar_title">Календарь месяца</string>
+    <string name="report_calendar_a11y">Календарь-хитмап за последние 30 дней</string>
+    <string name="report_calendar_legend_none">0</string>
+    <string name="report_calendar_legend_low" formatted="false">&lt;50%</string>
+    <string name="report_calendar_legend_mid" formatted="false">50–99%</string>
+    <string name="report_calendar_legend_goal" formatted="false">100%+</string>
     <plurals name="report_day_a11y">
         <item quantity="one">%1$s: %2$s шаг</item>
         <item quantity="few">%1$s: %2$s шага</item>
@@ -26,6 +32,12 @@
         <item quantity="few">%1$s, %2$s: %3$s шага, %4$s</item>
         <item quantity="many">%1$s, %2$s: %3$s шагов, %4$s</item>
         <item quantity="other">%1$s, %2$s: %3$s шага, %4$s</item>
+    </plurals>
+    <plurals name="report_calendar_day_a11y">
+        <item quantity="one">%1$s: %2$s шаг, %3$s%% от цели</item>
+        <item quantity="few">%1$s: %2$s шага, %3$s%% от цели</item>
+        <item quantity="many">%1$s: %2$s шагов, %3$s%% от цели</item>
+        <item quantity="other">%1$s: %2$s шага, %3$s%% от цели</item>
     </plurals>
     <string name="report_empty_title">Пока нет данных</string>
     <string name="report_empty_body">Походите немного с включённым подсчётом — дни появятся здесь.</string>

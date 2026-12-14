@@ -10,6 +10,7 @@ import com.stopokhod.app.core.model.Weight
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
@@ -24,6 +25,25 @@ data class ReportBar(
     val steps: Int,
     val isToday: Boolean,
     val fraction: Float,
+)
+
+/** Colour bucket of a calendar cell: how much of the daily goal was reached. */
+enum class HeatLevel {
+    NONE,
+    LOW,
+    MID,
+    GOAL,
+}
+
+/** One day of the 30-day calendar heatmap; [date] is null for leading/trailing blanks. */
+@Immutable
+data class CalendarCell(
+    val date: LocalDate? = null,
+    val dayOfMonth: Int = 0,
+    val steps: Int = 0,
+    val percent: Int = 0,
+    val level: HeatLevel = HeatLevel.NONE,
+    val isToday: Boolean = false,
 )
 
 /** One of the three busiest days of the month; [place] is 1..3 and picks the medal icon. */
@@ -41,6 +61,8 @@ data class ReportUiState(
     val week: ImmutableList<ReportBar> = persistentListOf(),
     val month: ImmutableList<ReportBar> = persistentListOf(),
     val topDays: ImmutableList<TopDay> = persistentListOf(),
+    /** Monday-first grid of the 30-day window, padded with blanks to full weeks. */
+    val calendar: ImmutableList<CalendarCell> = persistentListOf(),
     val weekTotal: Int = 0,
     val weekAverage: Int = 0,
     val bestDay: ReportDay? = null,
@@ -64,6 +86,7 @@ fun StepReport.toUiState(
         week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) }.toImmutableList(),
         month = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList(),
         topDays = month.topDays(goal = goal, weight = weight, stepLength = stepLength),
+        calendar = month.calendar(goal = goal, weight = weight, stepLength = stepLength),
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,
@@ -91,6 +114,44 @@ private fun List<ReportDay>.topDays(
         }.toImmutableList()
 }
 
+/** Monday-first heatmap grid; blanks align the first day to its weekday column. */
+private fun List<ReportDay>.calendar(
+    goal: Goal,
+    weight: Weight,
+    stepLength: StepLength,
+): ImmutableList<CalendarCell> {
+    if (isEmpty()) return persistentListOf()
+    val metrics = CalculateMetrics()
+    val leading = (first().date.dayOfWeek.value - DayOfWeek.MONDAY.value + DAYS_IN_WEEK) % DAYS_IN_WEEK
+    val cells = ArrayList<CalendarCell>(leading + size + DAYS_IN_WEEK)
+    repeat(leading) { cells += CalendarCell() }
+    for (day in this) {
+        val percent = metrics.of(day.steps, goal, weight, stepLength).percent
+        cells +=
+            CalendarCell(
+                date = day.date,
+                dayOfMonth = day.date.dayOfMonth,
+                steps = day.steps,
+                percent = percent,
+                level = heatLevel(day.steps, percent),
+                isToday = day.isToday,
+            )
+    }
+    while (cells.size % DAYS_IN_WEEK != 0) cells += CalendarCell()
+    return cells.toImmutableList()
+}
+
+private fun heatLevel(
+    steps: Int,
+    percent: Int,
+): HeatLevel =
+    when {
+        steps <= 0 -> HeatLevel.NONE
+        percent >= FULL_GOAL_PERCENT -> HeatLevel.GOAL
+        percent >= HALF_GOAL_PERCENT -> HeatLevel.MID
+        else -> HeatLevel.LOW
+    }
+
 private fun ReportDay.toBar(
     max: Int,
     minVisible: Float,
@@ -106,3 +167,6 @@ private fun ReportDay.toBar(
 private const val MIN_CHART_BAR = 0.05f
 private const val MIN_MONTH_BAR = 0.02f
 private const val TOP_DAYS_COUNT = 3
+private const val DAYS_IN_WEEK = 7
+private const val HALF_GOAL_PERCENT = 50
+private const val FULL_GOAL_PERCENT = 100

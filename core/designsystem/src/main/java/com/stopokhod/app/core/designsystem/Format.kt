@@ -3,6 +3,7 @@ package com.stopokhod.app.core.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import java.text.NumberFormat
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,8 +52,13 @@ fun formatTimestamp(
 fun formatWeekdayShort(
     date: LocalDate,
     locale: Locale,
+): String = formatWeekdayShort(date.dayOfWeek, locale)
+
+fun formatWeekdayShort(
+    dayOfWeek: DayOfWeek,
+    locale: Locale,
 ): String =
-    date.dayOfWeek
+    dayOfWeek
         .getDisplayName(TextStyle.SHORT, locale)
         .trim()
         .take(2)

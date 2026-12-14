@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 private val Orange = Color(0xFFFF7A1A)
 private val OrangeLight = Color(0xFFFF9A4D)
 
-private val LightColors =
+val StopokhodLightColors =
     lightColorScheme(
         primary = Orange,
         onPrimary = Color.White,
@@ -28,7 +28,7 @@ private val LightColors =
         surfaceVariant = Color(0xFFF0EAE3),
     )
 
-private val DarkColors =
+val StopokhodDarkColors =
     darkColorScheme(
         primary = OrangeLight,
         onPrimary = Color(0xFF3A1B00),
@@ -61,11 +61,11 @@ fun StopokhodTheme(
             }
 
             darkTheme -> {
-                DarkColors
+                StopokhodDarkColors
             }
 
             else -> {
-                LightColors
+                StopokhodLightColors
             }
         }
     MaterialTheme(

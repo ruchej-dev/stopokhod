@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
     private val stepRepository: StepRepository get() = entryPoint.stepRepository()
     private val trackingController: TrackingController get() = entryPoint.trackingController()
     private val analytics get() = entryPoint.analyticsTracker()
+    private val widgetUpdater get() = entryPoint.widgetUpdater()
 
     private var permissionState by mutableStateOf(PermissionUiState())
     private var openToday by mutableStateOf(false)
@@ -87,6 +88,7 @@ class MainActivity : AppCompatActivity() {
         stepRepository.syncDay()
         refreshPermissionState()
         startTrackingIfAllowed()
+        lifecycleScope.launch { widgetUpdater.updateWidgets() }
     }
 
     private fun consumeOpenToday(intent: Intent?): Boolean {

@@ -5,4 +5,8 @@
 <string name="permission_body">«Стопоход» читает датчики шагов телефона, чтобы считать ваши шаги. Разрешение на физическую активность нужно только для подсчёта, данные никуда не отправляются. Без него шаги не считаются.</string>
 <string name="permission_grant">Разрешить</string>
 <string name="permission_open_settings">Открыть настройки приложения</string>
+<string name="widget_label">Шаги за сегодня</string>
+<string name="widget_description">Шаги за сегодня и прогресс к цели</string>
+<string name="widget_goal">Цель %1$s</string>
+<string name="widget_a11y">%1$s шагов сегодня, %2$d%% от цели %3$s шагов</string>
 </resources>

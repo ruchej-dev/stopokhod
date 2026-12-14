@@ -15,9 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   check), moved from Profile and Settings.
 - **Settings** now contains only app-level options: language (explanatory text about the first
   launch removed), launcher icon, data export/deletion, diagnostics and reset-today.
-- **Report**: the weekly chart has calendar-style vertical dividers between day columns, and
-  "Last 30 days" starts with a top-3 days rating with gold, silver and bronze turtle-head medal
-  icons and the day's calories (calculated from the profile's weight and step length).
+- **Report**: the weekly chart has calendar-style vertical dividers between day columns, a
+  30-day calendar heatmap colored by daily-goal progress, and a top-3 days rating with gold,
+  silver and bronze turtle-head medal icons and the day's calories.
+- **Home-screen widget** (Glance, 2×2): today's steps, progress ring with percent and daily goal;
+  a tap opens the app, colors follow the light/dark theme and steps refresh live while the app or
+  foreground service is running.
 - The foreground notification in the status bar uses the turtle-head silhouette instead of the
   step icon.
 

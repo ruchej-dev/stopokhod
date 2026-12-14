@@ -5,4 +5,8 @@
 <string name="permission_body">Stopokhod reads the phone\'s step sensors to count your steps. The physical activity permission is used only for counting; nothing leaves the device. Without it steps are not counted.</string>
 <string name="permission_grant">Grant permission</string>
 <string name="permission_open_settings">Open app settings</string>
+<string name="widget_label">Steps today</string>
+<string name="widget_description">Steps today and progress towards your goal</string>
+<string name="widget_goal">Goal %1$s</string>
+<string name="widget_a11y">%1$s steps today, %2$d%% of the %3$s step goal</string>
 </resources>
