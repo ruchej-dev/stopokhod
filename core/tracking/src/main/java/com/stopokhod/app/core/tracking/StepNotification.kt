@@ -25,6 +25,7 @@ internal class StepNotification(
         context.packageManager
             .getLaunchIntentForPackage(context.packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            ?.putExtra(TrackingIntents.EXTRA_OPEN_TODAY, true)
             ?.let { intent ->
                 PendingIntent.getActivity(
                     context,

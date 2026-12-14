@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.tracking.TrackingIntents
 import com.stopokhod.app.core.tracking.TrackingPermissions
 import com.stopokhod.app.di.AppEntryPoint
 import dagger.hilt.EntryPoints
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private val trackingController: TrackingController get() = entryPoint.trackingController()
 
     private var permissionState by mutableStateOf(PermissionUiState())
+    private var openToday by mutableStateOf(false)
     private var requestedAutomatically = false
 
     private val permissionLauncher =
@@ -44,12 +46,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         refreshPermissionState()
+        openToday = consumeOpenToday(intent)
         setContent {
             StopokhodTheme {
                 MainScreen(
                     permissionState = permissionState,
                     onGrantPermission = ::requestMissingPermissions,
                     onOpenAppSettings = ::openAppSettings,
+                    openToday = openToday,
+                    onOpenTodayHandled = { openToday = false },
                 )
             }
         }
@@ -62,12 +67,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (consumeOpenToday(intent)) openToday = true
+    }
+
     override fun onResume() {
         super.onResume()
         // The screen may stay open across midnight: close the previous day before rendering.
         stepRepository.syncDay()
         refreshPermissionState()
         startTrackingIfAllowed()
+    }
+
+    private fun consumeOpenToday(intent: Intent?): Boolean {
+        val open = intent?.getBooleanExtra(TrackingIntents.EXTRA_OPEN_TODAY, false) == true
+        if (open) intent?.removeExtra(TrackingIntents.EXTRA_OPEN_TODAY)
+        return open
     }
 
     private fun refreshPermissionState() {
