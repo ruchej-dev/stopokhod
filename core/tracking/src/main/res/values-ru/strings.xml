@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="notification_channel_name">Подсчёт шагов</string>
+<string name="notification_channel_description">Уведомление о работе Стопохода</string>
+    <string name="notification_title">Стопоход</string>
+<plurals name="steps_count_today">
+        <item quantity="one">%1$s шаг сегодня</item>
+        <item quantity="few">%1$s шага сегодня</item>
+        <item quantity="many">%1$s шагов сегодня</item>
+        <item quantity="other">%1$s шага сегодня</item>
+    </plurals>
+</resources>

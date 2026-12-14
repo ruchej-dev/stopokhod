@@ -2,17 +2,6 @@
 <issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="true" name="AGP (9.5.3)" variant="all" version="9.5.3">
 
     <issue
-        id="InlinedApi"
-        message="Field requires API level 34 (current min is 30): `android.content.pm.ServiceInfo#FOREGROUND_SERVICE_TYPE_HEALTH`"
-        errorLine1="        val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0"
-        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/service/StepCounterService.kt"
-            line="86"
-            column="53"/>
-    </issue>
-
-    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 36"
@@ -22,7 +11,6 @@
             line="45"
             column="9"/>
     </issue>
-
     <issue
         id="RedundantLabel"
         message="Redundant label can be removed"
@@ -33,47 +21,12 @@
             line="28"
             column="13"/>
     </issue>
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/ui/components/Cards.kt"
-            line="84"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/ui/components/Cards.kt"
-            line="110"
-            column="5"/>
-    </issue>
-
     <issue
         id="ObsoleteSdkInt"
         message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
         <location
             file="src/main/res/mipmap-anydpi-v26"/>
     </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var local by remember { mutableStateOf(value) }"
-        errorLine2="                            ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/ui/components/SettingSlider.kt"
-            line="30"
-            column="29"/>
-    </issue>
-
     <issue
         id="UnusedResources"
         message="The resource `R.color.ic_launcher_background` appears to be unused"
@@ -84,147 +37,126 @@
             line="7"
             column="12"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-hdpi/ic_launcher_badge_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-mdpi/ic_launcher_badge_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xhdpi/ic_launcher_badge_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxhdpi/ic_launcher_badge_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxxhdpi/ic_launcher_badge_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-hdpi/ic_launcher_chibi_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-mdpi/ic_launcher_chibi_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xhdpi/ic_launcher_chibi_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxhdpi/ic_launcher_chibi_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxxhdpi/ic_launcher_chibi_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-hdpi/ic_launcher_head_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-mdpi/ic_launcher_head_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xhdpi/ic_launcher_head_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxhdpi/ic_launcher_head_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxxhdpi/ic_launcher_head_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-hdpi/ic_launcher_warm_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-mdpi/ic_launcher_warm_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xhdpi/ic_launcher_warm_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxhdpi/ic_launcher_warm_bg.png"/>
     </issue>
-
     <issue
         id="IconLauncherShape"
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-xxxhdpi/ic_launcher_warm_bg.png"/>
     </issue>
-
     <issue
         id="MonochromeLauncherIcon"
         message="The application adaptive icon is missing a monochrome tag"
@@ -235,5 +167,4 @@
             line="2"
             column="1"/>
     </issue>
-
 </issues>

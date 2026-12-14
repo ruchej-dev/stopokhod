@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="settings_title">Настройки</string>
+<string name="settings_section_goal">Цель и параметры</string>
+<string name="settings_goal_title">Количество шагов в день</string>
+<string name="settings_goal_desc">Дневная цель, от неё считается прогресс на главном экране.</string>
+<string name="settings_step_length_title">Длина шага, см</string>
+<string name="settings_step_length_desc">Нужна для расчёта дистанции: 75 см — среднее значение для взрослого.</string>
+<string name="settings_weight_title">Вес, кг</string>
+<string name="settings_weight_desc">По весу и дистанции оцениваются сожжённые калории.</string>
+<string name="settings_section_sensitivity">Чувствительность</string>
+<string name="settings_sensitivity_level">Уровень чувствительности</string>
+<string name="settings_sensitivity_low">Низкая: шаги засчитываются только при явной ходьбе, случайные покачивания телефона игнорируются.</string>
+<string name="settings_sensitivity_medium">Средняя: обычный баланс точности и помехоустойчивости.</string>
+<string name="settings_sensitivity_high">Высокая: засчитываются даже лёгкие шаги, но выше риск ложных срабатываний.</string>
+<string name="settings_sensitivity_note">Влияет на расчёт по акселерометру и на фильтр «мусорных» значений аппаратного счётчика. Применяется сразу, перезапуск не нужен.</string>
+<string name="settings_section_icon">Иконка приложения</string>
+<string name="settings_icon_error">Не удалось сменить иконку приложения. Попробуйте ещё раз.</string>
+<string name="settings_save_error">Не удалось сохранить изменение. Проверьте свободное место на устройстве и попробуйте ещё раз.</string>
+<string name="settings_icon_desc">Выберите, как приложение выглядит на рабочем столе. Ярлык в лаунчере обновляется с небольшой задержкой, иногда его нужно перетащить на рабочий стол заново.</string>
+<string name="icon_warm">Тёплый</string>
+<string name="icon_badge">Эмблема</string>
+<string name="icon_chibi">Чиби</string>
+<string name="icon_head">Портрет</string>
+<string name="action_reset_today">Сбросить счётчик за сегодня</string>
+</resources>

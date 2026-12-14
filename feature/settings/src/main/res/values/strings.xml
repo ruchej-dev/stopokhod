@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="settings_title">Settings</string>
+<string name="settings_section_goal">Goal and parameters</string>
+<string name="settings_goal_title">Steps per day</string>
+<string name="settings_goal_desc">Daily goal; the progress ring on the Today screen is based on it.</string>
+<string name="settings_step_length_title">Step length, cm</string>
+<string name="settings_step_length_desc">Used to calculate distance: 75 cm is the average for an adult.</string>
+<string name="settings_weight_title">Weight, kg</string>
+<string name="settings_weight_desc">Weight and distance are used to estimate burned calories.</string>
+<string name="settings_section_sensitivity">Sensitivity</string>
+<string name="settings_sensitivity_level">Sensitivity level</string>
+<string name="settings_sensitivity_low">Low: only clear walking is counted; random phone movements are ignored.</string>
+<string name="settings_sensitivity_medium">Medium: the usual balance of accuracy and noise resistance.</string>
+<string name="settings_sensitivity_high">High: even light steps are counted, but false positives are more likely.</string>
+<string name="settings_sensitivity_note">Affects the accelerometer calculation and the filter for implausible hardware counter values. Applied immediately, no restart needed.</string>
+<string name="settings_section_icon">App icon</string>
+<string name="settings_icon_error">The launcher icon could not be changed. Please try again.</string>
+<string name="settings_save_error">The change could not be saved. Check the free space on the device and try again.</string>
+<string name="settings_icon_desc">Choose how the app looks on the home screen. The launcher shortcut updates with a short delay; sometimes you need to drag it to the home screen again.</string>
+<string name="icon_warm">Warm</string>
+<string name="icon_badge">Badge</string>
+<string name="icon_chibi">Chibi</string>
+<string name="icon_head">Portrait</string>
+<string name="action_reset_today">Reset today\'s counter</string>
+</resources>

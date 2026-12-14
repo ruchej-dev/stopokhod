@@ -14,11 +14,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.stopokhod.app.data.StepRepository
-import com.stopokhod.app.data.TrackingPermissions
+import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.tracking.StepCounterService
+import com.stopokhod.app.core.tracking.TrackingPermissions
 import com.stopokhod.app.di.AppEntryPoint
-import com.stopokhod.app.service.StepCounterService
-import com.stopokhod.app.ui.theme.StopokhodTheme
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -78,15 +78,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestMissingPermissions() {
-        val missing =
-            buildList {
-                if (!TrackingPermissions.hasActivityRecognition(this@MainActivity)) {
-                    add(Manifest.permission.ACTIVITY_RECOGNITION)
-                }
-                if (!TrackingPermissions.hasNotifications(this@MainActivity)) {
-                    add(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            }
+        val missing = TrackingPermissions.missing(this)
         if (missing.isNotEmpty()) {
             permissionLauncher.launch(missing.toTypedArray())
         }

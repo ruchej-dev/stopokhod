@@ -1,0 +1,70 @@
+package com.stopokhod.app.core.data.di
+
+import android.content.Context
+import com.stopokhod.app.core.data.LegacySteps
+import com.stopokhod.app.core.data.SharedPreferencesLegacySteps
+import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.local.MetaDao
+import com.stopokhod.app.core.data.local.StepDayDao
+import com.stopokhod.app.core.data.local.StopokhodDatabase
+import com.stopokhod.app.core.data.local.StopokhodDatabaseFactory
+import com.stopokhod.app.core.model.Clock
+import com.stopokhod.app.core.model.SystemClock
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import javax.inject.Singleton
+
+/** Hilt bindings for the clock, the step history storage and the repositories. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DataModule {
+    @Provides
+    @Singleton
+    internal fun clock(): Clock = SystemClock()
+
+    @Provides
+    @Singleton
+    @ApplicationScope
+    internal fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    @Singleton
+    internal fun database(
+        @ApplicationContext context: Context,
+    ): StopokhodDatabase = StopokhodDatabaseFactory.create(context)
+
+    @Provides
+    internal fun stepDayDao(database: StopokhodDatabase): StepDayDao = database.stepDayDao()
+
+    @Provides
+    internal fun metaDao(database: StopokhodDatabase): MetaDao = database.metaDao()
+
+    @Provides
+    @Singleton
+    internal fun legacySteps(
+        @ApplicationContext context: Context,
+    ): LegacySteps = SharedPreferencesLegacySteps(context)
+
+    @Provides
+    @Singleton
+    internal fun stepRepository(
+        dao: StepDayDao,
+        metaDao: MetaDao,
+        clock: Clock,
+        @ApplicationScope scope: CoroutineScope,
+        legacy: LegacySteps,
+    ): StepRepository =
+        StepRepository(
+            dao = dao,
+            metaDao = metaDao,
+            clock = clock,
+            scope = scope,
+            legacy = legacy,
+        )
+}

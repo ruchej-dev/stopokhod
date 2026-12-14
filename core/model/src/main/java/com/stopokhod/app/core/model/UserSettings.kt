@@ -1,0 +1,22 @@
+package com.stopokhod.app.core.model
+
+import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.Sensitivity
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.Weight
+
+/**
+ * User settings as the rest of the app sees them: validated domain values with product defaults.
+ *
+ * The persisted form is the generated `Settings` proto; this class is the boundary that keeps
+ * proto types inside the data layer. Ranges live in the value classes, slider steps in
+ * `SettingsSpec`, so storage and UI cannot drift apart (docs/REFACTOR_PLAN.md R2.3).
+ */
+data class UserSettings(
+    val goal: Goal = Goal.Default,
+    val weight: Weight = Weight.Default,
+    val stepLength: StepLength = StepLength.Default,
+    val sensitivity: Sensitivity = Sensitivity.Default,
+    val appIcon: AppIcon = AppIcon.DEFAULT,
+)

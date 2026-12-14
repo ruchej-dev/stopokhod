@@ -20,8 +20,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stopokhod">
 
-        <!-- Одна активити, запуск — только через один из alias'ов ниже.
-             Переключение иконки в настройках = включение нужного alias'а. -->
+        <!-- One activity; launch goes only through one of the aliases below.
+             Switching the icon in settings enables the selected alias. -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="false"
@@ -83,32 +83,5 @@
             </intent-filter>
         </activity-alias>
 
-        <service
-            android:name=".service.StepCounterService"
-            android:exported="false"
-            android:foregroundServiceType="health" />
-
-        <receiver
-            android:name=".service.BootReceiver"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-
-        <!-- Closes the previous day at midnight / on time or time zone changes,
-             so history does not depend on the next sensor event. -->
-        <receiver
-            android:name=".service.DayChangeReceiver"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.DATE_CHANGED" />
-                <action android:name="android.intent.action.TIME_SET" />
-                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-            </intent-filter>
-        </receiver>
     </application>
 </manifest>

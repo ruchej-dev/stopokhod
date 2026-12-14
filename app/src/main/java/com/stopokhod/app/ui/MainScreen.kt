@@ -23,12 +23,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.stopokhod.app.R
+import com.stopokhod.app.feature.profile.ProfileScreen
+import com.stopokhod.app.feature.report.ReportScreen
+import com.stopokhod.app.feature.settings.SettingsScreen
+import com.stopokhod.app.feature.today.TodayScreen
 import com.stopokhod.app.ui.components.PermissionCard
-import com.stopokhod.app.ui.profile.ProfileScreen
-import com.stopokhod.app.ui.report.ReportScreen
-import com.stopokhod.app.ui.settings.SettingsScreen
-import com.stopokhod.app.ui.today.TodayScreen
+import com.stopokhod.app.feature.profile.R as ProfileR
+import com.stopokhod.app.feature.report.R as ReportR
+import com.stopokhod.app.feature.today.R as TodayR
 
 object Routes {
     const val TODAY = "today"
@@ -45,9 +47,9 @@ private data class TabItem(
 
 private val tabs =
     listOf(
-        TabItem(Routes.TODAY, R.string.nav_today, Icons.Filled.Home),
-        TabItem(Routes.REPORT, R.string.nav_report, Icons.Filled.DateRange),
-        TabItem(Routes.PROFILE, R.string.nav_profile, Icons.Filled.Person),
+        TabItem(Routes.TODAY, TodayR.string.nav_today, Icons.Filled.Home),
+        TabItem(Routes.REPORT, ReportR.string.nav_report, Icons.Filled.DateRange),
+        TabItem(Routes.PROFILE, ProfileR.string.nav_profile, Icons.Filled.Person),
     )
 
 @Composable

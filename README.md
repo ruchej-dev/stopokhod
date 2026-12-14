@@ -156,7 +156,7 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest    # 117 unit tests
+./gradlew testDebugUnitTest :core:model:test    # 117 unit tests
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests

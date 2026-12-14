@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="nav_report">Отчёт</string>
+<string name="report_title">Отчёт</string>
+<string name="report_week_summary">Итоги за 7 дней</string>
+<string name="report_week_total">шагов всего</string>
+<string name="report_week_average">в среднем в день</string>
+<string name="report_best_day">лучший день</string>
+<string name="report_best_day_when">когда</string>
+<string name="report_week_chart">По дням за неделю</string>
+<string name="report_last_30_days">Последние 30 дней</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="nav_today">Сегодня</string>
+<string name="today_metric_distance">Дистанция</string>
+<string name="today_metric_calories">Сожжено</string>
+<string name="today_source_title">Откуда берутся шаги</string>
+<string name="today_no_sensor">На этом телефоне нет ни счётчика шагов, ни детектора, ни акселерометра — считать шаги нечем.</string>
+<string name="today_debug_title">Демо-режим (только debug)</string>
+<string name="today_debug_body">На эмуляторе нет датчика шагов — добавьте шаги вручную. Они пройдут тот же путь, что и настоящие.</string>
+<string name="today_debug_add_500">+500</string>
+<string name="today_debug_add_2000">+2 000</string>
+</resources>

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.R
+import com.stopokhod.app.core.designsystem.components.SectionCard
 
 /**
  * Explains that tracking is off and offers the only two possible actions:

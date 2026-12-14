@@ -29,7 +29,9 @@ O*, B* используются ниже для трассировки). Пра�
 | R2.4 домен и мапперы | ✅ | `StepRepository.today`/`history` — `StepDay`/`List<StepDay>`, `Map<LocalDate, Int>` из домена убран; `StepDayEntity.toStepDay()`/`StepDay.toEntity()` — единственные мапперы (entity↔domain), `UserSettings` переехал в `domain`; UI-модели (`ReportBar`, `*UiState`) собираются в ui-мапперах; строковых дат вне `data/local` нет |
 | R2.5 use cases и UiState | ✅ | `CalculateMetrics` (дистанция/калории/процент) и `BuildReport` (неделя/месяц/лучший день) — чистые, с тестами; 4 экрана → 4 `UiState` + 4 `ViewModel` (`ui/{today,report,profile,settings}`), `combine` + `stateIn(WhileSubscribed(5_000))`; арифметики в composable нет (проценты, доли столбиков, `monthMax` — в состоянии); `LocalDate.now()` из ViewModel убран; 117 тестов (17 новых) |
 | R2.6 буферизация/идемпотентность | ✅ | единственная копия состояния — `MutableStateFlow<StepDay>` (`today`): зеркало `_todaySteps` и поля `day`/`steps` удалены; запись сравнивает снапшот с последней успешной и не переписывает неизменившееся; сбой записи возвращает закрытые дни в очередь; проверено: 5 обновлений подряд → одна запись с полной суммой, сбой → повтор без потери и без удвоения |
-| R3.1–R5.4 | ⏳ | следующие этапы (по плану дальше R3.1) |
+| R3.1 модульная структура | ✅ | `:core:{model,data,sensor,tracking,designsystem}` + `:feature:{today,report,profile,settings}`; общая конфигурация в корне; строки и ресурсы разнесены по модулям, `internal` на источниках данных; тесты по модулям (117) |
+| R3.2 Hilt | ✅ | `@HiltAndroidApp` без полей, `@HiltViewModel` с конструкторной инъекцией, модули Hilt в `core`-модулях, `EntryPoint` для Application/Activity/Service/Receiver — ни одного `lateinit` и `application as`; выполнен перед R3.1 (см. ниже) |
+| R3.3–R5.4 | ⏳ | следующие этапы (по плану дальше R3.3) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -91,6 +93,69 @@ O*, B* используются ниже для трассировки). Пра�
 - **Проверено на эмуляторе (API 34, 14→15 декабря)**: рестарт процесса восстанавливает 2 019 шагов; кнопки `+500`/`+2 000` и Room дают одну строку `2026-12-15`; смена даты (`adb shell date` + `DATE_CHANGED`) закрывает 14 декабря (2 500 сохранены) и заводит 15 декабря нулём; отчёт пересчитывается на новую дату; синтетическая ходьба (`tools/feed_walk.py`) даёт 19 шагов и в UI, и в БД; «сброс за сегодня» обнуляет только текущий день.
 - **Известные остатки**: текст нотификации обновляется только по сенсорному событию, поэтому после смены суток показывает прошлое число (B6 → R3.4); зависимости ViewModel всё ещё берутся из `StopokhodApplication` (A1), а `DeviceCapabilities` считается в двух ViewModel — закрывается Hilt в R3.2.
 - **Release после R2.6**: APK 1.7 МБ, 117 юнит-тестов, lint/detekt/spotless зелёные.
+
+Технические решения R3.1–R3.2:
+
+- **Порядок R3.2 → R3.1**: Hilt внедрён сначала в монолитном `:app`, потому что сервис и
+  ViewModel'и держались за `StopokhodApplication`; без инъекции `core:tracking` нельзя было
+  вынести из `:app` без временного сервис-локатора. Оба этапа в истории отдельными коммитами.
+- **Граф модулей**: `:core:model` — чистый Kotlin/JVM (`Goal`, `Weight`, `StepLength`,
+  `Sensitivity`, `StepDay`, `Clock`, `StepCounter`, `AppIcon`, `StepSourceType`, `UserSettings`,
+  `CalculateMetrics`, `BuildReport`; без Android-типов и `R`); `:core:data` — Room, Proto
+  DataStore, репозитории, мапперы, Hilt-модули и `DataInitializer`; `:core:sensor` —
+  `DeviceCapabilities` и детектор шагов + `SensorModule`; `:core:tracking` — сервис, ресиверы,
+  `TrackingPermissions`, манифест-компоненты, нотификационные строки и иконка; `:core:designsystem`
+  — тема, общие компоненты, форматтеры, общие строки/плюралы и маппинг `StepSourceType` → строки;
+  `:feature:{today,report,profile,settings}` — экран + ViewModel + UiState + свои строки/ресурсы;
+  `:app` — только `MainActivity`, `MainScreen`, permission flow, манифест, иконки и подпись.
+- **Hilt 2.61 + KSP + AGP 9**: в каждом модуле с Hilt применяется плагин `hilt.android` и
+  `ksp(hilt-compiler)`. Hilt 2.61 несёт metadata-reader с потолком Kotlin 2.4, поэтому в
+  `annotationProcessor` добавлен `kotlin-metadata-jvm` версии Kotlin 2.5 — иначе падает
+  `hiltJavaCompile` на метаданных Kotlin 2.5. `hilt-navigation-compose` 1.4.0: `hiltViewModel()`
+  переехал в `androidx.hilt.lifecycle.viewmodel.compose`.
+- **Без `lateinit` и кастов**: `StopokhodApplication` пустой `@HiltAndroidApp`, стартовая
+  инициализация — `DataInitializer` через `AppEntryPoint`; `MainActivity` берёт репозиторий через
+  `EntryPoints`, сервис и ресиверы — через `TrackingEntryPoint`; ViewModel'и получают
+  `StepRepository`, `SettingsRepository`, `DeviceCapabilities` конструктором. В сервисе
+  `lateinit` заменены на `getSystemService`-геттеры/`lazy`/nullable `Handler`.
+- **Манифест-компоненты в `core:tracking`**: сервис и ресиверы объявлены в манифесте библиотеки
+  (мержатся в `:app`), `ic_stat_steps` и строки нотификации переехали туда же. Нотификация
+  открывает приложение через `PackageManager.getLaunchIntentForPackage`, чтобы `core:tracking`
+  не зависел от `:app` и `MainActivity`; клик проверен на эмуляторе. `FOREGROUND_SERVICE_TYPE_HEALTH`
+  используется только на API 34+ (на 30–33 передаётся 0) — это заодно закрыло lint `InlinedApi`.
+  `TrackingPermissions.missing(context)` собирает недостающие разрешения с проверками версии.
+- **Ресурсы по модулям**: каждый модуль держит свои `values/` + `values-ru/` (паритет ключей);
+  общие строки (единицы, плюралы, `value_*`, `source_*`, `action_back/settings`) — в
+  `core:designsystem`. Доменные enum'ы больше не носят `@StringRes` (в `core:model` нет Android):
+  `StepSourceType` → `StepSourceText.kt` в designsystem, `SensitivityBand` и `AppIcon` → маппинги
+  в `feature:settings` (`AppIconUi.kt`, `SensitivityText.kt`), превью иконок — в `res` settings.
+  При `nonTransitiveRClass=true` фичи берут общие строки через `DesignR`-алиас.
+- **Сборка**: общие настройки (detekt, spotless, `com.android.library`: compileSdk 37.2, minSdk 26,
+  JDK 17 compileOptions, lint с `MissingTranslation`/`HardcodedText` = error, `testOptions`) — в
+  корневом `subprojects {}`; модули объявляют только namespace/фичи/зависимости. В
+  `core:data` остались Room KSP (схема переехала в `core/data/schemas`, JSON идентичен) и
+  protobuf (`java_package` = `com.stopokhod.app.core.data.settings`, формат на диске не изменился).
+  `failOnNoDiscoveredTests = false` — у модулей без тестов Gradle 9.9 иначе валит `testDebugUnitTest`.
+  После смены classpath у KSP бывает «Number of loaded files in snapshots differs» — лечится
+  `clean`, в коде это не баг.
+- **Видимость**: `internal` для DAO/сущностей/`StepDayStore`/фабрик БД и DataStore/сериализатора/
+  мапперов/`Legacy*`/`AppIconGateway`, конструкторы репозиториев и `DataInitializer`; Hilt-модули
+  и их провайдеры тоже `internal` (проверено: Hilt с этим собирается). Публичными остались
+  контракты, которые нужны другим модулям: репозитории, `SettingsSpec`, `NumberSetting`,
+  `AppIconManager` (его Robolectric-тест живёт в `:app`, где объявлены alias'ы манифеста).
+- **Тесты и Robolectric**: тесты разложены по `src/test` своих модулей (117 шт.). Robolectric-тесты
+  хранилищ переведены на `@Config(application = android.app.Application::class)`, чтобы не
+  поднимать Hilt-приложение и его инициализацию в каждом кейсе.
+- **Lint baseline**: `app/lint-baseline.xml` похудел с 29 до 25 записей; переехавшие находки
+  исправлены по существу (порядок `modifier` в `InfoRow`/`WideInfoRow`, `mutableFloatStateOf`
+  в слайдере, `InlinedApi` в сервисе и permission-списке). Библиотечные модули линтуются без
+  `checkDependencies`, `:app` — с ним.
+- **Проверено**: `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck`
+  зелёные (117 тестов, 0 падений), `:app:assembleDebug`, `:app:assembleRelease`,
+  `:app:bundleRelease` (APK 1.7 МБ, AAB 3.5 МБ). На эмуляторе (API 34): запуск через alias,
+  все четыре экрана и настройки открываются на Hilt-инъекции, сервис стартует из
+  `core:tracking`, `feed_walk.py` даёт 19 шагов, после `force-stop` шаги и сервис
+  восстанавливаются, тап по нотификации открывает приложение.
 
 ---
 

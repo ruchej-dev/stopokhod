@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="notification_channel_name">Step counting</string>
+<string name="notification_channel_description">Stopokhod tracking notification</string>
+    <string name="notification_title">Stopokhod</string>
+<plurals name="steps_count_today">
+        <item quantity="one">%1$s step today</item>
+        <item quantity="other">%1$s steps today</item>
+    </plurals>
+</resources>

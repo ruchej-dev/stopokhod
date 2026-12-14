@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="nav_report">Report</string>
+<string name="report_title">Report</string>
+<string name="report_week_summary">Last 7 days</string>
+<string name="report_week_total">steps total</string>
+<string name="report_week_average">daily average</string>
+<string name="report_best_day">best day</string>
+<string name="report_best_day_when">when</string>
+<string name="report_week_chart">Steps per day this week</string>
+<string name="report_last_30_days">Last 30 days</string>
+</resources>

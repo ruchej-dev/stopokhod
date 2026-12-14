@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="action_back">Назад</string>
+<string name="action_settings">Настройки</string>
+<string name="unit_km">%1$s км</string>
+<string name="unit_kcal">%1$s ккал</string>
+<string name="unit_kg">%1$s кг</string>
+<string name="unit_cm">%1$s см</string>
+<string name="percent_value">%1$d%%</string>
+<plurals name="steps_count">
+        <item quantity="one">%1$s шаг</item>
+        <item quantity="few">%1$s шага</item>
+        <item quantity="many">%1$s шагов</item>
+        <item quantity="other">%1$s шага</item>
+    </plurals>
+<plurals name="today_goal_of">
+        <item quantity="one">из %1$s шага</item>
+        <item quantity="few">из %1$s шагов</item>
+        <item quantity="many">из %1$s шагов</item>
+        <item quantity="other">из %1$s шага</item>
+    </plurals>
+<string name="value_none">—</string>
+<string name="value_yes">есть</string>
+<string name="value_no">нет</string>
+<string name="source_step_counter_title">Аппаратный счётчик шагов</string>
+<string name="source_step_counter_description">Самый точный вариант: считает сам телефон, энергопотребление минимальное.</string>
+<string name="source_step_detector_title">Детектор шагов</string>
+<string name="source_step_detector_description">Телефон сообщает о каждом шаге отдельным событием.</string>
+<string name="source_accelerometer_title">Акселерометр (расчёт в приложении)</string>
+<string name="source_accelerometer_description">Счётчика нет, поэтому шаги считаются по ускорению. Точность ниже, на результат влияет чувствительность.</string>
+<string name="source_none_title">Нет подходящего датчика</string>
+<string name="source_none_description">Ни счётчика, ни детектора, ни акселерометра — считать шаги нечем.</string>
+</resources>

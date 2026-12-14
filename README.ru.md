@@ -150,7 +150,7 @@ tools/
 echo "sdk.dir=/путь/к/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug-сборка
 ./gradlew assembleRelease      # подписанный release
-./gradlew testDebugUnitTest    # 117 юнит-тестов
+./gradlew testDebugUnitTest :core:model:test    # 117 юнит-тестов
 ```
 
 Требуется JDK 17. Проект фиксирует toolchain для компиляции и тестов (`jvmToolchain(17)`),

@@ -12,12 +12,12 @@ refactor backlog live in `docs/AUDIT.md` and `docs/REFACTOR_PLAN.md`.
 |---|---|
 | Product | **Stopokhod / Стопоход** — step tracker (today, weekly report, profile, settings, switchable launcher icon) |
 | Package | `com.stopokhod.app` |
-| Stack | Kotlin 2.x, Jetpack Compose (Material 3), Navigation Compose, Coroutines/Flow, SharedPreferences (to be replaced), Foreground Service + `SensorManager` |
+| Stack | Kotlin 2.x, Jetpack Compose (Material 3), Navigation Compose, Coroutines/Flow, Room + Proto DataStore, Hilt, Foreground Service + `SensorManager` |
 | Build | Gradle 9.9.4 (wrapper + checksum), AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, version catalog `gradle/libs.versions.toml`, JDK 17 toolchain |
 | SDK | `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26` |
 | Min SDK | 26 (`java.time` available, no desugaring needed; `targetSdk 36` is the current Play requirement) |
-| Modules | Single `:app` today; target graph is in `docs/REFACTOR_PLAN.md` §3 |
-| Tests | JUnit4 unit tests in `app/src/test`, currently only for pure logic |
+| Modules | `:app` (composition root), `:core:{model,data,sensor,tracking,designsystem}`, `:feature:{today,report,profile,settings}` (R3.1) |
+| Tests | JUnit4 unit tests in each module (`src/test`); pure model tests run with `:core:model:test` |
 
 Sources of truth, in order: this file → `docs/REFACTOR_PLAN.md` → `docs/AUDIT.md` → `README.md`.
 
@@ -59,21 +59,21 @@ Rules that follow from this:
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties     # never commit
 
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
-./gradlew :app:lintDebug
-./gradlew :app:detekt                   # after the tooling task lands
-./gradlew :app:assembleRelease          # needs keystore.properties, see below
+./gradlew testDebugUnitTest :core:model:test   # all Android modules + pure JVM model module
+./gradlew lintDebug                           # every Android module
+./gradlew detekt
+./gradlew spotlessCheck
+./gradlew :app:assembleRelease         # needs keystore.properties, see below
 ./gradlew :app:bundleRelease
 ```
 
 Environment facts for this machine:
 
-- JDK 17 is required to run the build. The project pins the compile/test toolchain to 17
-  (`kotlin { jvmToolchain(17) }`), but the Gradle daemon itself must also run on a supported JDK:
-  this Gradle version (8.7) does not start on JDK 27. Point it once at a JDK 17 installation,
-  e.g. add `org.gradle.java.home=/path/to/jdk-17` to `~/.gradle/gradle.properties`
-  (machine-specific, never committed) or run with `JAVA_HOME=/path/to/jdk-17 ./gradlew ...`.
-  Task **R0.1** is done; do not reintroduce per-command workarounds in scripts.
+- JDK 17 is required for compilation and tests. The project pins the toolchain to 17
+  (`kotlin { jvmToolchain(17) }`) in every module; the Gradle 9.9.4 daemon runs on JDK 27, and
+  `~/.gradle/gradle.properties` points `org.gradle.java.installations.paths` at the local JDK 17
+  (machine-specific, never committed). Task **R0.1** is done; do not reintroduce per-command
+  workarounds in scripts.
 - `local.properties` and `keystore.properties` are local-only. `release.keystore` exists in the
   working copy but is git-ignored; never commit keystores or passwords and never print them.
 - Emulator: published AVD images have no `TYPE_STEP_COUNTER`, so the app falls back to the
@@ -152,7 +152,7 @@ These exist because they are current defects in this codebase. Each maps to a fi
 
 - [ ] Code, comments, commits in English; UI strings present in `values/` and `values-ru/`.
 - [ ] No new findings from §4 violated; if a rule had to be bent, say so explicitly in the summary.
-- [ ] `./gradlew :app:testDebugUnitTest :app:lintDebug` green (or the reason it could not run is stated).
+- [ ] `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck` green (or the reason it could not run is stated).
 - [ ] Behaviour verified on the emulator for anything touching sensors, service, permissions,
       notifications or icon switching.
 - [ ] `docs/` updated when architecture, data format or user-visible behaviour changed.

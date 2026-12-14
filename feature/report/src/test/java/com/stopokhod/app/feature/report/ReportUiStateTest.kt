@@ -1,0 +1,93 @@
+package com.stopokhod.app.feature.report
+
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.ReportDay
+import com.stopokhod.app.core.model.StepReport
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+
+class ReportUiStateTest {
+    private val today = LocalDate.of(2024, 5, 15)
+    private val goal = Goal.of(10_000)
+
+    private fun day(
+        offset: Long,
+        steps: Int,
+    ) = ReportDay(date = today.minusDays(offset), steps = steps, isToday = offset == 0L)
+
+    private fun report(
+        week: List<ReportDay>,
+        month: List<ReportDay> = week,
+    ) = StepReport(
+        week = week,
+        month = month,
+        weekTotal = week.sumOf { it.steps },
+        weekAverage = if (week.isEmpty()) 0 else week.sumOf { it.steps } / week.size,
+        bestDay = week.maxByOrNull { it.steps }?.takeIf { it.steps > 0 },
+    )
+
+    @Test
+    fun `the week is scaled against the goal when every day is below it`() {
+        val week = (6L downTo 0L).map { day(it, if (it == 0L) 5_000 else 0) }
+
+        val state = report(week).toUiState(goal)
+
+        assertEquals(0.5f, state.week.single { it.isToday }.fraction, TOLERANCE)
+        assertEquals(0f, state.week.first { !it.isToday }.fraction, TOLERANCE)
+    }
+
+    @Test
+    fun `a day above the goal fills the chart`() {
+        val week = listOf(day(1, 20_000), day(0, 1_000))
+
+        val state = report(week).toUiState(goal)
+
+        assertEquals(1f, state.week.first().fraction, TOLERANCE)
+        assertEquals(0.05f, state.week.last().fraction, TOLERANCE)
+    }
+
+    @Test
+    fun `the month is newest first and scaled against its busiest day`() {
+        val month = listOf(day(1, 4_000), day(0, 2_000))
+
+        val state = report(week = month, month = month).toUiState(goal)
+
+        assertEquals(today, state.month.first().date)
+        assertEquals(today.minusDays(1), state.month.last().date)
+        assertEquals(1f, state.month.last().fraction, TOLERANCE)
+        assertEquals(0.5f, state.month.first().fraction, TOLERANCE)
+    }
+
+    @Test
+    fun `a month day with a few steps keeps a visible bar`() {
+        val month = listOf(day(1, 10_000), day(0, 1))
+
+        val state = report(week = month, month = month).toUiState(goal)
+
+        assertEquals(0.02f, state.month.first().fraction, TOLERANCE)
+    }
+
+    @Test
+    fun `an empty day has no bar`() {
+        val state = report(week = listOf(day(0, 0)), month = listOf(day(0, 0))).toUiState(goal)
+
+        assertEquals(0f, state.month.single().fraction, TOLERANCE)
+        assertEquals(0f, state.week.single().fraction, TOLERANCE)
+    }
+
+    @Test
+    fun `summary values and the best day are carried over`() {
+        val week = listOf(day(2, 3_000), day(1, 1_000), day(0, 500))
+
+        val state = report(week).toUiState(goal)
+
+        assertEquals(4_500, state.weekTotal)
+        assertEquals(4_500 / 3, state.weekAverage)
+        assertEquals(today.minusDays(2), state.bestDay?.date)
+    }
+
+    private companion object {
+        const val TOLERANCE = 0.0001f
+    }
+}

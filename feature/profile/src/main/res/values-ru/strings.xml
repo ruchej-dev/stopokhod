@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="nav_profile">Профиль</string>
+<string name="profile_title">Профиль</string>
+<string name="profile_my_params">Мои параметры</string>
+<string name="profile_goal">Цель в день</string>
+<string name="profile_weight">Вес</string>
+<string name="profile_step_length">Длина шага</string>
+<string name="profile_sensitivity">Чувствительность</string>
+<string name="profile_sensitivity_of_100">%1$d из 100</string>
+<string name="profile_edit">Изменить</string>
+<string name="profile_device">Возможности телефона</string>
+<string name="profile_source">Источник шагов</string>
+<string name="profile_has_step_counter">Счётчик шагов</string>
+<string name="profile_has_step_detector">Детектор шагов</string>
+<string name="profile_has_accelerometer">Акселерометр</string>
+<string name="profile_has_significant_motion">Датчик значимых движений</string>
+<string name="profile_has_gyroscope">Гироскоп</string>
+<string name="profile_has_heart_rate">Пульсометр</string>
+<string name="profile_sensor_info">Шаговый датчик: %1$s (%2$s)</string>
+<string name="profile_how_it_works">Как это работает</string>
+<string name="profile_unused_sensors_note">Датчики «значимые движения», гироскоп и пульсометр приложение определяет, но пока не использует — они показаны для совместимости с будущими версиями.</string>
+</resources>

@@ -21,3 +21,12 @@ dependencyResolutionManagement {
 
 rootProject.name = "Stopokhod"
 include(":app")
+include(":core:model")
+include(":core:data")
+include(":core:sensor")
+include(":core:tracking")
+include(":core:designsystem")
+include(":feature:today")
+include(":feature:report")
+include(":feature:profile")
+include(":feature:settings")
