@@ -31,7 +31,12 @@ O*, B* используются ниже для трассировки). Пра�
 | R2.6 буферизация/идемпотентность | ✅ | единственная копия состояния — `MutableStateFlow<StepDay>` (`today`): зеркало `_todaySteps` и поля `day`/`steps` удалены; запись сравнивает снапшот с последней успешной и не переписывает неизменившееся; сбой записи возвращает закрытые дни в очередь; проверено: 5 обновлений подряд → одна запись с полной суммой, сбой → повтор без потери и без удвоения |
 | R3.1 модульная структура | ✅ | `:core:{model,data,sensor,tracking,designsystem}` + `:feature:{today,report,profile,settings}`; общая конфигурация в корне; строки и ресурсы разнесены по модулям, `internal` на источниках данных; тесты по модулям (117) |
 | R3.2 Hilt | ✅ | `@HiltAndroidApp` без полей, `@HiltViewModel` с конструкторной инъекцией, модули Hilt в `core`-модулях, `EntryPoint` для Application/Activity/Service/Receiver — ни одного `lateinit` и `application as`; выполнен перед R3.1 (см. ниже) |
-| R3.3–R5.4 | ⏳ | следующие этапы (по плану дальше R3.3) |
+| R3.3 Strategy источников | ✅ | `SensorGateway`/`SensorListener`, `StepSource` + 3 стратегии + `StepSourceFactory`, `StepOutput`; `when` по датчикам только в фабрике; сервис — тонкая оболочка (79 строк) над `StepTrackingSession`/`StepSourceController`/`StepRecorder`/`StepBuffer`/`StepNotification`; 8 тестов с `FakeSensorGateway` + 4 теста буфера |
+| R3.4 TrackingState и сервис | ✅ | `TrackingState` (`Idle/Stopped/Running/PermissionRequired/NoSensor/Failed`), `StepSourceType.NONE` удалён; `TrackingStateStore` в `core:data`, `TrackingController` + `ServiceTrackingController`; поле proto `tracking_paused = 7`; «Стоп/Старт» на «Сегодня» и в нотификации, `stopForeground(REMOVE)`, идемпотентный `onStartCommand`, нотификация с актуальным числом шагов; проверено на эмуляторе (стоп из UI и нотификации переживает `force-stop`, старт возвращает `Running`, нотификация при старте — 19 steps today, `feed_walk.py`: 19→39) |
+| R3.5 Type-safe навигация | ✅ | `@Serializable` destinations `TodayDestination`/`ReportDestination`/`ProfileDestination`/`SettingsDestination`, строковых маршрутов нет; `TrackingIntents.EXTRA_OPEN_TODAY` в нотификации, `singleTop` + `onNewIntent` в `MainActivity`; проверено: тап по нотификации с экрана «Отчёт» открывает «Сегодня» |
+| R3.6 Тема и превью | ✅ | `StopokhodTheme(darkTheme, dynamicColor=false)` + `StopokhodTypography`/`StopokhodShapes`; `values-night` + `Theme.Stopokhod.Starting`/SplashScreen API; monochrome-слой в `mipmap-anydpi-v33`; `ImmutableList` в `ReportUiState`, отчёт на `LazyColumn` с ключами; `@Preview` (light/dark/ru/font 200%) + `@PreviewParameter` для всех экранов; inline `fontSize`/`Color(...)` в экранах нет; проверено на эмуляторе (тёмная тема + шрифт 200% запускаются без падений) |
+| R3.7 Доступность | ✅ | `contentDescription` для `ProgressRing`/`WeeklyChart`/`DayRow` из ресурсов, `testTag` на состояниях и кнопках, цели ≥48dp, `InfoRow` и строки отчёта на весах вместо фиксированных ширин (200% шрифта), декоративные превью иконок без озвучки; `uiautomator dump` подтверждает `0% of the daily goal`; полный ручной обход TalkBack остаётся в релизном чек-листе |
+| R4.1–R5.4 | ⏳ | следующие этапы (по плану дальше R4.1) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -156,6 +161,43 @@ O*, B* используются ниже для трассировки). Пра�
   все четыре экрана и настройки открываются на Hilt-инъекции, сервис стартует из
   `core:tracking`, `feed_walk.py` даёт 19 шагов, после `force-stop` шаги и сервис
   восстанавливаются, тап по нотификации открывает приложение.
+
+Технические решения R3.3–R3.7:
+
+- **Strategy источников**: `SensorGateway` (с `SensorListener` без Android `SensorEvent` в сигнатуре,
+  чтобы стратегии тестировались на чистом JVM) и `StepSource` (`start/stop/onSensorEvent`);
+  `StepCounterSource`/`StepDetectorSource`/`AccelerometerSource` выбираются в `StepSourceFactory`.
+  `when` по типам датчиков остался только в фабрике и в `DeviceCapabilities`.
+- **Сервис — оболочка**: `StepCounterService` (79 строк) только транслирует lifecycle и действие
+  `ACTION_STOP`; сессия (`StepTrackingSession`), активный источник (`StepSourceController`),
+  маршрутизация событий (`StepRecorder`), батчинг (`StepBuffer`) и нотификация (`StepNotification`)
+  вынесены в отдельные классы. `StepNotification` переиспользует builder/PendingIntent, поэтому
+  тики не пересоздают их каждый раз (O9).
+- **TrackingState**: `sealed interface` в `core:model` без Android-типов; причина отказа —
+  `enum TrackingFailure`, строка выбирается в UI. `TrackingStateStore` — in-memory `StateFlow`
+  в `core:data`; `TrackingController` — интерфейс в `core:data`, реализация в `core:tracking`
+  (фичи не зависят от сервисного модуля). Пауза пользователя хранится в proto (`tracking_paused = 7`),
+  аддитивное поле, старые файлы читаются как `false`; `MainActivity`, `BootReceiver` и сервис
+  стартуют через контроллер и уважают паузу.
+- **Нотификация**: заголовок/действие из ресурсов, начальный текст берётся из репозитория
+  (не 0), действие Stop отправляет `ACTION_STOP` в сервис; `onStartCommand` идемпотентен,
+  `START_NOT_STICKY` для остановленной/не поднявшейся сессии, `stopForeground(REMOVE)` в остановке.
+- **Навигация**: типизированные destinations в `:app`; deep-link из нотификации — флаг
+  `EXTRA_OPEN_TODAY`, который `MainActivity` (`singleTop`, `onNewIntent`) передаёт в `MainScreen`
+  и сбрасывает после перехода, чтобы поворот экрана не возвращал на «Сегодня».
+- **Тема/превью**: brand-палитра по умолчанию, `dynamicColor` — параметр темы (по умолчанию выключен);
+  DayNight сделан через `values-night`, splash — через `core-splashscreen` (`Theme.SplashScreen`,
+  `installSplashScreen()` до `super.onCreate`). Monochrome-слой добавлен в `mipmap-anydpi-v33`
+  (на API 33+ лаунчер берёт альфа-канал foreground). Превью-фикстуры — `*StateProvider.kt` в каждом
+  feature-модуле; `ReportUiState` хранит `ImmutableList`, список дней — `LazyColumn` с `key = date`.
+- **Доступность**: `ReportScreen`/`WeeklyChart`/`ProgressRing`/`DayRow` отдают `contentDescription`
+  из строк/плюралов (en/ru), состояния помечены `testTag`, кастомные кнопки имеют `heightIn(min=48.dp)`,
+  фиксированные ширины в строках отчёта заменены на `weight`, чтобы 200% шрифта не обрезал текст.
+- **Проверка**: `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck` зелёные
+  (131 тест, 14 новых); `assembleDebug`, `assembleRelease` (APK 1.8 МБ), `bundleRelease` (AAB 3.8 МБ).
+  Эмулятор API 34: splash/запуск, все экраны, «Стоп» из UI и из нотификации, пауза после `force-stop`,
+  «Старт», `feed_walk.py` (19→39 шагов), тап по нотификации с «Отчёта» открывает «Сегодня»,
+  тёмная тема и `font_scale 2.0` без падений.
 
 ---
 

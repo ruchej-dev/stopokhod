@@ -26,8 +26,9 @@ The launcher icon can be changed right from the settings.
 
 ## Screens
 
-- **Today** — progress ring towards the goal, steps, distance, calories, a
-  "Where the steps come from" card (active source and its explanation).
+- **Today** — progress ring towards the goal, steps, distance, calories, the
+  real tracking state with Start/Stop control, and the active step source with
+  its explanation.
 - **Report** — 7-day totals (sum, average, best day), a bar chart for the week,
   and the last 30 days as a list with bars.
 - **Profile** — my parameters, phone capabilities (which sensors exist), and a
@@ -80,6 +81,10 @@ profile. Then `StepCounterService` takes the best available one:
 
 Significant-motion, gyroscope and heart-rate sensors are detected and displayed,
 but are not used yet (stated honestly in the profile).
+
+Counting can be stopped from the Today screen or from the notification action
+and started again later; the pause choice is stored in settings and respected
+after a reboot or app restart.
 
 ## Sensitivity
 
