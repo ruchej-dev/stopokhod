@@ -30,4 +30,6 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     annotationProcessor(libs.kotlin.metadata.jvm)
+
+    testImplementation(libs.junit)
 }
