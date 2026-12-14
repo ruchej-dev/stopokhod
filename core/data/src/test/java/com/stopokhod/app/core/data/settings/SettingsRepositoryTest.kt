@@ -16,6 +16,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -226,6 +227,18 @@ class SettingsRepositoryTest {
 
             assertEquals(listOf(AppIcon.HEAD), appIcons.applied)
             assertEquals(listOf(AppIcon.HEAD), appIcons.enabledIcons)
+        }
+
+    @Test
+    fun `the tracking pause flag survives a restart`() =
+        runTest {
+            repository.initialize()
+            assertFalse(repository.current().trackingPaused)
+
+            assertTrue(repository.setTrackingPaused(true).isSuccess)
+
+            assertTrue(repository.current().trackingPaused)
+            assertTrue(storedFile().trackingPaused)
         }
 
     private fun storedFile(): Settings = settingsFile.inputStream().use { Settings.parseFrom(it) }

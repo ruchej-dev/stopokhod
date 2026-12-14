@@ -29,6 +29,7 @@ import com.stopokhod.app.core.designsystem.descriptionRes
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.titleRes
+import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.designsystem.R as DesignR
 
 @Composable
@@ -42,6 +43,7 @@ fun ProfileScreen(
     val yes = MaterialTheme.colorScheme.secondary
     val no = MaterialTheme.colorScheme.onSurfaceVariant
     val capabilities = state.capabilities
+    val source = (state.tracking as? TrackingState.Running)?.source
 
     Column(
         modifier =
@@ -97,8 +99,8 @@ fun ProfileScreen(
         SectionCard(title = stringResource(R.string.profile_device)) {
             WideInfoRow(
                 title = stringResource(R.string.profile_source),
-                value = stringResource(state.source.titleRes()),
-                valueColor = yes,
+                value = source?.let { stringResource(it.titleRes()) } ?: stringResource(DesignR.string.value_none),
+                valueColor = if (source != null) yes else no,
             )
             CapabilityRow(stringResource(R.string.profile_has_step_counter), capabilities.hasStepCounter, yes, no)
             CapabilityRow(stringResource(R.string.profile_has_step_detector), capabilities.hasStepDetector, yes, no)
@@ -131,7 +133,9 @@ fun ProfileScreen(
 
         SectionCard(title = stringResource(R.string.profile_how_it_works)) {
             Text(
-                text = stringResource(state.source.descriptionRes()),
+                text =
+                    source?.let { stringResource(it.descriptionRes()) }
+                        ?: stringResource(R.string.profile_tracking_off_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

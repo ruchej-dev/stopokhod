@@ -19,4 +19,6 @@ data class UserSettings(
     val stepLength: StepLength = StepLength.Default,
     val sensitivity: Sensitivity = Sensitivity.Default,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    /** True when the user explicitly stopped counting; automatic starters must respect it. */
+    val trackingPaused: Boolean = false,
 )

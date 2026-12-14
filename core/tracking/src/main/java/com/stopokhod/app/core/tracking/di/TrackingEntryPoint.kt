@@ -2,6 +2,8 @@ package com.stopokhod.app.core.tracking.di
 
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.data.tracking.TrackingController
+import com.stopokhod.app.core.data.tracking.TrackingStateStore
 import com.stopokhod.app.core.sensor.StepSourceFactory
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -19,4 +21,8 @@ interface TrackingEntryPoint {
     fun settingsRepository(): SettingsRepository
 
     fun stepSourceFactory(): StepSourceFactory
+
+    fun trackingStateStore(): TrackingStateStore
+
+    fun trackingController(): TrackingController
 }

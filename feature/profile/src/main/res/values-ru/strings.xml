@@ -20,4 +20,5 @@
 <string name="profile_sensor_info">Шаговый датчик: %1$s (%2$s)</string>
 <string name="profile_how_it_works">Как это работает</string>
 <string name="profile_unused_sensors_note">Датчики «значимые движения», гироскоп и пульсометр приложение определяет, но пока не использует — они показаны для совместимости с будущими версиями.</string>
+<string name="profile_tracking_off_desc">Подсчёт шагов не запущен. Запустите его на экране «Сегодня».</string>
 </resources>

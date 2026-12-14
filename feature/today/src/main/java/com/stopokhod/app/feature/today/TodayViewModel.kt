@@ -4,20 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.data.tracking.TrackingController
+import com.stopokhod.app.core.data.tracking.TrackingStateStore
 import com.stopokhod.app.core.model.CalculateMetrics
-import com.stopokhod.app.core.sensor.DeviceCapabilities
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Today screen state: the live step count, the derived metrics and the active step source.
+ * Today screen state: the live step count, derived metrics and the real tracking state.
  *
- * One `StateFlow` of one immutable state, built with `combine` (docs/AUDIT.md A4, A5).
- * Dependencies come from Hilt; sensor availability is determined once per process.
+ * One `StateFlow` of one immutable state, built with `combine` (docs/AUDIT.md A4, A5). Start and
+ * stop actions are user events routed to [TrackingController].
  */
 @HiltViewModel
 class TodayViewModel
@@ -25,20 +27,28 @@ class TodayViewModel
     constructor(
         private val steps: StepRepository,
         private val settings: SettingsRepository,
-        private val capabilities: DeviceCapabilities,
+        private val trackingState: TrackingStateStore,
+        private val tracking: TrackingController,
     ) : ViewModel() {
         private val metrics = CalculateMetrics()
 
         val uiState: StateFlow<TodayUiState> =
-            combine(steps.today, settings.settings, steps.activeSource) { today, userSettings, source ->
+            combine(steps.today, settings.settings, trackingState.state) { today, userSettings, state ->
                 TodayUiState.from(
                     today = today,
                     settings = userSettings,
-                    source = source,
-                    hasAnySource = capabilities.hasAnySource,
+                    tracking = state,
                     metrics = metrics,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
+
+        fun startTracking() {
+            viewModelScope.launch { tracking.start() }
+        }
+
+        fun stopTracking() {
+            viewModelScope.launch { tracking.stop() }
+        }
 
         /** Debug builds only: the screens hide the controls in release builds. */
         fun debugAddSteps(delta: Int) = steps.addSteps(delta, settings.sensitivity.value)
@@ -47,8 +57,7 @@ class TodayViewModel
             TodayUiState.from(
                 today = steps.today.value,
                 settings = settings.settings.value,
-                source = steps.activeSource.value,
-                hasAnySource = capabilities.hasAnySource,
+                tracking = trackingState.state.value,
                 metrics = metrics,
             )
 

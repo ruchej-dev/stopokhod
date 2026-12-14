@@ -26,7 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import com.stopokhod.app.feature.profile.ProfileScreen
 import com.stopokhod.app.feature.report.ReportScreen
 import com.stopokhod.app.feature.settings.SettingsScreen
-import com.stopokhod.app.feature.today.TodayScreen
+import com.stopokhod.app.feature.today.TodayRoute
 import com.stopokhod.app.ui.components.PermissionCard
 import com.stopokhod.app.feature.profile.R as ProfileR
 import com.stopokhod.app.feature.report.R as ReportR
@@ -79,7 +79,6 @@ fun MainScreen(
             }
             AppNavHost(
                 navController = navController,
-                permissionGranted = permissionState.activityRecognitionGranted,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -114,7 +113,6 @@ private fun BottomBar(
 @Composable
 private fun AppNavHost(
     navController: NavHostController,
-    permissionGranted: Boolean,
     modifier: Modifier = Modifier,
 ) {
     fun openSettings() = navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
@@ -125,10 +123,7 @@ private fun AppNavHost(
         modifier = modifier,
     ) {
         composable(Routes.TODAY) {
-            TodayScreen(
-                onOpenSettings = ::openSettings,
-                permissionGranted = permissionGranted,
-            )
+            TodayRoute(onOpenSettings = ::openSettings)
         }
         composable(Routes.REPORT) {
             ReportScreen(onOpenSettings = ::openSettings)

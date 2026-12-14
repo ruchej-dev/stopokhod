@@ -45,8 +45,22 @@ internal class StepNotification(
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .addAction(
+                R.drawable.ic_stat_stop,
+                context.getString(R.string.notification_action_stop),
+                stopTrackingIntent(),
+            )
             .also { builder -> openApp?.let(builder::setContentIntent) }
     }
+
+    private fun stopTrackingIntent(): PendingIntent =
+        PendingIntent.getService(
+            context,
+            1,
+            Intent(context, StepCounterService::class.java)
+                .setAction(StepCounterService.ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     fun createChannel() {
         val channel =

@@ -9,4 +9,8 @@
 <string name="today_debug_body">The emulator has no step sensor — add steps manually. They follow the same path as real ones.</string>
 <string name="today_debug_add_500">+500</string>
 <string name="today_debug_add_2000">+2 000</string>
+<string name="today_tracking_title">Step counting</string>
+<string name="today_tracking_stopped_body">Step counting is paused. Start it to resume.</string>
+<string name="today_tracking_permission_body">Grant the physical activity permission to count steps.</string>
+<string name="today_progress_a11y">%1$d%% of the daily goal</string>
 </resources>

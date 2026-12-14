@@ -2,7 +2,6 @@ package com.stopokhod.app.ui
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -14,19 +13,23 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
-import com.stopokhod.app.core.tracking.StepCounterService
 import com.stopokhod.app.core.tracking.TrackingPermissions
 import com.stopokhod.app.di.AppEntryPoint
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private val stepRepository: StepRepository by lazy {
-        EntryPoints.get(applicationContext, AppEntryPoint::class.java).stepRepository()
+    private val entryPoint: AppEntryPoint by lazy {
+        EntryPoints.get(applicationContext, AppEntryPoint::class.java)
     }
+    private val stepRepository: StepRepository get() = entryPoint.stepRepository()
+    private val trackingController: TrackingController get() = entryPoint.trackingController()
 
     private var permissionState by mutableStateOf(PermissionUiState())
     private var requestedAutomatically = false
@@ -94,8 +97,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startTrackingIfAllowed() {
-        if (TrackingPermissions.hasActivityRecognition(this)) {
-            StepCounterService.start(this)
-        }
+        lifecycleScope.launch { trackingController.startIfAllowed() }
     }
 }

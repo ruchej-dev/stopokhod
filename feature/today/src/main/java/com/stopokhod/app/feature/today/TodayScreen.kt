@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -18,11 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.designsystem.components.ProgressRing
@@ -33,17 +37,36 @@ import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.descriptionRes
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.statusRes
 import com.stopokhod.app.core.designsystem.titleRes
+import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.designsystem.R as DesignR
 
 @Composable
-fun TodayScreen(
+fun TodayRoute(
     onOpenSettings: () -> Unit,
-    permissionGranted: Boolean = true,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TodayScreen(
+        state = state,
+        onOpenSettings = onOpenSettings,
+        onStartTracking = viewModel::startTracking,
+        onStopTracking = viewModel::stopTracking,
+        onDebugAddSteps = viewModel::debugAddSteps,
+    )
+}
+
+@Composable
+fun TodayScreen(
+    state: TodayUiState,
+    onOpenSettings: () -> Unit,
+    onStartTracking: () -> Unit,
+    onStopTracking: () -> Unit,
+    onDebugAddSteps: (Int) -> Unit,
+) {
     val locale = currentLocale()
+    val progressDescription = stringResource(R.string.today_progress_a11y, state.percent)
 
     Column(
         modifier =
@@ -62,14 +85,17 @@ fun TodayScreen(
             modifier =
                 Modifier
                     .size(240.dp)
-                    .align(Alignment.CenterHorizontally),
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("today_progress")
+                    .semantics(mergeDescendants = true) { contentDescription = progressDescription },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = formatInt(state.steps, locale),
-                    fontSize = 48.sp,
+                    style = MaterialTheme.typography.displayLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag("today_steps"),
                 )
                 Text(
                     text =
@@ -109,31 +135,13 @@ fun TodayScreen(
             )
         }
 
-        if (!state.hasAnySource) {
-            Spacer(Modifier.height(16.dp))
-            SectionCard(modifier = Modifier) {
-                Text(
-                    text = stringResource(R.string.today_no_sensor),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        } else if (permissionGranted) {
-            Spacer(Modifier.height(16.dp))
-            SectionCard(title = stringResource(R.string.today_source_title)) {
-                Text(
-                    text = stringResource(state.source.titleRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(state.source.descriptionRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        Spacer(Modifier.height(16.dp))
+
+        TrackingCard(
+            tracking = state.tracking,
+            onStartTracking = onStartTracking,
+            onStopTracking = onStopTracking,
+        )
 
         if (BuildConfig.DEBUG) {
             Spacer(Modifier.height(16.dp))
@@ -146,15 +154,100 @@ fun TodayScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { viewModel.debugAddSteps(500) },
-                        modifier = Modifier.weight(1f),
+                        onClick = { onDebugAddSteps(500) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) { Text(stringResource(R.string.today_debug_add_500)) }
                     OutlinedButton(
-                        onClick = { viewModel.debugAddSteps(2_000) },
-                        modifier = Modifier.weight(1f),
+                        onClick = { onDebugAddSteps(2_000) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) { Text(stringResource(R.string.today_debug_add_2000)) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TrackingCard(
+    tracking: TrackingState,
+    onStartTracking: () -> Unit,
+    onStopTracking: () -> Unit,
+) {
+    SectionCard(
+        title = stringResource(R.string.today_tracking_title),
+        modifier = Modifier.testTag("today_tracking"),
+    ) {
+        val status =
+            if (tracking is TrackingState.Running) {
+                stringResource(DesignR.string.tracking_running, stringResource(tracking.source.titleRes()))
+            } else {
+                stringResource(tracking.statusRes())
+            }
+        Text(
+            text = status,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.testTag("today_tracking_status"),
+        )
+        Spacer(Modifier.height(4.dp))
+        when (tracking) {
+            is TrackingState.Running -> {
+                Text(
+                    text = stringResource(tracking.source.descriptionRes()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onStopTracking,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tracking_toggle"),
+                ) {
+                    Text(stringResource(DesignR.string.action_stop_tracking))
+                }
+            }
+
+            TrackingState.Stopped -> {
+                Text(
+                    text = stringResource(R.string.today_tracking_stopped_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onStartTracking,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tracking_toggle"),
+                ) {
+                    Text(stringResource(DesignR.string.action_start_tracking))
+                }
+            }
+
+            is TrackingState.Failed -> {
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onStartTracking,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tracking_toggle"),
+                ) {
+                    Text(stringResource(DesignR.string.action_start_tracking))
+                }
+            }
+
+            TrackingState.PermissionRequired -> {
+                Text(
+                    text = stringResource(R.string.today_tracking_permission_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            TrackingState.NoSensor -> {
+                Text(
+                    text = stringResource(R.string.today_no_sensor),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            TrackingState.Idle -> Unit
         }
     }
 }

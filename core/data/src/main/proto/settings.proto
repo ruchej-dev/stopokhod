@@ -31,6 +31,10 @@ message Settings {
 
   // Selected launcher icon.
   AppIconVariant app_icon = 6;
+
+  // True when the user explicitly stopped step counting. False on a fresh install so tracking
+  // starts by default; additive field, backwards compatible with older files.
+  bool tracking_paused = 7;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the

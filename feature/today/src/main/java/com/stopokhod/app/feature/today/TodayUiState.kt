@@ -4,14 +4,15 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.model.CalculateMetrics
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.StepDay
-import com.stopokhod.app.core.model.StepSourceType
+import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.model.UserSettings
 
 /**
  * Everything the Today screen renders.
  *
  * The numbers are already computed by [CalculateMetrics]: the composable formats values but never
- * derives them (docs/AUDIT.md A4).
+ * derives them (docs/AUDIT.md A4). [tracking] carries the real state of step counting instead of
+ * overloading a source enum (docs/AUDIT.md A8).
  */
 @Immutable
 data class TodayUiState(
@@ -21,15 +22,13 @@ data class TodayUiState(
     val percent: Int = 0,
     val distanceKm: Float = 0f,
     val caloriesKcal: Int = 0,
-    val source: StepSourceType = StepSourceType.NONE,
-    val hasAnySource: Boolean = true,
+    val tracking: TrackingState = TrackingState.Idle,
 ) {
     companion object {
         fun from(
             today: StepDay,
             settings: UserSettings,
-            source: StepSourceType,
-            hasAnySource: Boolean,
+            tracking: TrackingState,
             metrics: CalculateMetrics,
         ): TodayUiState {
             val computed = metrics.of(today.steps, settings.goal, settings.weight, settings.stepLength)
@@ -40,8 +39,7 @@ data class TodayUiState(
                 percent = computed.percent,
                 distanceKm = computed.distanceKm,
                 caloriesKcal = computed.caloriesKcal,
-                source = source,
-                hasAnySource = hasAnySource,
+                tracking = tracking,
             )
         }
     }

@@ -26,4 +26,12 @@
 <string name="source_accelerometer_description">There is no step counter, so steps are computed from acceleration. Accuracy is lower and the sensitivity setting matters.</string>
 <string name="source_none_title">No suitable sensor</string>
 <string name="source_none_description">No step counter, step detector or accelerometer — steps cannot be counted.</string>
+<string name="action_start_tracking">Start tracking</string>
+<string name="action_stop_tracking">Stop tracking</string>
+<string name="tracking_running">Tracking · %1$s</string>
+<string name="tracking_idle">Starting tracking…</string>
+<string name="tracking_stopped">Tracking is off</string>
+<string name="tracking_permission_required">Permission required</string>
+<string name="tracking_no_sensor">No step sensor on this device</string>
+<string name="tracking_failed">Tracking could not be started</string>
 </resources>

@@ -3,6 +3,7 @@
 <string name="notification_channel_name">Подсчёт шагов</string>
 <string name="notification_channel_description">Уведомление о работе Стопохода</string>
     <string name="notification_title">Стопоход</string>
+    <string name="notification_action_stop">Остановить подсчёт</string>
 <plurals name="steps_count_today">
         <item quantity="one">%1$s шаг сегодня</item>
         <item quantity="few">%1$s шага сегодня</item>

@@ -22,6 +22,7 @@ internal fun Settings.toUserSettings(): UserSettings =
         stepLength = if (stepLengthCm > 0f) StepLength.of(stepLengthCm) else StepLength.Default,
         sensitivity = if (sensitivity > 0) Sensitivity.of(sensitivity) else Sensitivity.Default,
         appIcon = appIcon.toDomain(),
+        trackingPaused = trackingPaused,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -33,6 +34,7 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setStepLengthCm(stepLength.centimeters)
         .setSensitivity(sensitivity.value)
         .setAppIcon(appIcon.toProto())
+        .setTrackingPaused(trackingPaused)
         .build()
 
 private fun AppIcon.toProto(): AppIconVariant =

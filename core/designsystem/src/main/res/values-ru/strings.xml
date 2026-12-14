@@ -30,4 +30,12 @@
 <string name="source_accelerometer_description">Счётчика нет, поэтому шаги считаются по ускорению. Точность ниже, на результат влияет чувствительность.</string>
 <string name="source_none_title">Нет подходящего датчика</string>
 <string name="source_none_description">Ни счётчика, ни детектора, ни акселерометра — считать шаги нечем.</string>
+<string name="action_start_tracking">Запустить подсчёт</string>
+<string name="action_stop_tracking">Остановить подсчёт</string>
+<string name="tracking_running">Подсчёт · %1$s</string>
+<string name="tracking_idle">Запуск подсчёта…</string>
+<string name="tracking_stopped">Подсчёт выключен</string>
+<string name="tracking_permission_required">Нужно разрешение</string>
+<string name="tracking_no_sensor">На этом телефоне нет датчика шагов</string>
+<string name="tracking_failed">Не удалось запустить подсчёт</string>
 </resources>

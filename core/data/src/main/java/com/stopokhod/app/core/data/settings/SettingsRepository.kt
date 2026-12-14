@@ -56,6 +56,8 @@ class SettingsRepository
 
         val appIcon: StateFlow<AppIcon> = derived { it.appIcon }
 
+        val trackingPaused: StateFlow<Boolean> = derived { it.trackingPaused }
+
         /**
          * Imports the legacy `SharedPreferences` values and restores the stored launcher icon.
          *
@@ -78,6 +80,8 @@ class SettingsRepository
             update { it.copy(stepLength = StepLength.of(centimeters)) }
 
         suspend fun setSensitivity(points: Int): Result<Unit> = update { it.copy(sensitivity = Sensitivity.of(points)) }
+
+        suspend fun setTrackingPaused(paused: Boolean): Result<Unit> = update { it.copy(trackingPaused = paused) }
 
         /**
          * Switches the launcher icon and remembers the choice.

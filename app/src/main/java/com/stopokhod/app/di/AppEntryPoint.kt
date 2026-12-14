@@ -2,6 +2,7 @@ package com.stopokhod.app.di
 
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.di.DataInitializer
+import com.stopokhod.app.core.data.tracking.TrackingController
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -13,4 +14,6 @@ interface AppEntryPoint {
     fun initializer(): DataInitializer
 
     fun stepRepository(): StepRepository
+
+    fun trackingController(): TrackingController
 }

@@ -8,7 +8,6 @@ import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepCounter
 import com.stopokhod.app.core.model.StepDay
-import com.stopokhod.app.core.model.StepSourceType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,9 +72,6 @@ class StepRepository
         /** Last snapshot that was written successfully: an unchanged snapshot is not written again. */
         private var lastWritten: Snapshot? = null
 
-        private val _activeSource = MutableStateFlow(StepSourceType.NONE)
-        val activeSource: StateFlow<StepSourceType> = _activeSource.asStateFlow()
-
         /**
          * Persisted history in chronological order.
          *
@@ -95,10 +91,6 @@ class StepRepository
             scope.launch {
                 for (signal in persistSignal) persistPending()
             }
-        }
-
-        fun setActiveSource(source: StepSourceType) {
-            _activeSource.value = source
         }
 
         /**

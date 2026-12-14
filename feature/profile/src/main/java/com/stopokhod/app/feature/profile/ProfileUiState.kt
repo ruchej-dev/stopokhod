@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
-import com.stopokhod.app.core.model.StepSourceType
+import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
 import com.stopokhod.app.core.sensor.DeviceCapabilities
@@ -16,13 +16,13 @@ data class ProfileUiState(
     val weight: Weight = Weight.Default,
     val stepLength: StepLength = StepLength.Default,
     val sensitivity: Sensitivity = Sensitivity.Default,
-    val source: StepSourceType = StepSourceType.NONE,
+    val tracking: TrackingState = TrackingState.Idle,
     val capabilities: DeviceCapabilities,
 ) {
     companion object {
         fun from(
             settings: UserSettings,
-            source: StepSourceType,
+            tracking: TrackingState,
             capabilities: DeviceCapabilities,
         ): ProfileUiState =
             ProfileUiState(
@@ -30,7 +30,7 @@ data class ProfileUiState(
                 weight = settings.weight,
                 stepLength = settings.stepLength,
                 sensitivity = settings.sensitivity,
-                source = source,
+                tracking = tracking,
                 capabilities = capabilities,
             )
     }
