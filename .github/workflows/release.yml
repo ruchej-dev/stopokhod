@@ -214,7 +214,7 @@ jobs:
           fi
           if [ -n "$MESSAGE_ID" ] && [ "${EDIT:-false}" = "true" ]; then
             METHOD=editMessageCaption
-            EXTRA=(-F "message_id=$MESSAGE_ID")
+            EXTRA=(--form-string "message_id=$MESSAGE_ID")
             MEDIA=()
           else
             METHOD=sendPhoto
@@ -225,7 +225,7 @@ jobs:
           CODE=$(curl --silent --show-error -o /tmp/telegram.json -w '%{http_code}' \
             -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/$METHOD" \
             "${MEDIA[@]}" "${EXTRA[@]}" \
-            -F "chat_id=$TELEGRAM_CHAT_ID" \
+            --form-string "chat_id=$TELEGRAM_CHAT_ID" \
             --form-string "caption=$CAPTION")
           head -c 400 /tmp/telegram.json; echo
           if [ "$CODE" != "200" ]; then
