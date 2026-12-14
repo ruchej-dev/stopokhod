@@ -4,7 +4,6 @@ set -euo pipefail
 
 APK="app/build/outputs/apk/debug/app-debug.apk"
 PKG="com.stopokhod.app"
-ACTIVITY="$PKG/.ui.MainActivity"
 
 if [[ ! -f "$APK" ]]; then
     echo "Missing debug APK: $APK" >&2
@@ -24,7 +23,14 @@ if [[ "$API" -ge 33 ]]; then
     adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 fi
 
-adb shell am start -W -n "$ACTIVITY"
+# MainActivity is not exported: launch through the enabled launcher alias.
+COMPONENT="$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -n 1 | tr -d '\r')"
+if [[ -z "$COMPONENT" || "$COMPONENT" != "$PKG/"* ]]; then
+    echo "Cannot resolve the launcher activity: $COMPONENT" >&2
+    exit 1
+fi
+
+adb shell am start -W -n "$COMPONENT"
 sleep 3
 
 PID="$(adb shell pidof "$PKG" | tr -d '\r')"
@@ -54,7 +60,14 @@ fi
 
 # Cold restart must restore the process and the service without a crash.
 adb shell am force-stop "$PKG"
-adb shell am start -W -n "$ACTIVITY"
+# MainActivity is not exported: launch through the enabled launcher alias.
+COMPONENT="$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -n 1 | tr -d '\r')"
+if [[ -z "$COMPONENT" || "$COMPONENT" != "$PKG/"* ]]; then
+    echo "Cannot resolve the launcher activity: $COMPONENT" >&2
+    exit 1
+fi
+
+adb shell am start -W -n "$COMPONENT"
 sleep 3
 if [[ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ]]; then
     echo "The app did not restart after force-stop" >&2
