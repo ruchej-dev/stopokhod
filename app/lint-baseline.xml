@@ -8,7 +8,7 @@
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/service/StepCounterService.kt"
-            line="64"
+            line="86"
             column="53"/>
     </issue>
 
@@ -19,7 +19,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="43"
+            line="44"
             column="9"/>
     </issue>
 
@@ -41,7 +41,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/ui/components/Cards.kt"
-            line="82"
+            line="84"
             column="5"/>
     </issue>
 
@@ -52,7 +52,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/ui/components/Cards.kt"
-            line="108"
+            line="110"
             column="5"/>
     </issue>
 
@@ -243,7 +243,7 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="38"
+            line="39"
             column="9"/>
     </issue>
 
@@ -254,7 +254,7 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="43"
+            line="44"
             column="9"/>
     </issue>
 
@@ -265,7 +265,7 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="48"
+            line="49"
             column="9"/>
     </issue>
 
@@ -276,7 +276,7 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="53"
+            line="54"
             column="9"/>
     </issue>
 
@@ -287,40 +287,7 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="60"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putInt(KEY_TODAY, 0).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/StepRepository.kt"
-            line="63"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs"
-        errorLine2="        ^">
-        <location
-            file="src/main/java/com/stopokhod/app/data/StepRepository.kt"
-            line="75"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putString(KEY_HISTORY, packed).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/StepRepository.kt"
-            line="111"
+            line="70"
             column="9"/>
     </issue>
 

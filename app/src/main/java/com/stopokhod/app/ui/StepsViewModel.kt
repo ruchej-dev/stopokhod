@@ -34,7 +34,7 @@ class StepsViewModel(
     private val settingsRepo = app.settingsRepository
 
     val todaySteps: StateFlow<Int> = stepsRepo.todaySteps
-    val history: StateFlow<Map<String, Int>> = stepsRepo.history
+    val history: StateFlow<Map<LocalDate, Int>> = stepsRepo.history
     val activeSource: StateFlow<StepSourceType> = stepsRepo.activeSource
 
     val goal: StateFlow<Int> = settingsRepo.goal
@@ -65,7 +65,7 @@ class StepsViewModel(
 
     /** Builds the report: the last 30 days, with the last week summarized separately. */
     fun report(
-        history: Map<String, Int>,
+        history: Map<LocalDate, Int>,
         todaySteps: Int,
     ): Report {
         val today = LocalDate.now()
@@ -74,7 +74,7 @@ class StepsViewModel(
             val date = today.minusDays(daysAgo)
             return DayStat(
                 date = date,
-                steps = if (daysAgo == 0L) todaySteps else history[date.toString()] ?: 0,
+                steps = if (daysAgo == 0L) todaySteps else history[date] ?: 0,
                 isToday = daysAgo == 0L,
             )
         }

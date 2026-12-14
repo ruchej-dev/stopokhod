@@ -1,5 +1,7 @@
 package com.stopokhod.app.data
 
+import java.time.LocalDate
+
 /**
  * Pure step counting logic: no Android dependencies, fully unit-tested.
  *
@@ -14,27 +16,28 @@ package com.stopokhod.app.data
  */
 class StepCounter {
     data class State(
-        val day: String? = null,
+        val day: LocalDate? = null,
         val steps: Int = 0,
-        val lastRaw: Float = -1f,
+        /** Last raw value of the cumulative counter, or [NO_RAW] when there is no baseline yet. */
+        val lastRaw: Float = NO_RAW,
     )
 
     data class Update(
         val state: State,
         /** Day closed by this update (to be written to history), or null. */
-        val closedDay: String? = null,
+        val closedDay: LocalDate? = null,
         val closedSteps: Int = 0,
     )
 
     fun onRaw(
         state: State,
         raw: Float,
-        day: String,
-        maxDelta: Float = 5_000f,
+        day: LocalDate,
+        maxDelta: Float = DEFAULT_MAX_DELTA,
     ): Update {
         var steps = state.steps
         var lastRaw = state.lastRaw
-        var closedDay: String? = null
+        var closedDay: LocalDate? = null
         var closedSteps = 0
 
         // A new day has started: close the previous one.
@@ -76,12 +79,13 @@ class StepCounter {
      */
     fun onDayChange(
         state: State,
-        day: String,
+        day: LocalDate,
     ): Update {
+        if (state.day == null) return Update(state.copy(day = day))
         if (state.day == day) return Update(state)
 
         return Update(
-            state = state.copy(day = day, steps = 0, lastRaw = -1f),
+            state = state.copy(day = day, steps = 0, lastRaw = NO_RAW),
             closedDay = state.day,
             closedSteps = state.steps,
         )
@@ -90,11 +94,11 @@ class StepCounter {
     fun onDelta(
         state: State,
         delta: Int,
-        day: String,
-        maxDelta: Int = 5_000,
+        day: LocalDate,
+        maxDelta: Int = DEFAULT_MAX_DELTA.toInt(),
     ): Update {
         var steps = state.steps
-        var closedDay: String? = null
+        var closedDay: LocalDate? = null
         var closedSteps = 0
 
         if (state.day != null && state.day != day) {
@@ -110,5 +114,16 @@ class StepCounter {
             closedDay = closedDay,
             closedSteps = closedSteps,
         )
+    }
+
+    companion object {
+        /** No raw counter baseline has been observed yet. */
+        const val NO_RAW = -1f
+
+        /**
+         * Upper bound for a single plausible increment of the cumulative counter.
+         * The default mirrors [Sensitivity.DEFAULT]; real callers pass a sensitivity-based value.
+         */
+        const val DEFAULT_MAX_DELTA = 5_000f
     }
 }
