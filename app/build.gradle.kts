@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
+    alias(libs.plugins.ksp)
 }
 
 // Release signing parameters live in keystore.properties (git-ignored).
@@ -86,6 +87,13 @@ android {
         generateLocaleConfig = true
     }
 
+    testOptions {
+        // Robolectric-backed storage tests need the packaged resources.
+        unitTests.isIncludeAndroidResources = true
+        // android.util.Log in production code must not fail plain JVM tests.
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         abortOnError = true
         checkDependencies = true
@@ -94,6 +102,11 @@ android {
         // Legacy findings are tracked in the baseline; remove entries as they are fixed.
         baseline = file("lint-baseline.xml")
     }
+}
+
+ksp {
+    // Schema JSON is the contract for migration tests: keep it in version control.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 detekt {
@@ -135,6 +148,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -146,4 +162,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
