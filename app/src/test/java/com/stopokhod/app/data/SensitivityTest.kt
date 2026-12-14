@@ -5,7 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SensitivityTest {
-
     @Test
     fun `фильтр мусора растёт с чувствительностью`() {
         assertEquals(248f, Sensitivity.maxDelta(1), 0.01f)

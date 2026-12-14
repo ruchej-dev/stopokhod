@@ -15,7 +15,7 @@ data class DayStat(
     val date: LocalDate,
     val label: String,
     val steps: Int,
-    val isToday: Boolean
+    val isToday: Boolean,
 )
 
 data class Report(
@@ -23,11 +23,12 @@ data class Report(
     val month: List<DayStat>,
     val weekTotal: Int,
     val weekAverage: Int,
-    val bestDay: DayStat?
+    val bestDay: DayStat?,
 )
 
-class StepsViewModel(application: Application) : AndroidViewModel(application) {
-
+class StepsViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
     private val app = application as StopokhodApplication
 
     private val stepsRepo = app.stepRepository
@@ -44,21 +45,30 @@ class StepsViewModel(application: Application) : AndroidViewModel(application) {
     val appIcon: StateFlow<AppIcon> = settingsRepo.appIcon
 
     /** Возможности телефона определяются один раз. */
-    val capabilities: DeviceCapabilities = DeviceCapabilities.from(
-        app.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    )
+    val capabilities: DeviceCapabilities =
+        DeviceCapabilities.from(
+            app.getSystemService(Context.SENSOR_SERVICE) as SensorManager,
+        )
 
     fun setGoal(value: Int) = settingsRepo.setGoal(value)
+
     fun setWeightKg(value: Float) = settingsRepo.setWeightKg(value)
+
     fun setStepLengthCm(value: Float) = settingsRepo.setStepLengthCm(value)
+
     fun setSensitivity(value: Int) = settingsRepo.setSensitivity(value)
+
     fun setAppIcon(icon: AppIcon) = settingsRepo.setAppIcon(icon)
+
     fun resetToday() = stepsRepo.resetToday()
 
     fun debugAddSteps(delta: Int) = stepsRepo.addSteps(delta, sensitivity.value)
 
     /** Собирает отчёт: последние 30 дней, из них неделя — отдельно. */
-    fun report(history: Map<String, Int>, todaySteps: Int): Report {
+    fun report(
+        history: Map<String, Int>,
+        todaySteps: Int,
+    ): Report {
         val today = LocalDate.now()
 
         fun stat(daysAgo: Long): DayStat {
@@ -67,7 +77,7 @@ class StepsViewModel(application: Application) : AndroidViewModel(application) {
                 date = date,
                 label = formatWeekdayShort(date),
                 steps = if (daysAgo == 0L) todaySteps else history[date.toString()] ?: 0,
-                isToday = daysAgo == 0L
+                isToday = daysAgo == 0L,
             )
         }
 
@@ -81,7 +91,7 @@ class StepsViewModel(application: Application) : AndroidViewModel(application) {
             month = month,
             weekTotal = total,
             weekAverage = total / 7,
-            bestDay = best
+            bestDay = best,
         )
     }
 }

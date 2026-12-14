@@ -1,16 +1,20 @@
+import dev.detekt.gradle.Detekt
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.spotless)
 }
 
 // Release signing parameters live in keystore.properties (git-ignored).
 val keystoreFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
-}
+val keystoreProps =
+    Properties().apply {
+        if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
+    }
 val signingProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
 val hasReleaseSigning = signingProperties.all { !keystoreProps.getProperty(it).isNullOrBlank() }
 
@@ -18,14 +22,15 @@ val hasReleaseSigning = signingProperties.all { !keystoreProps.getProperty(it).i
 if (!hasReleaseSigning && gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
     throw GradleException(
         "Release signing is not configured. Create keystore.properties with " +
-            signingProperties.joinToString() + " or run a debug build."
+            signingProperties.joinToString() + " or run a debug build.",
     )
 }
 
 // Single source of truth for the app version (bump both values on every release).
-val versionProps = Properties().apply {
-    rootProject.file("version.properties").inputStream().use { load(it) }
-}
+val versionProps =
+    Properties().apply {
+        rootProject.file("version.properties").inputStream().use { load(it) }
+    }
 
 android {
     namespace = "com.stopokhod.app"
@@ -38,9 +43,6 @@ android {
         targetSdk = 36
         versionCode = versionProps.getProperty("versionCode").toInt()
         versionName = versionProps.getProperty("versionName")
-
-        // Ship only the locales the app actually supports (R0.3 / android-localization).
-        resConfigs("en", "ru")
     }
 
     signingConfigs {
@@ -75,6 +77,40 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+
+    androidResources {
+        // Ship only the locales the app actually supports (R0.3 / android-localization).
+        localeFilters += listOf("en", "ru")
+    }
+
+    lint {
+        abortOnError = true
+        checkDependencies = true
+        // Legacy findings are tracked in the baseline; remove entries as they are fixed.
+        baseline = file("lint-baseline.xml")
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+    baseline = rootProject.file("config/detekt/baseline.xml")
+}
+
+tasks.withType<Detekt>().configureEach {
+    jvmTarget = JvmTarget.JVM_17.target
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint()
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint()
     }
 }
 

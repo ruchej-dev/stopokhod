@@ -10,21 +10,25 @@ package com.stopokhod.app.data
  *                акселерометр): нужно только учесть смену суток.
  */
 class StepCounter {
-
     data class State(
         val day: String? = null,
         val steps: Int = 0,
-        val lastRaw: Float = -1f
+        val lastRaw: Float = -1f,
     )
 
     data class Update(
         val state: State,
         /** День, который был закрыт этим обновлением (для истории), либо null. */
         val closedDay: String? = null,
-        val closedSteps: Int = 0
+        val closedSteps: Int = 0,
     )
 
-    fun onRaw(state: State, raw: Float, day: String, maxDelta: Float = 5_000f): Update {
+    fun onRaw(
+        state: State,
+        raw: Float,
+        day: String,
+        maxDelta: Float = 5_000f,
+    ): Update {
         var steps = state.steps
         var lastRaw = state.lastRaw
         var closedDay: String? = null
@@ -38,13 +42,16 @@ class StepCounter {
             lastRaw = raw
         }
 
-        val delta: Float = when {
-            // Самое первое событие: счётчик уже что-то накопил, это не наши шаги.
-            lastRaw < 0f -> 0f
-            // Перезагрузка устройства: счётчик начался заново, считаем от нуля.
-            raw < lastRaw -> raw
-            else -> raw - lastRaw
-        }
+        val delta: Float =
+            when {
+                // Самое первое событие: счётчик уже что-то накопил, это не наши шаги.
+                lastRaw < 0f -> 0f
+
+                // Перезагрузка устройства: счётчик начался заново, считаем от нуля.
+                raw < lastRaw -> raw
+
+                else -> raw - lastRaw
+            }
 
         if (delta > 0f && delta <= maxDelta) {
             steps += delta.toInt()
@@ -53,11 +60,16 @@ class StepCounter {
         return Update(
             state = State(day = day, steps = steps, lastRaw = raw),
             closedDay = closedDay,
-            closedSteps = closedSteps
+            closedSteps = closedSteps,
         )
     }
 
-    fun onDelta(state: State, delta: Int, day: String, maxDelta: Int = 5_000): Update {
+    fun onDelta(
+        state: State,
+        delta: Int,
+        day: String,
+        maxDelta: Int = 5_000,
+    ): Update {
         var steps = state.steps
         var closedDay: String? = null
         var closedSteps = 0
@@ -73,7 +85,7 @@ class StepCounter {
         return Update(
             state = State(day = day, steps = steps, lastRaw = state.lastRaw),
             closedDay = closedDay,
-            closedSteps = closedSteps
+            closedSteps = closedSteps,
         )
     }
 }

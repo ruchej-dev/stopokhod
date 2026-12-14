@@ -14,15 +14,19 @@ import kotlin.math.sqrt
 class AccelerometerStepDetector(
     private val threshold: Float,
     private val minIntervalMs: Long,
-    private val gravityAlpha: Float = 0.1f
+    private val gravityAlpha: Float = 0.1f,
 ) {
-
     private var gravity = GRAVITY
     private var lastStepMs: Long? = null
     private var armed = false
 
     /** Возвращает true, если на этом отсчёте распознан шаг. */
-    fun onSample(timestampMs: Long, x: Float, y: Float, z: Float): Boolean {
+    fun onSample(
+        timestampMs: Long,
+        x: Float,
+        y: Float,
+        z: Float,
+    ): Boolean {
         val magnitude = sqrt(x * x + y * y + z * z)
         gravity += (magnitude - gravity) * gravityAlpha
         val dynamic = magnitude - gravity

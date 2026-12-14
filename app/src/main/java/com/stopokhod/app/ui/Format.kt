@@ -14,10 +14,15 @@ private val dayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 
 fun formatInt(value: Int): String = integerFormat.format(value)
 
-fun formatDecimal(value: Float, decimals: Int = 2): String =
-    String.format(RU_LOCALE, "%.${decimals}f", value)
+fun formatDecimal(
+    value: Float,
+    decimals: Int = 2,
+): String = String.format(RU_LOCALE, "%.${decimals}f", value)
 
 fun formatDate(date: LocalDate): String = date.format(dayMonthFormatter)
 
 fun formatWeekdayShort(date: LocalDate): String =
-    date.dayOfWeek.getDisplayName(TextStyle.SHORT, RU_LOCALE).trim().take(2)
+    date.dayOfWeek
+        .getDisplayName(TextStyle.SHORT, RU_LOCALE)
+        .trim()
+        .take(2)

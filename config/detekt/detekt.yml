@@ -1,0 +1,34 @@
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  LongMethod:
+    allowedLines: 60
+  LongParameterList:
+    allowedFunctionParameters: 8
+    allowedConstructorParameters: 8
+  TooManyFunctions:
+    allowedFunctionsPerFile: 20
+  ComplexInterface:
+    active: false
+
+style:
+  # TODO(R2.3): enable once magic numbers are extracted into named constants.
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 120
+  ReturnCount:
+    max: 4
+
+naming:
+  MatchingDeclarationName:
+    active: false
+  # ktlint enforces naming and knows about Compose's PascalCase convention (.editorconfig).
+  FunctionNaming:
+    active: false
+
+empty-blocks:
+  EmptyFunctionBlock:
+    ignoreOverridden: true

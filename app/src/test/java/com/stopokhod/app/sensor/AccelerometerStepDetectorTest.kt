@@ -8,7 +8,6 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 class AccelerometerStepDetectorTest {
-
     /** Синтетическая «ходьба»: вертикальное ускорение 9.81 + A*sin(2π*t*f). */
     private fun walk(
         detector: AccelerometerStepDetector,
@@ -16,7 +15,7 @@ class AccelerometerStepDetectorTest {
         seconds: Int = 10,
         frequencyHz: Float = 2f,
         amplitude: Float = 3f,
-        consumer: (Long) -> Unit = {}
+        consumer: (Long) -> Unit = {},
     ): Int {
         var steps = 0
         val total = samplesPerSecond * seconds
@@ -73,8 +72,8 @@ class AccelerometerStepDetectorTest {
             detector,
             samplesPerSecond = 100,
             seconds = 10,
-            frequencyHz = 4f,          // очень быстрый «бег»
-            amplitude = 4f
+            frequencyHz = 4f, // очень быстрый «бег»
+            amplitude = 4f,
         ) { timestamp ->
             if (previous >= 0) minGap = minOf(minGap, timestamp - previous)
             previous = timestamp
@@ -87,10 +86,11 @@ class AccelerometerStepDetectorTest {
     fun `настройка чувствительности управляет порогом детектора`() {
         // Слабый сигнал (1.5 м/с²): при чувствительности 1 порог 2.38 его не видит,
         // при 100 порог 0.8 — видит.
-        fun detectorFor(sensitivity: Int) = AccelerometerStepDetector(
-            threshold = Sensitivity.accelThreshold(sensitivity),
-            minIntervalMs = Sensitivity.minStepIntervalMs(sensitivity)
-        )
+        fun detectorFor(sensitivity: Int) =
+            AccelerometerStepDetector(
+                threshold = Sensitivity.accelThreshold(sensitivity),
+                minIntervalMs = Sensitivity.minStepIntervalMs(sensitivity),
+            )
 
         val strict = walk(detectorFor(Sensitivity.MIN), amplitude = 1.5f)
         val sensitive = walk(detectorFor(Sensitivity.MAX), amplitude = 1.5f)

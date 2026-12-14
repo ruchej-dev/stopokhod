@@ -7,8 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Настройки пользователя: цель, вес, длина шага, чувствительность. */
-class SettingsRepository(context: Context) {
-
+class SettingsRepository(
+    context: Context,
+) {
     private val appContext = context.applicationContext
 
     private val prefs: SharedPreferences =
@@ -23,9 +24,10 @@ class SettingsRepository(context: Context) {
     private val _stepLengthCm = MutableStateFlow(prefs.getFloat(KEY_STEP, DEFAULT_STEP))
     val stepLengthCm: StateFlow<Float> = _stepLengthCm.asStateFlow()
 
-    private val _sensitivity = MutableStateFlow(
-        prefs.getInt(KEY_SENSITIVITY, Sensitivity.DEFAULT)
-    )
+    private val _sensitivity =
+        MutableStateFlow(
+            prefs.getInt(KEY_SENSITIVITY, Sensitivity.DEFAULT),
+        )
     val sensitivity: StateFlow<Int> = _sensitivity.asStateFlow()
 
     private val _appIcon = MutableStateFlow(AppIcon.byName(prefs.getString(KEY_ICON, null)))

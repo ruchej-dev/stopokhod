@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:ProfileScreen.kt:@Composable fun ProfileScreen</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>LongMethod:TodayScreen.kt:@Composable fun TodayScreen</ID>
+    <ID>LongMethod:WeeklyChart.kt:@Composable fun WeeklyChart</ID>
+    <ID>TooGenericExceptionCaught:StepCounterService.kt:StepCounterService$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -10,12 +10,13 @@ import com.stopokhod.app.R
 enum class AppIcon(
     val alias: String,
     val title: String,
-    @DrawableRes val preview: Int
+    @DrawableRes val preview: Int,
 ) {
     WARM("LauncherWarm", "Тёплый", R.drawable.icon_preview_warm),
     BADGE("LauncherBadge", "Эмблема", R.drawable.icon_preview_badge),
     CHIBI("LauncherChibi", "Чиби", R.drawable.icon_preview_chibi),
-    HEAD("LauncherHead", "Портрет", R.drawable.icon_preview_head);
+    HEAD("LauncherHead", "Портрет", R.drawable.icon_preview_head),
+    ;
 
     companion object {
         val DEFAULT: AppIcon = WARM
@@ -32,11 +33,15 @@ enum class AppIcon(
  * нужного alias'а и выключение остальных через PackageManager.
  */
 object AppIconManager {
+    private fun component(
+        context: Context,
+        icon: AppIcon,
+    ) = ComponentName(context, "${context.packageName}.ui.${icon.alias}")
 
-    private fun component(context: Context, icon: AppIcon) =
-        ComponentName(context, "${context.packageName}.ui.${icon.alias}")
-
-    fun apply(context: Context, icon: AppIcon) {
+    fun apply(
+        context: Context,
+        icon: AppIcon,
+    ) {
         val pm = context.packageManager
 
         // Сначала включаем нужный alias и только потом гасим остальные,
@@ -45,7 +50,7 @@ object AppIconManager {
             pm.setComponentEnabledSetting(
                 component(context, icon),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP
+                PackageManager.DONT_KILL_APP,
             )
         }
 
@@ -54,7 +59,7 @@ object AppIconManager {
                 pm.setComponentEnabledSetting(
                     component(context, other),
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP
+                    PackageManager.DONT_KILL_APP,
                 )
             }
         }

@@ -12,16 +12,16 @@ data class DeviceCapabilities(
     val hasGyroscope: Boolean,
     val hasHeartRate: Boolean,
     val stepSensorName: String?,
-    val stepSensorVendor: String?
+    val stepSensorVendor: String?,
 ) {
-
     val bestSource: StepSourceType
-        get() = when {
-            hasStepCounter -> StepSourceType.STEP_COUNTER
-            hasStepDetector -> StepSourceType.STEP_DETECTOR
-            hasAccelerometer -> StepSourceType.ACCELEROMETER
-            else -> StepSourceType.NONE
-        }
+        get() =
+            when {
+                hasStepCounter -> StepSourceType.STEP_COUNTER
+                hasStepDetector -> StepSourceType.STEP_DETECTOR
+                hasAccelerometer -> StepSourceType.ACCELEROMETER
+                else -> StepSourceType.NONE
+            }
 
     val hasAnySource: Boolean get() = bestSource != StepSourceType.NONE
 
@@ -38,7 +38,7 @@ data class DeviceCapabilities(
                 hasGyroscope = sensor(Sensor.TYPE_GYROSCOPE) != null,
                 hasHeartRate = sensor(Sensor.TYPE_HEART_RATE) != null,
                 stepSensorName = counter?.name,
-                stepSensorVendor = counter?.vendor
+                stepSensorVendor = counter?.vendor,
             )
         }
     }

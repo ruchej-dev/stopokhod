@@ -11,16 +11,18 @@ import java.time.LocalDate
  * Хранит шаги за сегодня и историю по дням.
  * Вся арифметика — в [StepCounter], здесь только персистентность.
  */
-class StepRepository(context: Context) {
-
+class StepRepository(
+    context: Context,
+) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("step_store", Context.MODE_PRIVATE)
 
     private val counter = StepCounter()
 
-    private val _todaySteps = MutableStateFlow(
-        if (prefs.getString(KEY_DAY, null) == today()) prefs.getInt(KEY_TODAY, 0) else 0
-    )
+    private val _todaySteps =
+        MutableStateFlow(
+            if (prefs.getString(KEY_DAY, null) == today()) prefs.getInt(KEY_TODAY, 0) else 0,
+        )
     val todaySteps: StateFlow<Int> = _todaySteps.asStateFlow()
 
     private val _history = MutableStateFlow(readHistory())
@@ -35,19 +37,25 @@ class StepRepository(context: Context) {
 
     /** Событие накопительного счётчика шагов (TYPE_STEP_COUNTER). */
     @Synchronized
-    fun onRawCounter(raw: Float, sensitivity: Int = Sensitivity.DEFAULT): Int =
-        applyUpdate(counter.onRaw(currentState(), raw, today(), Sensitivity.maxDelta(sensitivity)))
+    fun onRawCounter(
+        raw: Float,
+        sensitivity: Int = Sensitivity.DEFAULT,
+    ): Int = applyUpdate(counter.onRaw(currentState(), raw, today(), Sensitivity.maxDelta(sensitivity)))
 
     /** Готовое число шагов от детектора/акселерометра. */
     @Synchronized
-    fun addSteps(delta: Int, sensitivity: Int = Sensitivity.DEFAULT): Int = applyUpdate(
-        counter.onDelta(
-            state = currentState(),
-            delta = delta,
-            day = today(),
-            maxDelta = Sensitivity.maxDelta(sensitivity).toInt()
+    fun addSteps(
+        delta: Int,
+        sensitivity: Int = Sensitivity.DEFAULT,
+    ): Int =
+        applyUpdate(
+            counter.onDelta(
+                state = currentState(),
+                delta = delta,
+                day = today(),
+                maxDelta = Sensitivity.maxDelta(sensitivity).toInt(),
+            ),
         )
-    )
 
     /** Сброс счётчика за сегодня. */
     @Synchronized
@@ -64,7 +72,8 @@ class StepRepository(context: Context) {
             _history.value = history
         }
 
-        prefs.edit()
+        prefs
+            .edit()
             .putString(KEY_DAY, update.state.day)
             .putFloat(KEY_LAST_RAW, update.state.lastRaw)
             .putInt(KEY_TODAY, update.state.steps)
@@ -74,27 +83,31 @@ class StepRepository(context: Context) {
         return update.state.steps
     }
 
-    private fun currentState() = StepCounter.State(
-        day = prefs.getString(KEY_DAY, null),
-        steps = prefs.getInt(KEY_TODAY, 0),
-        lastRaw = prefs.getFloat(KEY_LAST_RAW, -1f)
-    )
+    private fun currentState() =
+        StepCounter.State(
+            day = prefs.getString(KEY_DAY, null),
+            steps = prefs.getInt(KEY_TODAY, 0),
+            lastRaw = prefs.getFloat(KEY_LAST_RAW, -1f),
+        )
 
     private fun readHistory(): Map<String, Int> {
         val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyMap()
-        return raw.split(';').mapNotNull { entry ->
-            val parts = entry.split(':')
-            if (parts.size != 2) return@mapNotNull null
-            val value = parts[1].toIntOrNull() ?: return@mapNotNull null
-            parts[0] to value
-        }.toMap()
+        return raw
+            .split(';')
+            .mapNotNull { entry ->
+                val parts = entry.split(':')
+                if (parts.size != 2) return@mapNotNull null
+                val value = parts[1].toIntOrNull() ?: return@mapNotNull null
+                parts[0] to value
+            }.toMap()
     }
 
     private fun writeHistory(history: Map<String, Int>) {
-        val packed = history.entries
-            .sortedBy { it.key }
-            .takeLast(90)
-            .joinToString(";") { "${it.key}:${it.value}" }
+        val packed =
+            history.entries
+                .sortedBy { it.key }
+                .takeLast(90)
+                .joinToString(";") { "${it.key}:${it.value}" }
         prefs.edit().putString(KEY_HISTORY, packed).apply()
     }
 

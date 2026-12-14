@@ -5,7 +5,6 @@ import com.stopokhod.app.data.SettingsRepository
 import com.stopokhod.app.data.StepRepository
 
 class StopokhodApplication : Application() {
-
     lateinit var stepRepository: StepRepository
         private set
 

@@ -39,8 +39,9 @@ import kotlinx.coroutines.launch
  * Работает с тем, что есть в телефоне, в порядке точности:
  * счётчик шагов → детектор шагов → акселерометр (расчёт по ускорению).
  */
-class StepCounterService : Service(), SensorEventListener {
-
+class StepCounterService :
+    Service(),
+    SensorEventListener {
     private lateinit var sensorManager: SensorManager
     private lateinit var notificationManager: NotificationManager
     private lateinit var capabilities: DeviceCapabilities
@@ -97,57 +98,82 @@ class StepCounterService : Service(), SensorEventListener {
         sourceType = capabilities.bestSource
         app.stepRepository.setActiveSource(sourceType)
 
-        val target: Sensor? = when (sourceType) {
-            StepSourceType.STEP_COUNTER -> sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-            StepSourceType.STEP_DETECTOR -> sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
-            StepSourceType.ACCELEROMETER -> sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-                ?.also {
-                    accelerometerDetector = AccelerometerStepDetector(
-                        threshold = Sensitivity.accelThreshold(sensitivity),
-                        minIntervalMs = Sensitivity.minStepIntervalMs(sensitivity)
-                    )
+        val target: Sensor? =
+            when (sourceType) {
+                StepSourceType.STEP_COUNTER -> {
+                    sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
                 }
-            StepSourceType.NONE -> null
-        }
+
+                StepSourceType.STEP_DETECTOR -> {
+                    sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+                }
+
+                StepSourceType.ACCELEROMETER -> {
+                    sensorManager
+                        .getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+                        ?.also {
+                            accelerometerDetector =
+                                AccelerometerStepDetector(
+                                    threshold = Sensitivity.accelThreshold(sensitivity),
+                                    minIntervalMs = Sensitivity.minStepIntervalMs(sensitivity),
+                                )
+                        }
+                }
+
+                StepSourceType.NONE -> {
+                    null
+                }
+            }
 
         val chosen = target ?: return false
         sensor = chosen
 
         // Акселерометру нужен частый опрос, аппаратным датчикам — обычный.
-        val samplingPeriodUs = if (sourceType == StepSourceType.ACCELEROMETER) {
-            ACCELEROMETER_PERIOD_US
-        } else {
-            SensorManager.SENSOR_DELAY_NORMAL
-        }
+        val samplingPeriodUs =
+            if (sourceType == StepSourceType.ACCELEROMETER) {
+                ACCELEROMETER_PERIOD_US
+            } else {
+                SensorManager.SENSOR_DELAY_NORMAL
+            }
 
         Log.i(TAG, "Источник шагов: ${sourceType.title} (${chosen.name})")
         return sensorManager.registerListener(this, chosen, samplingPeriodUs)
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int = START_STICKY
 
     override fun onSensorChanged(event: SensorEvent) {
         val sensitivity = app.settingsRepository.sensitivity.value
-        val steps: Int? = when (sourceType) {
-            StepSourceType.STEP_COUNTER ->
-                app.stepRepository.onRawCounter(event.values[0], sensitivity)
+        val steps: Int? =
+            when (sourceType) {
+                StepSourceType.STEP_COUNTER -> {
+                    app.stepRepository.onRawCounter(event.values[0], sensitivity)
+                }
 
-            StepSourceType.STEP_DETECTOR ->
-                app.stepRepository.addSteps(1, sensitivity)
+                StepSourceType.STEP_DETECTOR -> {
+                    app.stepRepository.addSteps(1, sensitivity)
+                }
 
-            StepSourceType.ACCELEROMETER -> {
-                val detector = accelerometerDetector
-                val detected = detector?.onSample(
-                    timestampMs = event.timestamp / 1_000_000L,
-                    x = event.values[0],
-                    y = event.values[1],
-                    z = event.values[2]
-                ) == true
-                if (detected) app.stepRepository.addSteps(1, sensitivity) else null
+                StepSourceType.ACCELEROMETER -> {
+                    val detector = accelerometerDetector
+                    val detected =
+                        detector?.onSample(
+                            timestampMs = event.timestamp / 1_000_000L,
+                            x = event.values[0],
+                            y = event.values[1],
+                            z = event.values[2],
+                        ) == true
+                    if (detected) app.stepRepository.addSteps(1, sensitivity) else null
+                }
+
+                StepSourceType.NONE -> {
+                    null
+                }
             }
-
-            StepSourceType.NONE -> null
-        }
         if (steps == null) return
 
         val now = SystemClock.elapsedRealtime()
@@ -158,7 +184,10 @@ class StepCounterService : Service(), SensorEventListener {
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int,
+    ) = Unit
 
     override fun onDestroy() {
         scope.cancel()
@@ -169,27 +198,30 @@ class StepCounterService : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun createChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Подсчёт шагов",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Уведомление о работе Стопохода"
-            setShowBadge(false)
-        }
+        val channel =
+            NotificationChannel(
+                CHANNEL_ID,
+                "Подсчёт шагов",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Уведомление о работе Стопохода"
+                setShowBadge(false)
+            }
         notificationManager.createNotificationChannel(channel)
     }
 
     private fun buildNotification(steps: Int): Notification {
-        val openApp = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val openApp =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat
+            .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_steps)
             .setContentTitle("Стопоход")
             .setContentText("$steps шагов сегодня")

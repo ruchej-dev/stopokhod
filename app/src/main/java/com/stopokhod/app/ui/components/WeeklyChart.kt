@@ -24,42 +24,53 @@ import com.stopokhod.app.ui.DayStat
 fun WeeklyChart(
     data: List<DayStat>,
     goal: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val maxValue = maxOf(data.maxOfOrNull { it.steps } ?: 0, goal).coerceAtLeast(1)
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(150.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(150.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         data.forEach { day ->
-            val fraction = if (day.steps <= 0) 0f
-            else (day.steps.toFloat() / maxValue).coerceIn(0.05f, 1f)
+            val fraction =
+                if (day.steps <= 0) {
+                    0f
+                } else {
+                    (day.steps.toFloat() / maxValue).coerceIn(0.05f, 1f)
+                }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
                     if (fraction > 0f) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.55f)
-                                .fillMaxHeight(fraction)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (day.isToday) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
-                                )
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth(0.55f)
+                                    .fillMaxHeight(fraction)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(
+                                        if (day.isToday) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
+                                        },
+                                    ),
                         )
                     }
                 }
@@ -67,9 +78,13 @@ fun WeeklyChart(
                     text = day.label,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-                    color = if (day.isToday) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp)
+                    color =
+                        if (day.isToday) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
         }

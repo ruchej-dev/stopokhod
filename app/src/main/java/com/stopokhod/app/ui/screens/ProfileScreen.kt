@@ -27,7 +27,10 @@ import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
 @Composable
-fun ProfileScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
+fun ProfileScreen(
+    viewModel: StepsViewModel,
+    onOpenSettings: () -> Unit,
+) {
     val goal by viewModel.goal.collectAsStateWithLifecycle()
     val weight by viewModel.weightKg.collectAsStateWithLifecycle()
     val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
@@ -39,11 +42,12 @@ fun ProfileScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
     val no = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 24.dp)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
     ) {
         ScreenHeader(title = "Профиль", onSettings = onOpenSettings)
 
@@ -57,7 +61,7 @@ fun ProfileScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = onOpenSettings,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) { Text("Изменить") }
         }
 
@@ -77,7 +81,7 @@ fun ProfileScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
                 Text(
                     text = "Шаговый датчик: $name (${capabilities.stepSensorVendor ?: "—"})",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -88,24 +92,30 @@ fun ProfileScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
             Text(
                 text = source.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Датчики «значимые движения», гироскоп и пульсометр приложение определяет, " +
-                    "но пока не использует — они показаны для совместимости с будущими версиями.",
+                text =
+                    "Датчики «значимые движения», гироскоп и пульсометр приложение определяет, " +
+                        "но пока не использует — они показаны для совместимости с будущими версиями.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun CapabilityRow(title: String, available: Boolean, yes: Color, no: Color) {
+private fun CapabilityRow(
+    title: String,
+    available: Boolean,
+    yes: Color,
+    no: Color,
+) {
     InfoRow(
         title = title,
         value = if (available) "есть" else "нет",
-        valueColor = if (available) yes else no
+        valueColor = if (available) yes else no,
     )
 }

@@ -32,13 +32,18 @@ object Routes {
     const val SETTINGS = "settings"
 }
 
-private data class TabItem(val route: String, val label: String, val icon: ImageVector)
-
-private val tabs = listOf(
-    TabItem(Routes.TODAY, "Сегодня", Icons.Filled.Home),
-    TabItem(Routes.REPORT, "Отчёт", Icons.Filled.DateRange),
-    TabItem(Routes.PROFILE, "Профиль", Icons.Filled.Person)
+private data class TabItem(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
 )
+
+private val tabs =
+    listOf(
+        TabItem(Routes.TODAY, "Сегодня", Icons.Filled.Home),
+        TabItem(Routes.REPORT, "Отчёт", Icons.Filled.DateRange),
+        TabItem(Routes.PROFILE, "Профиль", Icons.Filled.Person),
+    )
 
 @Composable
 fun MainScreen() {
@@ -67,17 +72,17 @@ fun MainScreen() {
                                 }
                             },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) }
+                            label = { Text(tab.label) },
                         )
                     }
                 }
             }
-        }
+        },
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Routes.TODAY,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.TODAY) {
                 TodayScreen(viewModel = viewModel, onOpenSettings = ::openSettings)

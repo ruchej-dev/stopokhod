@@ -25,7 +25,7 @@ fun SettingSlider(
     steps: Int,
     format: (Float) -> String,
     onValueChange: (Float) -> Unit,
-    description: String? = null
+    description: String? = null,
 ) {
     var local by remember { mutableStateOf(value) }
     LaunchedEffect(value) { local = value }
@@ -33,14 +33,14 @@ fun SettingSlider(
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = format(local),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
             )
         }
         Slider(
@@ -48,13 +48,13 @@ fun SettingSlider(
             onValueChange = { local = it },
             onValueChangeFinished = { onValueChange(local) },
             valueRange = range,
-            steps = steps
+            steps = steps,
         )
         if (description != null) {
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

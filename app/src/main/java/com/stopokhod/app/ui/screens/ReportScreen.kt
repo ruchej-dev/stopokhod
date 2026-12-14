@@ -37,7 +37,10 @@ import com.stopokhod.app.ui.formatDate
 import com.stopokhod.app.ui.formatInt
 
 @Composable
-fun ReportScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
+fun ReportScreen(
+    viewModel: StepsViewModel,
+    onOpenSettings: () -> Unit,
+) {
     val steps by viewModel.todaySteps.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val goal by viewModel.goal.collectAsStateWithLifecycle()
@@ -46,11 +49,12 @@ fun ReportScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
     val monthMax = remember(report) { report.month.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1 }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 24.dp)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
     ) {
         ScreenHeader(title = "Отчёт", onSettings = onOpenSettings)
 
@@ -61,12 +65,12 @@ fun ReportScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
                 StatTile(
                     value = formatInt(report.weekTotal),
                     label = "шагов всего",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 StatTile(
                     value = formatInt(report.weekAverage),
                     label = "в среднем в день",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -74,12 +78,12 @@ fun ReportScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
                 StatTile(
                     value = report.bestDay?.let { formatInt(it.steps) } ?: "—",
                     label = "лучший день",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 StatTile(
                     value = report.bestDay?.let { formatDate(it.date) } ?: "—",
                     label = "когда",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -101,38 +105,48 @@ fun ReportScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun DayRow(day: DayStat, maxSteps: Int) {
+private fun DayRow(
+    day: DayStat,
+    maxSteps: Int,
+) {
     val fraction = if (maxSteps > 0) (day.steps.toFloat() / maxSteps).coerceIn(0f, 1f) else 0f
-    val barColor = if (day.isToday) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val barColor =
+        if (day.isToday) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = formatDate(day.date),
             modifier = Modifier.width(64.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal
+            fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
         )
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             if (fraction > 0f) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction.coerceAtLeast(0.02f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(barColor)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(fraction.coerceAtLeast(0.02f))
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(barColor),
                 )
             }
         }
@@ -141,7 +155,7 @@ private fun DayRow(day: DayStat, maxSteps: Int) {
             modifier = Modifier.width(64.dp),
             textAlign = TextAlign.End,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }

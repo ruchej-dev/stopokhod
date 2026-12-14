@@ -32,7 +32,10 @@ import com.stopokhod.app.ui.formatDecimal
 import com.stopokhod.app.ui.formatInt
 
 @Composable
-fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
+fun TodayScreen(
+    viewModel: StepsViewModel,
+    onOpenSettings: () -> Unit,
+) {
     val steps by viewModel.todaySteps.collectAsStateWithLifecycle()
     val goal by viewModel.goal.collectAsStateWithLifecycle()
     val weight by viewModel.weightKg.collectAsStateWithLifecycle()
@@ -45,11 +48,12 @@ fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
     val capabilities = viewModel.capabilities
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 24.dp)
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
     ) {
         ScreenHeader(title = "Сегодня", onSettings = onOpenSettings)
 
@@ -57,28 +61,29 @@ fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
 
         ProgressRing(
             progress = progress,
-            modifier = Modifier
-                .size(240.dp)
-                .align(Alignment.CenterHorizontally)
+            modifier =
+                Modifier
+                    .size(240.dp)
+                    .align(Alignment.CenterHorizontally),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = formatInt(steps),
                     fontSize = 48.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "из ${formatInt(goal)} шагов",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "${(progress * 100).toInt()}%",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -87,17 +92,17 @@ fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatTile(
                 value = "${formatDecimal(distanceKm)} км",
                 label = "Дистанция",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             StatTile(
                 value = "${formatInt(calories.toInt())} ккал",
                 label = "Сожжено",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
         }
 
@@ -105,10 +110,11 @@ fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             SectionCard(modifier = Modifier) {
                 Text(
-                    text = "На этом телефоне нет ни счётчика шагов, ни детектора, ни акселерометра — " +
-                        "считать шаги нечем.",
+                    text =
+                        "На этом телефоне нет ни счётчика шагов, ни детектора, ни акселерометра — " +
+                            "считать шаги нечем.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         } else {
@@ -117,13 +123,13 @@ fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
                 Text(
                     text = source.title,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = source.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -132,20 +138,21 @@ fun TodayScreen(viewModel: StepsViewModel, onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             SectionCard(title = "Демо-режим (только debug)") {
                 Text(
-                    text = "На эмуляторе нет датчика шагов — добавьте шаги вручную. " +
-                        "Они пройдут тот же путь, что и настоящие.",
+                    text =
+                        "На эмуляторе нет датчика шагов — добавьте шаги вручную. " +
+                            "Они пройдут тот же путь, что и настоящие.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { viewModel.debugAddSteps(500) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     ) { Text("+500") }
                     OutlinedButton(
                         onClick = { viewModel.debugAddSteps(2_000) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     ) { Text("+2 000") }
                 }
             }

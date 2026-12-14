@@ -9,7 +9,6 @@ package com.stopokhod.app.data
  * Чистые функции — покрыты юнит-тестами.
  */
 object Sensitivity {
-
     const val MIN = 1
     const val MAX = 100
     const val DEFAULT = 50
@@ -21,8 +20,7 @@ object Sensitivity {
     fun accelThreshold(sensitivity: Int): Float = 2.4f - 0.016f * clamp(sensitivity)
 
     /** Защитный интервал между шагами: ~517 мс при низкой чувствительности, ~220 мс при высокой. */
-    fun minStepIntervalMs(sensitivity: Int): Long =
-        (520L - 3L * clamp(sensitivity)).coerceAtLeast(180L)
+    fun minStepIntervalMs(sensitivity: Int): Long = (520L - 3L * clamp(sensitivity)).coerceAtLeast(180L)
 
     private fun clamp(value: Int): Int = value.coerceIn(MIN, MAX)
 }
