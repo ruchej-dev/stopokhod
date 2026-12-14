@@ -19,7 +19,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="44"
+            line="45"
             column="9"/>
     </issue>
 
@@ -234,61 +234,6 @@
             file="src/main/res/mipmap-anydpi-v26/ic_launcher_warm.xml"
             line="2"
             column="1"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putInt(KEY_GOAL, _goal.value).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="39"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putFloat(KEY_WEIGHT, _weightKg.value).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="44"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putFloat(KEY_STEP, _stepLengthCm.value).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="49"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putInt(KEY_SENSITIVITY, _sensitivity.value).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="54"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        prefs.edit().putString(KEY_ICON, icon.name).apply()"
-        errorLine2="        ~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/stopokhod/app/data/SettingsRepository.kt"
-            line="70"
-            column="9"/>
     </issue>
 
 </issues>

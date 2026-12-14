@@ -1,15 +1,19 @@
 package com.stopokhod.app
 
 import android.app.Application
-import com.stopokhod.app.data.SettingsRepository
 import com.stopokhod.app.data.SharedPreferencesLegacySteps
 import com.stopokhod.app.data.StepRepository
 import com.stopokhod.app.data.SystemClock
 import com.stopokhod.app.data.local.StopokhodDatabase
 import com.stopokhod.app.data.local.StopokhodDatabaseFactory
+import com.stopokhod.app.data.settings.SettingsDataStoreFactory
+import com.stopokhod.app.data.settings.SettingsRepository
+import com.stopokhod.app.data.settings.SharedPreferencesLegacySettings
+import com.stopokhod.app.data.settings.SystemAppIconGateway
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class StopokhodApplication : Application() {
     lateinit var stepRepository: StepRepository
@@ -38,8 +42,15 @@ class StopokhodApplication : Application() {
         // the process was not running.
         stepRepository.initialize()
 
-        settingsRepository = SettingsRepository(this)
-        // Activity aliases may be reset to the manifest state after an app update.
-        settingsRepository.applyStoredIcon()
+        settingsRepository =
+            SettingsRepository(
+                store = SettingsDataStoreFactory.create(this),
+                legacy = SharedPreferencesLegacySettings(this),
+                appIcons = SystemAppIconGateway(this),
+                scope = applicationScope,
+            )
+        // Imports SharedPreferences settings into DataStore and restores the launcher icon.
+        // Neither touches the main thread, which is where the old code called the PackageManager.
+        applicationScope.launch { settingsRepository.initialize() }
     }
 }

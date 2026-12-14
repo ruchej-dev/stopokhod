@@ -96,6 +96,7 @@
     <string name="settings_sensitivity_note">Affects the accelerometer calculation and the filter for implausible hardware counter values. Applied immediately, no restart needed.</string>
     <string name="settings_section_icon">App icon</string>
     <string name="settings_icon_error">The launcher icon could not be changed. Please try again.</string>
+    <string name="settings_save_error">The change could not be saved. Check the free space on the device and try again.</string>
     <string name="settings_icon_desc">Choose how the app looks on the home screen. The launcher shortcut updates with a short delay; sometimes you need to drag it to the home screen again.</string>
 
     <!-- Step sources -->

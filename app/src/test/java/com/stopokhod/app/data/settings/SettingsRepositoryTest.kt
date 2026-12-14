@@ -1,0 +1,238 @@
+package com.stopokhod.app.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.test.core.app.ApplicationProvider
+import com.stopokhod.app.data.AppIcon
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/**
+ * Settings storage on a real DataStore file: defaults, validation, the one-time migration, torn
+ * files and the launcher-icon flow (docs/REFACTOR_PLAN.md R2.2).
+ *
+ * The legacy store is faked here; [SharedPreferencesLegacySettingsTest] covers the reader itself.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SettingsRepositoryTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val appIcons = FakeAppIconGateway()
+    private val legacy = FakeLegacySettings()
+    private lateinit var settingsFile: File
+    private lateinit var dataStore: DataStore<Settings>
+    private lateinit var repository: SettingsRepository
+
+    @Before
+    fun setUp() {
+        // One file per test: DataStore keeps a process-wide registry of active files.
+        settingsFile = File(tempFolder.root, SETTINGS_FILE)
+        dataStore = SettingsDataStoreFactory.create(file = settingsFile, scope = storeScope)
+        repository =
+            SettingsRepository(
+                store = dataStore,
+                legacy = legacy,
+                appIcons = appIcons,
+                scope = scope,
+            )
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        storeScope.cancel()
+    }
+
+    @Test
+    fun `a fresh install uses the product defaults`() =
+        runTest {
+            repository.initialize()
+
+            assertEquals(UserSettings(), repository.current())
+            assertEquals(SettingsRepository.SCHEMA_VERSION, storedFile().schemaVersion)
+        }
+
+    @Test
+    fun `changed settings are written to disk`() =
+        runTest {
+            repository.initialize()
+
+            assertTrue(repository.setGoal(12_000).isSuccess)
+            assertTrue(repository.setWeightKg(82f).isSuccess)
+            assertTrue(repository.setStepLengthCm(70f).isSuccess)
+            assertTrue(repository.setSensitivity(73).isSuccess)
+
+            // Read the file itself: that is what a restarted process would see.
+            val stored = storedFile()
+            assertEquals(12_000, stored.goal)
+            assertEquals(82f, stored.weightKg)
+            assertEquals(70f, stored.stepLengthCm)
+            assertEquals(73, stored.sensitivity)
+            assertEquals(SettingsRepository.SCHEMA_VERSION, stored.schemaVersion)
+        }
+
+    @Test
+    fun `out of range values are clamped before they are stored`() =
+        runTest {
+            repository.initialize()
+
+            repository.setGoal(999_999)
+            repository.setWeightKg(1f)
+            repository.setStepLengthCm(500f)
+            repository.setSensitivity(0)
+
+            val stored = storedFile()
+            assertEquals(UserSettings.GOAL_RANGE.endInclusive, stored.goal)
+            assertEquals(UserSettings.WEIGHT_KG_RANGE.start, stored.weightKg)
+            assertEquals(UserSettings.STEP_LENGTH_CM_RANGE.endInclusive, stored.stepLengthCm)
+            assertEquals(UserSettings.SENSITIVITY_RANGE.start, stored.sensitivity)
+        }
+
+    @Test
+    fun `legacy preferences are imported and then deleted`() =
+        runTest {
+            val legacyValues =
+                UserSettings(
+                    goal = 12_000,
+                    weightKg = 82f,
+                    stepLengthCm = 70f,
+                    sensitivity = 70,
+                    appIcon = AppIcon.BADGE,
+                )
+            legacy.values = legacyValues
+
+            repository.initialize()
+
+            assertEquals(legacyValues, repository.current())
+            assertTrue("The legacy store must be cleared after the import", legacy.cleared)
+        }
+
+    @Test
+    fun `an empty legacy store keeps the defaults`() =
+        runTest {
+            legacy.values = null
+
+            repository.initialize()
+
+            assertEquals(UserSettings(), repository.current())
+        }
+
+    @Test
+    fun `the legacy import never overwrites newer settings`() =
+        runTest {
+            repository.initialize()
+            repository.setGoal(15_000)
+
+            // A leftover legacy store (restored backup, interrupted cleanup) appears again.
+            legacy.values = UserSettings(goal = 9_000)
+            repository.initialize()
+
+            assertEquals(15_000, repository.current().goal)
+        }
+
+    @Test
+    fun `the migration runs only once`() =
+        runTest {
+            legacy.values = UserSettings(goal = 12_000)
+            repository.initialize()
+            legacy.clearCalls = 0
+
+            repository.initialize()
+
+            assertEquals(12_000, repository.current().goal)
+            assertEquals("The legacy store is only touched again to clean it up", 1, legacy.clearCalls)
+        }
+
+    @Test
+    fun `a torn file is replaced by defaults and stays writable`() =
+        runTest {
+            settingsFile.writeBytes(byteArrayOf(0x7f, 0x00, 0x13, 0x37))
+
+            repository.initialize()
+
+            assertEquals(UserSettings(), repository.current())
+            assertTrue(repository.setGoal(12_000).isSuccess)
+            assertEquals(12_000, repository.current().goal)
+        }
+
+    @Test
+    fun `the icon choice is stored only when the launcher accepted it`() =
+        runTest {
+            repository.initialize()
+            appIcons.failure = IllegalStateException("PackageManager refused")
+
+            val result = repository.setAppIcon(AppIcon.CHIBI)
+
+            assertTrue(result.isFailure)
+            assertEquals(AppIcon.DEFAULT, repository.current().appIcon)
+        }
+
+    @Test
+    fun `the stored icon is restored on start and applied only once`() =
+        runTest {
+            repository.initialize()
+            assertTrue(repository.setAppIcon(AppIcon.HEAD).isSuccess)
+            appIcons.applied.clear()
+
+            // Activity aliases can be reset to the manifest state after an update.
+            appIcons.currentIcon = AppIcon.DEFAULT
+            repository.initialize()
+
+            assertEquals(listOf(AppIcon.HEAD), appIcons.applied)
+            assertEquals(AppIcon.HEAD, appIcons.currentIcon)
+        }
+
+    private fun storedFile(): Settings = settingsFile.inputStream().use { Settings.parseFrom(it) }
+
+    private class FakeLegacySettings : LegacySettings {
+        var values: UserSettings? = null
+        var clearCalls = 0
+
+        val cleared: Boolean get() = clearCalls > 0
+
+        override fun read(): UserSettings? = values
+
+        override fun clear() {
+            clearCalls++
+            values = null
+        }
+    }
+
+    private class FakeAppIconGateway : AppIconGateway {
+        var currentIcon: AppIcon = AppIcon.DEFAULT
+        var failure: Throwable? = null
+        val applied = mutableListOf<AppIcon>()
+
+        override fun apply(icon: AppIcon): Result<Unit> {
+            failure?.let { return Result.failure(it) }
+            applied += icon
+            currentIcon = icon
+            return Result.success(Unit)
+        }
+
+        override fun current(): AppIcon = currentIcon
+    }
+
+    private companion object {
+        const val SETTINGS_FILE = "settings.pb"
+    }
+}

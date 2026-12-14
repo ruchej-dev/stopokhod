@@ -51,7 +51,7 @@ Switching happens in **Settings → App icon**. How it works:
    the same `MAIN/LAUNCHER` filter, exactly one of them enabled at a time;
 2. `AppIconManager` enables the selected alias and disables the others via
    `PackageManager.setComponentEnabledSetting(..., DONT_KILL_APP)`;
-3. the choice is stored in SharedPreferences, and on start the app reconciles the
+3. the choice is stored in a Proto DataStore file, and on start the app reconciles the
    aliases with the stored value (the state is reset after an update/reinstall).
 
 The launcher picks up the new icon with a delay; sometimes the shortcut has to be
@@ -113,7 +113,7 @@ app/src/main/java/com/stopokhod/app/
 │   ├── StepDay.kt                   # domain: LocalDate + steps
 │   ├── LegacySteps.kt               # reads the old step_store.xml (import only)
 │   ├── local/                       # Room: steps_day + meta, import, retention
-│   ├── SettingsRepository.kt        # goal, weight, stride, sensitivity, icon
+│   ├── settings/                    # Proto DataStore: user settings + legacy import
 │   ├── Sensitivity.kt               # thresholds (4 tests)
 │   ├── DeviceCapabilities.kt        # phone sensor probing
 │   ├── StepSourceType.kt            # step source
@@ -145,7 +145,7 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest    # 20 unit tests
+./gradlew testDebugUnitTest    # 70 unit tests
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests
@@ -253,7 +253,9 @@ absent in release.
 - Acceleration-based counting is approximate: riding in transport may produce
   false steps; the sensitivity setting mitigates it.
 - History lives in Room (`steps_day`), 365 days; the old `step_store.xml` is read
-  once on upgrade and stays as a fallback for one release.
+  once on upgrade and stays as a fallback for one release. Settings moved to a
+  Proto DataStore file; `settings.xml` is imported and deleted on the first start
+  after the update.
 - No monochrome layer for Android 13+ themed icons yet.
 
 ## Support the project

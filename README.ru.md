@@ -48,7 +48,7 @@ foreground/background разведены и вписаны в безопасну
    у каждого один и тот же `MAIN/LAUNCHER`-фильтр, включён всегда ровно один;
 2. `AppIconManager` включает нужный alias и выключает остальные через
    `PackageManager.setComponentEnabledSetting(..., DONT_KILL_APP)`;
-3. выбор хранится в SharedPreferences, и при старте приложение приводит alias'ы
+3. выбор хранится в Proto DataStore, и при старте приложение приводит alias'ы
    к сохранённому значению (после обновления/переустановки состояние сбрасывается).
 
 Лаунчер подхватывает новую иконку с задержкой; иногда ярлык нужно перетащить
@@ -107,7 +107,7 @@ app/src/main/java/com/stopokhod/app/
 │   ├── StepDay.kt                   # домен: LocalDate + шаги
 │   ├── LegacySteps.kt               # чтение старого step_store.xml (только импорт)
 │   ├── local/                       # Room: steps_day + meta, импорт, retention
-│   ├── SettingsRepository.kt        # цель, вес, шаг, чувствительность, иконка
+│   ├── settings/                    # Proto DataStore: настройки + импорт старых
 │   ├── Sensitivity.kt               # пороги (4 теста)
 │   ├── DeviceCapabilities.kt        # опрос датчиков телефона
 │   ├── StepSourceType.kt            # источник шагов
@@ -139,7 +139,7 @@ tools/
 echo "sdk.dir=/путь/к/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug-сборка
 ./gradlew assembleRelease      # подписанный release
-./gradlew testDebugUnitTest    # 20 юнит-тестов
+./gradlew testDebugUnitTest    # 70 юнит-тестов
 ```
 
 Требуется JDK 17. Проект фиксирует toolchain для компиляции и тестов (`jvmToolchain(17)`),
@@ -242,7 +242,7 @@ python3 tools/feed_walk.py          # 12 с «ходьбы» ≈ 24 шага
   нужен Health Connect).
 - Расчёт по акселерометру — приблизительный: езда в транспорте может давать
   ложные шаги; лечится чувствительностью.
-- История — в Room (`steps_day`), 365 дней; старый `step_store.xml` читается один раз при обновлении и остаётся как fallback на один релиз.
+- История — в Room (`steps_day`), 365 дней; старый `step_store.xml` читается один раз при обновлении и остаётся как fallback на один релиз. Настройки переехали в Proto DataStore: `settings.xml` импортируется и удаляется при первом запуске после обновления.
 - Monochrome-слой для тематических иконок Android 13+ не сделан.
 
 ## Поддержать проект

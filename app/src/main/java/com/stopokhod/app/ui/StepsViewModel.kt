@@ -4,11 +4,15 @@ import android.app.Application
 import android.content.Context
 import android.hardware.SensorManager
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.stopokhod.app.StopokhodApplication
 import com.stopokhod.app.data.AppIcon
 import com.stopokhod.app.data.DeviceCapabilities
 import com.stopokhod.app.data.StepSourceType
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class DayStat(
@@ -43,21 +47,39 @@ class StepsViewModel(
     val sensitivity: StateFlow<Int> = settingsRepo.sensitivity
     val appIcon: StateFlow<AppIcon> = settingsRepo.appIcon
 
+    /** True when the last settings write failed; the screen has to say so instead of lying. */
+    private val _settingsSaveFailed = MutableStateFlow(false)
+    val settingsSaveFailed: StateFlow<Boolean> = _settingsSaveFailed.asStateFlow()
+
+    private val _iconChangeFailed = MutableStateFlow(false)
+    val iconChangeFailed: StateFlow<Boolean> = _iconChangeFailed.asStateFlow()
+
     /** Возможности телефона определяются один раз. */
     val capabilities: DeviceCapabilities =
         DeviceCapabilities.from(
             app.getSystemService(Context.SENSOR_SERVICE) as SensorManager,
         )
 
-    fun setGoal(value: Int) = settingsRepo.setGoal(value)
+    fun setGoal(value: Int) = save { settingsRepo.setGoal(value) }
 
-    fun setWeightKg(value: Float) = settingsRepo.setWeightKg(value)
+    fun setWeightKg(value: Float) = save { settingsRepo.setWeightKg(value) }
 
-    fun setStepLengthCm(value: Float) = settingsRepo.setStepLengthCm(value)
+    fun setStepLengthCm(value: Float) = save { settingsRepo.setStepLengthCm(value) }
 
-    fun setSensitivity(value: Int) = settingsRepo.setSensitivity(value)
+    fun setSensitivity(value: Int) = save { settingsRepo.setSensitivity(value) }
 
-    fun setAppIcon(icon: AppIcon): Boolean = settingsRepo.setAppIcon(icon)
+    fun setAppIcon(icon: AppIcon) {
+        viewModelScope.launch {
+            _iconChangeFailed.value = settingsRepo.setAppIcon(icon).isFailure
+        }
+    }
+
+    /** Writes a setting off the main thread and reports failures through [settingsSaveFailed]. */
+    private fun save(action: suspend () -> Result<Unit>) {
+        viewModelScope.launch {
+            _settingsSaveFailed.value = action().isFailure
+        }
+    }
 
     fun resetToday() = stepsRepo.resetToday()
 

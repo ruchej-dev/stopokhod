@@ -22,9 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,8 +52,9 @@ fun SettingsScreen(
     val stepLength by viewModel.stepLengthCm.collectAsStateWithLifecycle()
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
+    val iconChangeFailed by viewModel.iconChangeFailed.collectAsStateWithLifecycle()
+    val saveFailed by viewModel.settingsSaveFailed.collectAsStateWithLifecycle()
     val locale = currentLocale()
-    var iconChangeFailed by remember { mutableStateOf(false) }
 
     Column(
         modifier =
@@ -67,6 +65,15 @@ fun SettingsScreen(
                 .padding(bottom = 24.dp),
     ) {
         ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
+
+        if (saveFailed) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.settings_save_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         Spacer(Modifier.height(8.dp))
 
@@ -157,7 +164,7 @@ fun SettingsScreen(
                         IconOption(
                             icon = icon,
                             selected = appIcon == icon,
-                            onSelect = { iconChangeFailed = !viewModel.setAppIcon(icon) },
+                            onSelect = { viewModel.setAppIcon(icon) },
                             modifier = Modifier.weight(1f),
                         )
                     }
