@@ -38,7 +38,7 @@ The launcher icon can be changed right from the settings.
 ## Icon and how it is selected
 
 A turtle wearing a sports headband, 4 variants (SVG + PNG, foreground/background
-layers are separate and fit inside the adaptive icon safe zone):
+layers are separate):
 
 | `warm` (default) | `badge` | `chibi` | `head` |
 |---|---|---|---|
@@ -60,6 +60,11 @@ bug.
 
 Icon sources: `docs/icons/*.svg`, generator — `tools/make_icons.py`,
 resource layout — `tools/install_icons.py`.
+
+The generator scales the foreground by its **silhouette**, not by its bounding box, so
+every drawn pixel stays inside the adaptive-icon safe circle (66 dp of 108 dp) and the
+launcher mask cannot cut the turtle. The `-circle` / `-squircle` previews and the icon
+previews in Settings show exactly what the launcher shows (the central 72 dp).
 
 ## How the step source is chosen
 
