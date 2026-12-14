@@ -79,17 +79,44 @@ object AppIconManager {
         return if (error == null) Result.success(Unit) else Result.failure(error)
     }
 
-    /** Returns the currently enabled alias, falling back to the default icon. */
-    fun current(context: Context): AppIcon {
+    /**
+     * Aliases the launcher can currently resolve to.
+     *
+     * Exactly one element is the healthy state. More than one happens after an app update: the
+     * system drops the explicit component states back to the manifest, where the default alias is
+     * enabled, while a previously switched alias stays enabled — the launcher then picks either
+     * one (docs/AUDIT.md A11).
+     */
+    fun enabled(context: Context): List<AppIcon> {
         val pm = context.packageManager
-        return AppIcon.entries.firstOrNull { icon ->
-            try {
-                pm.getComponentEnabledSetting(component(context, icon)) ==
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "Alias ${icon.alias} is not declared in the manifest", e)
-                false
-            }
-        } ?: AppIcon.DEFAULT
+        return AppIcon.entries.filter { isEnabled(pm, component(context, it)) }
     }
+
+    private fun isEnabled(
+        pm: PackageManager,
+        component: ComponentName,
+    ): Boolean =
+        when (pm.getComponentEnabledSetting(component)) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED,
+            -> false
+
+            // No explicit state: the manifest decides. Never treat DEFAULT as disabled, that is
+            // how two icons end up enabled after an update.
+            else -> manifestEnabled(pm, component)
+        }
+
+    private fun manifestEnabled(
+        pm: PackageManager,
+        component: ComponentName,
+    ): Boolean =
+        try {
+            pm.getActivityInfo(component, 0).enabled
+        } catch (e: PackageManager.NameNotFoundException) {
+            Log.w(TAG, "Alias ${component.className} is not declared in the manifest", e)
+            false
+        }
 }

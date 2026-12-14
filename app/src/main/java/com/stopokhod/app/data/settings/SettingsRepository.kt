@@ -101,7 +101,10 @@ class SettingsRepository(
     private suspend fun applyStoredIcon() {
         val icon = readSettings().appIcon
         withContext(ioDispatcher) {
-            if (appIcons.current() == icon) return@withContext
+            // Exactly one alias must be visible. Comparing a single "current" alias misses the
+            // state after an app update, when the system resets aliases to the manifest and two
+            // of them can be enabled at once (docs/AUDIT.md A11).
+            if (appIcons.enabled() == listOf(icon)) return@withContext
             appIcons.apply(icon).onFailure {
                 Log.w(TAG, "Cannot restore the launcher icon ${icon.name}", it)
             }

@@ -198,11 +198,30 @@ class SettingsRepositoryTest {
             appIcons.applied.clear()
 
             // Activity aliases can be reset to the manifest state after an update.
-            appIcons.currentIcon = AppIcon.DEFAULT
+            appIcons.enabledIcons = listOf(AppIcon.DEFAULT)
             repository.initialize()
 
             assertEquals(listOf(AppIcon.HEAD), appIcons.applied)
-            assertEquals(AppIcon.HEAD, appIcons.currentIcon)
+            assertEquals(listOf(AppIcon.HEAD), appIcons.enabledIcons)
+
+            repository.initialize()
+
+            assertEquals("The icon is not touched when the launcher already shows it", 1, appIcons.applied.size)
+        }
+
+    @Test
+    fun `the icon is restored when an update left two aliases enabled`() =
+        runTest {
+            repository.initialize()
+            assertTrue(repository.setAppIcon(AppIcon.HEAD).isSuccess)
+            appIcons.applied.clear()
+
+            // After an update the manifest default is enabled again next to the switched alias.
+            appIcons.enabledIcons = listOf(AppIcon.DEFAULT, AppIcon.HEAD)
+            repository.initialize()
+
+            assertEquals(listOf(AppIcon.HEAD), appIcons.applied)
+            assertEquals(listOf(AppIcon.HEAD), appIcons.enabledIcons)
         }
 
     private fun storedFile(): Settings = settingsFile.inputStream().use { Settings.parseFrom(it) }
@@ -222,18 +241,19 @@ class SettingsRepositoryTest {
     }
 
     private class FakeAppIconGateway : AppIconGateway {
-        var currentIcon: AppIcon = AppIcon.DEFAULT
+        /** Aliases the fake launcher sees; a healthy state is a single element. */
+        var enabledIcons: List<AppIcon> = listOf(AppIcon.DEFAULT)
         var failure: Throwable? = null
         val applied = mutableListOf<AppIcon>()
 
         override fun apply(icon: AppIcon): Result<Unit> {
             failure?.let { return Result.failure(it) }
             applied += icon
-            currentIcon = icon
+            enabledIcons = listOf(icon)
             return Result.success(Unit)
         }
 
-        override fun current(): AppIcon = currentIcon
+        override fun enabled(): List<AppIcon> = enabledIcons
     }
 
     private companion object {

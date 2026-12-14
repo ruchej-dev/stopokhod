@@ -14,8 +14,8 @@ interface AppIconGateway {
     /** Enables [icon] and disables the other aliases. */
     fun apply(icon: AppIcon): Result<Unit>
 
-    /** The alias that is currently enabled. */
-    fun current(): AppIcon
+    /** Aliases the launcher can currently show; exactly one is the healthy state. */
+    fun enabled(): List<AppIcon>
 }
 
 class SystemAppIconGateway(
@@ -25,5 +25,5 @@ class SystemAppIconGateway(
 
     override fun apply(icon: AppIcon): Result<Unit> = AppIconManager.apply(appContext, icon)
 
-    override fun current(): AppIcon = AppIconManager.current(appContext)
+    override fun enabled(): List<AppIcon> = AppIconManager.enabled(appContext)
 }
