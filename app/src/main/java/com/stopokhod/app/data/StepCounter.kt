@@ -1,13 +1,16 @@
 package com.stopokhod.app.data
 
 /**
- * Чистая логика подсчёта шагов — без Android-зависимостей, покрыта юнит-тестами.
+ * Pure step counting logic: no Android dependencies, fully unit-tested.
  *
- * Есть два входа:
- *  - [onRaw]   — накопительный счётчик (TYPE_STEP_COUNTER): считаем приращения,
- *                сами отслеживаем сброс счётчика и смену суток;
- *  - [onDelta] — источник уже отдаёт готовое число шагов (детектор шагов,
- *                акселерометр): нужно только учесть смену суток.
+ * Two inputs are supported:
+ *  - [onRaw]   — cumulative counter (`TYPE_STEP_COUNTER`): deltas are computed here, including
+ *                counter resets after a reboot and day rollover;
+ *  - [onDelta] — the source already reports a number of steps (step detector, accelerometer):
+ *                only the day boundary has to be handled.
+ *
+ * Day rollover is also handled explicitly by [onDayChange] so that a new day is recorded even
+ * when no sensor event arrives (see docs/AUDIT.md P0-3).
  */
 class StepCounter {
     data class State(
@@ -18,7 +21,7 @@ class StepCounter {
 
     data class Update(
         val state: State,
-        /** День, который был закрыт этим обновлением (для истории), либо null. */
+        /** Day closed by this update (to be written to history), or null. */
         val closedDay: String? = null,
         val closedSteps: Int = 0,
     )
@@ -34,7 +37,7 @@ class StepCounter {
         var closedDay: String? = null
         var closedSteps = 0
 
-        // Наступил новый день — предыдущий закрываем.
+        // A new day has started: close the previous one.
         if (state.day != null && state.day != day) {
             closedDay = state.day
             closedSteps = steps
@@ -44,10 +47,10 @@ class StepCounter {
 
         val delta: Float =
             when {
-                // Самое первое событие: счётчик уже что-то накопил, это не наши шаги.
+                // The very first event: the counter already holds steps that are not ours.
                 lastRaw < 0f -> 0f
 
-                // Перезагрузка устройства: счётчик начался заново, считаем от нуля.
+                // Device reboot: the counter restarted, count from zero.
                 raw < lastRaw -> raw
 
                 else -> raw - lastRaw
@@ -61,6 +64,26 @@ class StepCounter {
             state = State(day = day, steps = steps, lastRaw = raw),
             closedDay = closedDay,
             closedSteps = closedSteps,
+        )
+    }
+
+    /**
+     * Rolls the state over to [day] when the day changed but no sensor event was delivered
+     * (app opened on a new day, midnight while the process is alive, time zone change).
+     *
+     * The previous day is closed for history, today's steps start at zero, and [State.lastRaw]
+     * is invalidated so the first event of the new day cannot count the gap since the last one.
+     */
+    fun onDayChange(
+        state: State,
+        day: String,
+    ): Update {
+        if (state.day == day) return Update(state)
+
+        return Update(
+            state = state.copy(day = day, steps = 0, lastRaw = -1f),
+            closedDay = state.day,
+            closedSteps = state.steps,
         )
     }
 

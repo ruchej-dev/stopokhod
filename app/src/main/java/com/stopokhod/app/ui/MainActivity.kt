@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.stopokhod.app.StopokhodApplication
 import com.stopokhod.app.service.StepCounterService
 import com.stopokhod.app.ui.theme.StopokhodTheme
 
@@ -31,6 +32,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The screen may stay open across midnight: close the previous day before rendering.
+        (application as StopokhodApplication).stepRepository.syncDay()
         startTrackingIfAllowed()
     }
 

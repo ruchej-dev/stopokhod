@@ -5,14 +5,17 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.time.LocalDate
 
 /**
- * Хранит шаги за сегодня и историю по дням.
- * Вся арифметика — в [StepCounter], здесь только персистентность.
+ * Stores today's steps and the per-day history.
+ *
+ * All arithmetic lives in [StepCounter]; this class only persists results and owns the day
+ * boundary. [syncDay] must be called when the app learns that the date changed without a sensor
+ * event (app start, midnight broadcast, time zone change) — see docs/AUDIT.md P0-3.
  */
 class StepRepository(
     context: Context,
+    private val clock: Clock = SystemClock(),
 ) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("step_store", Context.MODE_PRIVATE)
@@ -35,14 +38,30 @@ class StepRepository(
         _activeSource.value = source
     }
 
-    /** Событие накопительного счётчика шагов (TYPE_STEP_COUNTER). */
+    /**
+     * Closes the stored day if it is not today and starts a fresh day.
+     *
+     * Safe to call often: it is a no-op unless the date actually changed.
+     */
+    @Synchronized
+    fun syncDay() {
+        val state = currentState()
+        if (state.day == today()) return
+        applyUpdate(counter.onDayChange(state, today()))
+    }
+
+    /**
+     * Daily step counter event (`TYPE_STEP_COUNTER`).
+     */
     @Synchronized
     fun onRawCounter(
         raw: Float,
         sensitivity: Int = Sensitivity.DEFAULT,
     ): Int = applyUpdate(counter.onRaw(currentState(), raw, today(), Sensitivity.maxDelta(sensitivity)))
 
-    /** Готовое число шагов от детектора/акселерометра. */
+    /**
+     * A ready number of steps from the step detector or the accelerometer.
+     */
     @Synchronized
     fun addSteps(
         delta: Int,
@@ -57,9 +76,13 @@ class StepRepository(
             ),
         )
 
-    /** Сброс счётчика за сегодня. */
+    /**
+     * Resets today's counter. The previous day is closed first so that resetting after midnight
+     * cannot overwrite yesterday's result in the history (docs/AUDIT.md B17).
+     */
     @Synchronized
     fun resetToday() {
+        syncDay()
         prefs.edit().putInt(KEY_TODAY, 0).apply()
         _todaySteps.value = 0
     }
@@ -111,7 +134,7 @@ class StepRepository(
         prefs.edit().putString(KEY_HISTORY, packed).apply()
     }
 
-    private fun today(): String = LocalDate.now().toString()
+    private fun today(): String = clock.today().toString()
 
     private companion object {
         const val KEY_DAY = "day"

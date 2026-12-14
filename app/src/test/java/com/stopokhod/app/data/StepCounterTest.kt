@@ -8,7 +8,7 @@ class StepCounterTest {
     private val counter = StepCounter()
 
     @Test
-    fun `первое событие не добавляет шагов`() {
+    fun `first event does not add steps`() {
         val update = counter.onRaw(StepCounter.State(), raw = 12_345f, day = "2024-05-01")
 
         assertEquals(0, update.state.steps)
@@ -17,7 +17,7 @@ class StepCounterTest {
     }
 
     @Test
-    fun `шаги растут на приращение счётчика`() {
+    fun `steps grow by the counter delta`() {
         var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
         state = counter.onRaw(state, 1_100f, "2024-05-01").state
         state = counter.onRaw(state, 1_280f, "2024-05-01").state
@@ -26,7 +26,7 @@ class StepCounterTest {
     }
 
     @Test
-    fun `повторное значение не добавляет шагов`() {
+    fun `repeated value adds no steps`() {
         var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
         state = counter.onRaw(state, 1_000f, "2024-05-01").state
 
@@ -34,12 +34,12 @@ class StepCounterTest {
     }
 
     @Test
-    fun `перезагрузка сбрасывает счётчик и не считается шагами`() {
+    fun `reboot resets the counter without counting steps`() {
         var state = counter.onRaw(StepCounter.State(), 5_000f, "2024-05-01").state
         state = counter.onRaw(state, 5_200f, "2024-05-01").state
         assertEquals(200, state.steps)
 
-        // Телефон перезагрузили: счётчик начался с 20.
+        // The phone was rebooted: the counter restarted at 20.
         val afterReboot = counter.onRaw(state, 20f, "2024-05-01")
 
         assertEquals(220, afterReboot.state.steps)
@@ -47,7 +47,7 @@ class StepCounterTest {
     }
 
     @Test
-    fun `смена суток закрывает предыдущий день и обнуляет счётчик`() {
+    fun `day change closes the previous day and resets`() {
         var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
         state = counter.onRaw(state, 1_500f, "2024-05-01").state
         assertEquals(500, state.steps)
@@ -61,17 +61,17 @@ class StepCounterTest {
     }
 
     @Test
-    fun `мусорный скачок сенсора игнорируется`() {
+    fun `garbage sensor jump is ignored`() {
         var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
         state = counter.onRaw(state, 500_000f, "2024-05-01").state
 
         assertEquals(0, state.steps)
-        // сырое значение всё равно запоминаем, чтобы не тянуть ошибку дальше
+        // The raw value is still stored to avoid carrying the error forward.
         assertEquals(500_000f, state.lastRaw, 0.001f)
     }
 
     @Test
-    fun `шаги продолжают считаться после мусорного скачка`() {
+    fun `steps keep counting after a garbage jump`() {
         var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
         state = counter.onRaw(state, 500_000f, "2024-05-01").state
         state = counter.onRaw(state, 500_100f, "2024-05-01").state
@@ -80,7 +80,7 @@ class StepCounterTest {
     }
 
     @Test
-    fun `источник готовых шагов добавляет приращение`() {
+    fun `ready-made steps are added`() {
         val update = counter.onDelta(StepCounter.State(), delta = 42, day = "2024-05-01")
 
         assertEquals(42, update.state.steps)
@@ -88,7 +88,7 @@ class StepCounterTest {
     }
 
     @Test
-    fun `готовые шаги уважают смену суток`() {
+    fun `ready-made steps respect the day change`() {
         var state = counter.onDelta(StepCounter.State(), 100, "2024-05-01").state
         val nextDay = counter.onDelta(state, 7, "2024-05-02")
 
@@ -100,16 +100,71 @@ class StepCounterTest {
     }
 
     @Test
-    fun `готовые шаги отсекаются по максимуму чувствительности`() {
+    fun `ready-made steps are capped by the max delta`() {
         val update = counter.onDelta(StepCounter.State(), delta = 10_000, day = "2024-05-01", maxDelta = 500)
 
         assertEquals(500, update.state.steps)
     }
 
     @Test
-    fun `отрицательное приращение игнорируется`() {
+    fun `negative delta is ignored`() {
         val update = counter.onDelta(StepCounter.State(), delta = -30, day = "2024-05-01")
 
         assertEquals(0, update.state.steps)
+    }
+
+    // Day rollover without sensor events (docs/AUDIT.md P0-3).
+
+    @Test
+    fun `day change without sensor events closes the previous day`() {
+        var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
+        state = counter.onRaw(state, 1_500f, "2024-05-01").state
+
+        val update = counter.onDayChange(state, "2024-05-02")
+
+        assertEquals("2024-05-01", update.closedDay)
+        assertEquals(500, update.closedSteps)
+        assertEquals("2024-05-02", update.state.day)
+        assertEquals(0, update.state.steps)
+    }
+
+    @Test
+    fun `day change invalidates the raw counter so the gap is not counted`() {
+        var state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
+        state = counter.onRaw(state, 1_500f, "2024-05-01").state
+
+        val rolled = counter.onDayChange(state, "2024-05-02").state
+        val firstEvent = counter.onRaw(rolled, 9_000f, "2024-05-02")
+
+        assertEquals(0, firstEvent.state.steps)
+        assertEquals(9_000f, firstEvent.state.lastRaw, 0.001f)
+    }
+
+    @Test
+    fun `day change on an empty state just adopts the new day`() {
+        val update = counter.onDayChange(StepCounter.State(), "2024-05-02")
+
+        assertNull(update.closedDay)
+        assertEquals("2024-05-02", update.state.day)
+        assertEquals(0, update.state.steps)
+    }
+
+    @Test
+    fun `day change is a no-op for the same day`() {
+        val state = counter.onRaw(StepCounter.State(), 1_000f, "2024-05-01").state
+        val update = counter.onDayChange(state, "2024-05-01")
+
+        assertEquals(state, update.state)
+        assertNull(update.closedDay)
+    }
+
+    @Test
+    fun `a day without steps is still reported to history`() {
+        val state = counter.onDayChange(StepCounter.State(), "2024-05-01").state
+
+        val update = counter.onDayChange(state, "2024-05-02")
+
+        assertEquals("2024-05-01", update.closedDay)
+        assertEquals(0, update.closedSteps)
     }
 }

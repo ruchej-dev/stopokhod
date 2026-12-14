@@ -3,6 +3,7 @@ package com.stopokhod.app
 import android.app.Application
 import com.stopokhod.app.data.SettingsRepository
 import com.stopokhod.app.data.StepRepository
+import com.stopokhod.app.data.SystemClock
 
 class StopokhodApplication : Application() {
     lateinit var stepRepository: StepRepository
@@ -13,9 +14,12 @@ class StopokhodApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        stepRepository = StepRepository(this)
+        val clock = SystemClock()
+        stepRepository = StepRepository(this, clock)
         settingsRepository = SettingsRepository(this)
-        // после обновления приложения alias'ы могут сброситься в состояние из манифеста
+        // Close the previous day even if the device slept through midnight without sensor events.
+        stepRepository.syncDay()
+        // Activity aliases may be reset to the manifest state after an app update.
         settingsRepository.applyStoredIcon()
     }
 }
