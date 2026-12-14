@@ -51,12 +51,17 @@ def main() -> None:
         with open(os.path.join(anydpi, f"ic_launcher_{key}.xml"), "w") as fh:
             fh.write(ADAPTIVE_XML.format(key=key))
 
-        # превью для экрана настроек: фон + рисунок, 256 px
+        # Превью для экрана настроек: фон + рисунок, обрезанные до видимых 72dp из 108dp,
+        # чтобы превью совпадало с тем, что показывает лаунчер (экран рисует его в круге).
         from PIL import Image
         bg = Image.open(os.path.join(SRC, f"{src}-bg.png")).convert("RGBA")
         fg = Image.open(os.path.join(SRC, f"{src}-fg.png")).convert("RGBA")
         bg.alpha_composite(fg)
-        bg.resize((256, 256), Image.LANCZOS).save(
+        side = bg.size[0]
+        visible = int(round(side * 72 / 108))
+        offset = (side - visible) // 2
+        bg.crop((offset, offset, offset + visible, offset + visible)).resize(
+            (256, 256), Image.LANCZOS).save(
             os.path.join(previews, f"icon_preview_{key}.png"))
 
         print(f"  {key}: {len(DENSITIES)} плотностей + превью")

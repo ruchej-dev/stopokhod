@@ -19,7 +19,10 @@ from PIL import Image, ImageDraw, ImageFont
 OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "icons")
 os.makedirs(OUT, exist_ok=True)
 
-SAFE = 0.70          # доля безопасной зоны адаптивной иконки
+CANVAS = 512                 # внутреннее разрешение генератора
+ADAPTIVE_VISIBLE = 72 / 108  # лаунчер показывает центральные 72dp из 108dp
+SAFE_RADIUS_RATIO = 33 / 108  # безопасная зона — круг 66dp: радиус 33dp из 108dp
+SAFE_MARGIN = 0.98           # запас, чтобы антиалиасинг не вылез за круг
 ART_CX, ART_CY = 256, 292   # визуальный центр рисунка
 
 
@@ -182,40 +185,57 @@ def speed_lines(color="#FFFFFF", opacity=".5", width=15):
             '</g>')
 
 
-def shadow(cx=272, cy=452, rx=112, ry=16, opacity=".18"):
-    return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#000000" opacity="{opacity}"/>'
+def silhouette_radius(im: Image.Image, cx: float, cy: float) -> float:
+    """Максимальное расстояние от (cx, cy) до непрозрачного пикселя.
+
+    Считается по уменьшенной маске: точности хватает, а 512x512 перебор заметно медленнее.
+    """
+    alpha = im.split()[3].point(lambda a: 255 if a > 12 else 0)
+    step = 2
+    small = alpha.resize((CANVAS // step, CANVAS // step), Image.NEAREST)
+    px = small.load()
+    side = small.size[0]
+    scale = CANVAS / side
+    radius = 0.0
+    for y in range(side):
+        for x in range(side):
+            if px[x, y] > 0:
+                radius = max(radius, math.hypot((x + 0.5) * scale - cx, (y + 0.5) * scale - cy))
+    return radius
 
 
-def raw_svg(art: str, shadow_ellipse: str) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '
-            f'viewBox="0 0 512 512">{shadow_ellipse}{art}</svg>')
+def fg_svg(art: str, scale: float = 1.0) -> str:
+    """Прозрачный слой адаптивной иконки: рисунок целиком вписан в безопасный круг 66dp.
 
-
-def fg_svg(art: str, scale: float = 1.0, shadow_ellipse: str = "") -> str:
-    """Прозрачный слой: рисунок центрируется и вписывается в safe zone автоматически."""
+    Масштаб считается по силуэту, а не по bounding box: рисунок с раскинутыми лапами
+    заполняет круг полностью, и ни один пиксель не выходит за маску лаунчера.
+    """
     tmp = os.path.join(OUT, "_tmp.svg")
     with open(tmp, "w") as fh:
-        fh.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '
-                 f'viewBox="0 0 512 512">{shadow_ellipse}{art}</svg>')
+        fh.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" '
+                 f'viewBox="0 0 {CANVAS} {CANVAS}">{art}</svg>')
     png = tmp.replace(".svg", ".png")
-    subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", tmp, "-o", png], check=True)
+    subprocess.run(["rsvg-convert", "-w", str(CANVAS), "-h", str(CANVAS), tmp, "-o", png], check=True)
 
     im = Image.open(png).convert("RGBA")
     bbox = im.split()[3].point(lambda a: 255 if a > 12 else 0).getbbox()
     os.remove(tmp)
     os.remove(png)
     if bbox is None:
-        bbox = (0, 0, 512, 512)
+        bbox = (0, 0, CANVAS, CANVAS)
 
-    bx0, by0, bx1, by1 = bbox
-    bcx, bcy = (bx0 + bx1) / 2, (by0 + by1) / 2
-    k = (512 * SAFE * scale) / max(bx1 - bx0, by1 - by0)
+    bcx, bcy = (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2
+    radius = silhouette_radius(im, bcx, bcy) or 1.0
+    # 1 % запас: маска лаунчера не должна срезать даже сглаженный край
+    target = CANVAS * SAFE_RADIUS_RATIO * SAFE_MARGIN * scale
+    k = target / radius
 
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '
-        'viewBox="0 0 512 512">'
-        f'<g transform="translate(256,256) scale({k:.4f}) translate(-{bcx:.1f},-{bcy:.1f})">'
-        f'{shadow_ellipse}{art}</g></svg>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" '
+        f'viewBox="0 0 {CANVAS} {CANVAS}">'
+        f'<g transform="translate({CANVAS / 2},{CANVAS / 2}) scale({k:.4f}) '
+        f'translate(-{bcx:.1f},-{bcy:.1f})">'
+        f'{art}</g></svg>'
     )
 
 
@@ -241,7 +261,7 @@ variants = []
 variants.append(dict(
     name="01-warm", label="1. Тёплый",
     bg=background("", ("#FFE9C7", "#FFB74D")),
-    fg=fg_svg(speed_lines() + turtle(palette()), scale=1.0, shadow_ellipse=shadow()),
+    fg=fg_svg(speed_lines() + turtle(palette())),
     flat_bg=None,
 ))
 
@@ -255,7 +275,7 @@ variants.append(dict(
     fg=fg_svg(
         turtle(palette(shell="#43A047", shell_light="#81C784", belly="#DCEDC8",
                        skin="#AED581", skin_dark="#558B2F", band="#FF7043")),
-        scale=0.92, shadow_ellipse=shadow(272, 452, 100, 13, ".35")),
+        scale=0.92),
     flat_bg=None,
 ))
 
@@ -270,8 +290,7 @@ variants.append(dict(
     fg=fg_svg(
         chevrons + turtle(palette(shell="#12301B", shell_light="#1B4A28", belly="#1B4A28",
                                   skin="#12301B", skin_dark="#0D2414", band="#FFC107"),
-                          flat=True, eye=False, mouth=False),
-        scale=1.0, shadow_ellipse=shadow(300, 452, 106, 15, ".25")),
+                          flat=True, eye=False, mouth=False)),
     flat_bg=None,
 ))
 
@@ -287,7 +306,7 @@ variants.append(dict(
         turtle(palette(shell="#558B2F", shell_light="#8BC34A", belly="#DCEDC8",
                        skin="#AED581", skin_dark="#558B2F", band="#EC407A"),
                head_scale=1.32, shell_scale=0.86),
-        scale=0.98, shadow_ellipse=shadow(282, 456, 96, 15, ".16")),
+        scale=0.98),
     flat_bg=None,
 ))
 
@@ -301,8 +320,7 @@ variants.append(dict(
         '<line x1="60" y1="300" x2="150" y2="300"/>'
         '<line x1="40" y1="380" x2="130" y2="380"/></g>'
         + big_head(palette(shell="#2E7D32", shell_light="#4CAF50", belly="#C5E1A5",
-                           skin="#8BC34A", skin_dark="#558B2F", band="#FF5252")),
-        scale=1.0),
+                           skin="#8BC34A", skin_dark="#558B2F", band="#FF5252"))),
     flat_bg=None,
 ))
 
@@ -314,17 +332,27 @@ def render(svg: str, path: str, size: int = 512) -> None:
                    check=True)
 
 
-def mask_round(im: Image.Image, radius_ratio: float) -> Image.Image:
+def mask_launcher(im: Image.Image, radius_ratio: float = 0.5) -> Image.Image:
+    """Превью того, что увидит лаунчер: центральные 72dp из 108dp под маской.
+
+    Раньше маска накладывалась на весь canvas, поэтому превью «не замечало» обрезку,
+    которую лаунчер делает по краям.
+    """
     size = im.size[0]
-    mask = Image.new("L", (size, size), 0)
-    d = ImageDraw.Draw(mask)
+    visible = int(round(size * ADAPTIVE_VISIBLE))
+    offset = (size - visible) // 2
+    crop = im.crop((offset, offset, offset + visible, offset + visible))
+
+    mask = Image.new("L", (visible, visible), 0)
+    draw = ImageDraw.Draw(mask)
     if radius_ratio >= 0.5:
-        d.ellipse((0, 0, size - 1, size - 1), fill=255)
+        draw.ellipse((0, 0, visible - 1, visible - 1), fill=255)
     else:
-        r = int(size * radius_ratio)
-        d.rounded_rectangle((0, 0, size - 1, size - 1), radius=r, fill=255)
-    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    out.paste(im, (0, 0), mask)
+        draw.rounded_rectangle((0, 0, visible - 1, visible - 1),
+                               radius=int(visible * radius_ratio), fill=255)
+
+    out = Image.new("RGBA", (visible, visible), (0, 0, 0, 0))
+    out.paste(crop, (0, 0), mask)
     return out
 
 
@@ -340,8 +368,8 @@ for v in variants:
     bg.convert("RGB").resize((512, 512), Image.LANCZOS).save(f"{base}_512.png")
     for size in (96, 48):
         bg.convert("RGB").resize((size, size), Image.LANCZOS).save(f"{base}_{size}.png")
-    mask_round(bg, 0.5).save(f"{base}-circle.png")
-    mask_round(bg, 0.28).save(f"{base}-squircle.png")
+    mask_launcher(bg, 0.5).save(f"{base}-circle.png")
+    mask_launcher(bg, 0.28).save(f"{base}-squircle.png")
 
 # ---------- контактный лист ----------
 art, small, gap = 300, 130, 22
