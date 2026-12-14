@@ -8,6 +8,26 @@ O*, B* используются ниже для трассировки). Пра�
 
 ---
 
+## 0. Прогресс (обновляется по мере выполнения)
+
+| Задача | Статус | Примечание |
+|---|---|---|
+| R0.1 toolchain | ✅ | toolchain 17, Gradle 9.9.4 + checksum, foojay-resolver, daemon работает на JDK 27 |
+| R0.2 SDK/тулчейн | ✅ | AGP 9.5.3 (встроенный Kotlin), Kotlin 2.5, Compose BOM 2026.12, `compileSdk 37.2`, `targetSdk 36`; матрица устройств API 26/36 перенесена в R4.2 |
+| R0.3 release | ✅ | R8 + shrinkResources, AAB, `version.properties`, подпись с понятной ошибкой, `resConfigs` → `localeFilters`; APK 1.5 МБ вместо 9.9, AAB 3.3 МБ, 16 KB-выравнивание OK |
+| R0.4 git/гигиена | ✅ | `git init`, `.gitignore` (build/, dist/, keystores), первый коммит |
+| R0.5 статический анализ | ✅ | lint (0 errors, 38 в baseline), detekt 2.0 + baseline (5), ktlint + spotless, форматирование применено |
+| R1.1–R5.4 | ⏳ | в работе |
+
+Технические решения R0, которые надо учитывать дальше:
+
+- **detekt 2.0.0-alpha.8** — единственная ветка, работающая на JDK 27; после выхода стабильной 2.x обновиться.
+- `compileSdk 37` + `compileSdkMinor 2` (AndroidX 2026 требует 37.1+), `targetSdk 36` — требование Play, `targetSdk 37` ожидается с 31.08.2027.
+- AGP 9 включает Kotlin сам: плагин `org.jetbrains.kotlin.android` больше не применяется.
+- `lint-baseline.xml` (38) и `config/detekt/baseline.xml` (5) — легаси; записи удаляются по мере исправления в R1–R3, новые нарушения блокируют сборку.
+
+---
+
 ## 1. Цель и границы
 
 **Цель:** приложение, которое можно опубликовать в Google Play, поддерживать и развивать:
