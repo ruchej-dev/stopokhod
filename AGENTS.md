@@ -13,8 +13,9 @@ refactor backlog live in `docs/AUDIT.md` and `docs/REFACTOR_PLAN.md`.
 | Product | **Stopokhod / Стопоход** — step tracker (today, weekly report, profile, settings, switchable launcher icon) |
 | Package | `com.stopokhod.app` |
 | Stack | Kotlin 2.x, Jetpack Compose (Material 3), Navigation Compose, Coroutines/Flow, SharedPreferences (to be replaced), Foreground Service + `SensorManager` |
-| Build | Gradle 8.x (wrapper), AGP 8.x, version catalog `gradle/libs.versions.toml`, JDK 17 |
-| Min SDK | 26 (`java.time` available, no desugaring needed) |
+| Build | Gradle 9.9.4 (wrapper + checksum), AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, version catalog `gradle/libs.versions.toml`, JDK 17 toolchain |
+| SDK | `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26` |
+| Min SDK | 26 (`java.time` available, no desugaring needed; `targetSdk 36` is the current Play requirement) |
 | Modules | Single `:app` today; target graph is in `docs/REFACTOR_PLAN.md` §3 |
 | Tests | JUnit4 unit tests in `app/src/test`, currently only for pure logic |
 

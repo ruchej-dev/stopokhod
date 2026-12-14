@@ -178,8 +178,10 @@ keyPassword=…
 `release.keystore` и `keystore.properties` **надо сохранить**: с другим ключом
 обновление уже установленного приложения (и публикация в Play) невозможны.
 
-Требования: JDK 17, Android SDK Platform 34. Kotlin 2.0, AGP 8.5, Gradle 8.7
-(wrapper включён), Compose BOM 2024.09, Navigation Compose 2.8.3.
+Требования: JDK 17 (toolchain для компиляции/тестов; демон Gradle может работать на
+JDK 17–27), Android SDK Platform 37.2 и Build-Tools 37.0.0. Kotlin 2.5, AGP 9.5,
+Gradle 9.9.4 (wrapper включён, контрольная сумма зафиксирована), Compose BOM 2026.12,
+Navigation Compose 2.10. `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26`.
 
 ## Посмотреть на ПК
 
