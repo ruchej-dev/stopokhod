@@ -1,0 +1,145 @@
+package com.stopokhod.app.feature.report
+
+import app.cash.turbine.test
+import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.Sensitivity
+import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.UserSettings
+import com.stopokhod.app.core.model.Weight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ReportViewModelTest {
+    private val today = LocalDate.of(2024, 5, 15)
+    private val steps = FakeReportSteps(today)
+    private val settings = FakeReportSettings()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `the report is built from persisted history and today's live row`() =
+        runTest {
+            steps.historyFlow.value =
+                listOf(
+                    StepDay(today.minusDays(1), 4_000),
+                    StepDay(today.minusDays(2), 1_000),
+                )
+            steps.todayFlow.value = StepDay(today, 2_000)
+
+            ReportViewModel(steps, settings).uiState.test {
+                val state = awaitItem()
+                assertEquals(7_000, state.weekTotal)
+                assertEquals(7, state.week.size)
+                assertEquals(today.minusDays(1), state.bestDay?.date)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a new goal rebuilds the bar scale`() =
+        runTest {
+            steps.todayFlow.value = StepDay(today, 5_000)
+            val viewModel = ReportViewModel(steps, settings)
+
+            viewModel.uiState.test {
+                assertEquals(0.5f, awaitItem().week.single { it.isToday }.fraction, TOLERANCE)
+
+                settings.goalFlow.value = Goal.of(20_000)
+                assertEquals(0.25f, awaitItem().week.single { it.isToday }.fraction, TOLERANCE)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `an empty history has no best day`() =
+        runTest {
+            ReportViewModel(steps, settings).uiState.test {
+                val state = awaitItem()
+                assertEquals(0, state.weekTotal)
+                assertNull(state.bestDay)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    private class FakeReportSteps(
+        private val date: LocalDate,
+    ) : StepRepository {
+        val todayFlow = MutableStateFlow(StepDay(date, 0))
+        val historyFlow = MutableStateFlow<List<StepDay>>(emptyList())
+        override val today: StateFlow<StepDay> = todayFlow
+        override val history: StateFlow<List<StepDay>> = historyFlow
+
+        override fun initialize() = Unit
+
+        override fun syncDay() = Unit
+
+        override fun onRawCounter(
+            raw: Float,
+            sensitivity: Sensitivity,
+        ): Int = todayFlow.value.steps
+
+        override fun addSteps(
+            delta: Int,
+            sensitivity: Sensitivity,
+        ): Int = todayFlow.value.steps
+
+        override fun resetToday() = Unit
+    }
+
+    private class FakeReportSettings : SettingsRepository {
+        private val settingsFlow = MutableStateFlow(UserSettings())
+        val goalFlow = MutableStateFlow(Goal.of(10_000))
+        override val settings: StateFlow<UserSettings> = settingsFlow
+        override val goal: StateFlow<Goal> = goalFlow
+        override val weight: StateFlow<Weight> = MutableStateFlow(UserSettings().weight)
+        override val stepLength: StateFlow<StepLength> = MutableStateFlow(UserSettings().stepLength)
+        override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
+        override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
+        override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+
+        override suspend fun initialize() = Unit
+
+        override suspend fun current(): UserSettings = settingsFlow.value
+
+        override suspend fun setGoal(steps: Int) = Result.success(Unit)
+
+        override suspend fun setWeight(kilograms: Float) = Result.success(Unit)
+
+        override suspend fun setStepLength(centimeters: Float) = Result.success(Unit)
+
+        override suspend fun setSensitivity(points: Int) = Result.success(Unit)
+
+        override suspend fun setTrackingPaused(paused: Boolean) = Result.success(Unit)
+
+        override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
+    }
+
+    private companion object {
+        const val TOLERANCE = 0.0001f
+    }
+}

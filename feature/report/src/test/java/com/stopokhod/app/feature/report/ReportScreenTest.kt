@@ -1,0 +1,78 @@
+package com.stopokhod.app.feature.report
+
+import android.content.Context
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.model.ReportDay
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+
+/** State coverage of the report screen: chart a11y, rows and the empty summary. */
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [34],
+    application = android.app.Application::class,
+    qualifiers = "w411dp-h891dp-xhdpi",
+)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReportScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val today = LocalDate.of(2024, 5, 15)
+
+    private fun setState(state: ReportUiState) {
+        rule.setContent {
+            StopokhodTheme { ReportScreen(state = state, onOpenSettings = {}) }
+        }
+    }
+
+    @Test
+    fun `a report with data shows summary bars and accessible rows`() {
+        val bar = ReportBar(date = today, steps = 2_500, isToday = true, fraction = 0.5f)
+        setState(
+            ReportUiState(
+                week = persistentListOf(bar),
+                month = persistentListOf(bar),
+                weekTotal = 2_500,
+                weekAverage = 357,
+                bestDay = ReportDay(today, 2_500, isToday = true),
+            ),
+        )
+
+        rule.onNodeWithTag("report_list").assertIsDisplayed()
+        rule
+            .onNodeWithTag("report_week_chart")
+            .assertContentDescriptionEquals(context.getString(R.string.report_week_chart_a11y))
+        rule
+            .onNodeWithTag("report_list")
+            .performScrollToNode(hasTestTag("report_day_$today"))
+        rule.onNodeWithTag("report_day_$today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an empty report shows placeholders instead of crashing`() {
+        setState(ReportUiState())
+
+        rule.onNodeWithTag("report_list").assertIsDisplayed()
+        rule
+            .onAllNodesWithText(context.getString(com.stopokhod.app.core.designsystem.R.string.value_none))
+            .assertCountEquals(2)
+    }
+}

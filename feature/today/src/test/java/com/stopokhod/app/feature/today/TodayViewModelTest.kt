@@ -1,0 +1,198 @@
+package com.stopokhod.app.feature.today
+
+import app.cash.turbine.test
+import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.data.tracking.TrackingController
+import com.stopokhod.app.core.data.tracking.TrackingStateStore
+import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.Sensitivity
+import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.StepSourceType
+import com.stopokhod.app.core.model.TrackingFailure
+import com.stopokhod.app.core.model.TrackingState
+import com.stopokhod.app.core.model.UserSettings
+import com.stopokhod.app.core.model.Weight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModelTest {
+    private val today = LocalDate.of(2024, 5, 15)
+    private val steps = FakeTodaySteps(today)
+    private val settings = FakeTodaySettings()
+    private val stateStore = TrackingStateStore()
+    private val tracking = FakeTodayTrackingController()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel() = TodayViewModel(steps, settings, stateStore, tracking)
+
+    @Test
+    fun `the state combines steps settings and tracking`() =
+        runTest {
+            steps.todayFlow.value = StepDay(today, 2_500)
+            settings.change(UserSettings(goal = Goal.of(10_000)))
+            stateStore.set(TrackingState.Running(StepSourceType.STEP_COUNTER))
+
+            viewModel().uiState.test {
+                val state = awaitItem()
+                assertEquals(2_500, state.steps)
+                assertEquals(25, state.percent)
+                assertEquals(TrackingState.Running(StepSourceType.STEP_COUNTER), state.tracking)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `changes flow into the state without a restart`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.uiState.test {
+                assertEquals(0, awaitItem().steps)
+
+                steps.todayFlow.value = StepDay(today, 1_000)
+                assertEquals(1_000, awaitItem().steps)
+
+                settings.change(UserSettings(goal = Goal.of(4_000)))
+                assertEquals(25, awaitItem().percent)
+
+                stateStore.set(TrackingState.NoSensor)
+                assertEquals(TrackingState.NoSensor, awaitItem().tracking)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `start and stop events reach the tracking controller`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.startTracking()
+            viewModel.stopTracking()
+
+            assertEquals(1, tracking.starts)
+            assertEquals(1, tracking.stops)
+        }
+
+    @Test
+    fun `a failed start is exposed as the failed state`() =
+        runTest {
+            stateStore.set(TrackingState.Failed(TrackingFailure.START_REJECTED))
+
+            viewModel().uiState.test {
+                assertEquals(TrackingState.Failed(TrackingFailure.START_REJECTED), awaitItem().tracking)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `debug step injection goes through the repository with the current sensitivity`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.debugAddSteps(500)
+
+            assertEquals(listOf(500), steps.addedDeltas)
+            assertEquals(Sensitivity.Default, steps.lastSensitivity)
+        }
+
+    private class FakeTodaySteps(
+        private val date: LocalDate,
+    ) : StepRepository {
+        val todayFlow = MutableStateFlow(StepDay(date, 0))
+        override val today: StateFlow<StepDay> = todayFlow
+        override val history: StateFlow<List<StepDay>> = MutableStateFlow(emptyList())
+        val addedDeltas = mutableListOf<Int>()
+        var lastSensitivity: Sensitivity? = null
+
+        override fun initialize() = Unit
+
+        override fun syncDay() = Unit
+
+        override fun onRawCounter(
+            raw: Float,
+            sensitivity: Sensitivity,
+        ): Int = todayFlow.value.steps
+
+        override fun addSteps(
+            delta: Int,
+            sensitivity: Sensitivity,
+        ): Int {
+            addedDeltas += delta
+            lastSensitivity = sensitivity
+            val updated = todayFlow.value.copy(steps = todayFlow.value.steps + delta)
+            todayFlow.value = updated
+            return updated.steps
+        }
+
+        override fun resetToday() = Unit
+    }
+
+    private class FakeTodaySettings : SettingsRepository {
+        private val settingsFlow = MutableStateFlow(UserSettings())
+        override val settings: StateFlow<UserSettings> = settingsFlow
+        override val goal: StateFlow<Goal> = MutableStateFlow(UserSettings().goal)
+        override val weight: StateFlow<Weight> = MutableStateFlow(UserSettings().weight)
+        override val stepLength: StateFlow<StepLength> = MutableStateFlow(UserSettings().stepLength)
+        override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
+        override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
+        override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+
+        fun change(updated: UserSettings) {
+            settingsFlow.value = updated
+        }
+
+        override suspend fun initialize() = Unit
+
+        override suspend fun current(): UserSettings = settingsFlow.value
+
+        override suspend fun setGoal(steps: Int) = Result.success(Unit)
+
+        override suspend fun setWeight(kilograms: Float) = Result.success(Unit)
+
+        override suspend fun setStepLength(centimeters: Float) = Result.success(Unit)
+
+        override suspend fun setSensitivity(points: Int) = Result.success(Unit)
+
+        override suspend fun setTrackingPaused(paused: Boolean) = Result.success(Unit)
+
+        override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
+    }
+
+    private class FakeTodayTrackingController : TrackingController {
+        var starts = 0
+        var stops = 0
+
+        override suspend fun startIfAllowed() = Unit
+
+        override suspend fun start() {
+            starts++
+        }
+
+        override suspend fun stop() {
+            stops++
+        }
+    }
+}

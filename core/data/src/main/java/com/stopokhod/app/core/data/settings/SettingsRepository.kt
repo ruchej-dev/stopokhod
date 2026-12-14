@@ -1,175 +1,59 @@
 package com.stopokhod.app.core.data.settings
 
-import android.util.Log
-import androidx.datastore.core.DataStore
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /**
- * Single owner of user settings: goal, weight, step length, sensitivity and the launcher icon
- * (docs/REFACTOR_PLAN.md R2.2).
+ * Single owner of user settings: goal, weight, step length, sensitivity and the launcher icon.
  *
- * Reads are flows backed by [DataStore]; writes are suspending `updateData` transactions, so the
- * main thread never touches the disk and a reader never sees a half-written state. The legacy
- * `SharedPreferences` file is imported exactly once by [initialize].
+ * An interface so that screens and ViewModels can be tested with hand-written fakes; the
+ * DataStore Proto implementation is [DataStoreSettingsRepository] (docs/REFACTOR_PLAN.md R4.1).
  */
-class SettingsRepository
-    internal constructor(
-        private val store: DataStore<Settings>,
-        private val legacy: LegacySettings,
-        private val appIcons: AppIconGateway,
-        private val scope: CoroutineScope,
-        private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    ) {
-        /** Current settings; product defaults until the first read from disk completes. */
-        val settings: StateFlow<UserSettings> =
-            store.data
-                .catch { e ->
-                    Log.e(TAG, "Cannot read settings; using defaults", e)
-                    emit(Settings.getDefaultInstance())
-                }.map { it.toUserSettings() }
-                .stateIn(scope, SharingStarted.Eagerly, UserSettings())
+interface SettingsRepository {
+    /** Current settings; product defaults until the first read from disk completes. */
+    val settings: StateFlow<UserSettings>
 
-        val goal: StateFlow<Goal> = derived { it.goal }
+    val goal: StateFlow<Goal>
 
-        val weight: StateFlow<Weight> = derived { it.weight }
+    val weight: StateFlow<Weight>
 
-        val stepLength: StateFlow<StepLength> = derived { it.stepLength }
+    val stepLength: StateFlow<StepLength>
 
-        val sensitivity: StateFlow<Sensitivity> = derived { it.sensitivity }
+    val sensitivity: StateFlow<Sensitivity>
 
-        val appIcon: StateFlow<AppIcon> = derived { it.appIcon }
+    val appIcon: StateFlow<AppIcon>
 
-        val trackingPaused: StateFlow<Boolean> = derived { it.trackingPaused }
+    val trackingPaused: StateFlow<Boolean>
 
+    /** Imports legacy settings and restores the stored launcher icon; call once per process. */
+    suspend fun initialize()
+
+    /** Values persisted right now, including ones the flows have not emitted yet. */
+    suspend fun current(): UserSettings
+
+    suspend fun setGoal(steps: Int): Result<Unit>
+
+    suspend fun setWeight(kilograms: Float): Result<Unit>
+
+    suspend fun setStepLength(centimeters: Float): Result<Unit>
+
+    suspend fun setSensitivity(points: Int): Result<Unit>
+
+    suspend fun setTrackingPaused(paused: Boolean): Result<Unit>
+
+    /** Switches the launcher icon and remembers the choice only after the platform applied it. */
+    suspend fun setAppIcon(icon: AppIcon): Result<Unit>
+
+    companion object {
         /**
-         * Imports the legacy `SharedPreferences` values and restores the stored launcher icon.
-         *
-         * Call once per process on an I/O scope. Safe to call again: the migration is skipped once the
-         * stored file carries [SCHEMA_VERSION], and the icon is only touched when it differs.
+         * Version of the persisted schema. Stored in the proto file; the legacy import runs only
+         * while the stored value is lower. Bump it together with any breaking proto change.
          */
-        suspend fun initialize() {
-            migrateLegacySettings()
-            applyStoredIcon()
-        }
-
-        /** Values persisted right now, including ones the flows have not emitted yet. */
-        suspend fun current(): UserSettings = readSettings()
-
-        suspend fun setGoal(steps: Int): Result<Unit> = update { it.copy(goal = Goal.of(steps)) }
-
-        suspend fun setWeight(kilograms: Float): Result<Unit> = update { it.copy(weight = Weight.of(kilograms)) }
-
-        suspend fun setStepLength(centimeters: Float): Result<Unit> =
-            update { it.copy(stepLength = StepLength.of(centimeters)) }
-
-        suspend fun setSensitivity(points: Int): Result<Unit> = update { it.copy(sensitivity = Sensitivity.of(points)) }
-
-        suspend fun setTrackingPaused(paused: Boolean): Result<Unit> = update { it.copy(trackingPaused = paused) }
-
-        /**
-         * Switches the launcher icon and remembers the choice.
-         *
-         * The platform is changed first: when that fails the stored value stays untouched, so the UI
-         * keeps showing the icon the launcher actually uses.
-         */
-        suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
-            val applied = withContext(ioDispatcher) { appIcons.apply(icon) }
-            if (applied.isFailure) {
-                Log.w(TAG, "Cannot switch the launcher icon to ${icon.name}", applied.exceptionOrNull())
-                return applied
-            }
-            return update { it.copy(appIcon = icon) }
-        }
-
-        /**
-         * Applies the stored icon when the launcher shows something else.
-         *
-         * Activity aliases can be reset to the manifest state after an app update, so this runs on
-         * every cold start — but the `PackageManager` calls happen off the main thread (AUDIT.md O3).
-         */
-        private suspend fun applyStoredIcon() {
-            val icon = readSettings().appIcon
-            withContext(ioDispatcher) {
-                // Exactly one alias must be visible. Comparing a single "current" alias misses the
-                // state after an app update, when the system resets aliases to the manifest and two
-                // of them can be enabled at once (docs/AUDIT.md A11).
-                if (appIcons.enabled() == listOf(icon)) return@withContext
-                appIcons.apply(icon).onFailure {
-                    Log.w(TAG, "Cannot restore the launcher icon ${icon.name}", it)
-                }
-            }
-        }
-
-        private suspend fun migrateLegacySettings() {
-            try {
-                if (store.data.first().schemaVersion >= SCHEMA_VERSION) {
-                    // Already imported; drop leftovers so an old file cannot be re-read after a
-                    // downgrade or a partial previous run.
-                    legacy.clear()
-                    return
-                }
-
-                val legacyValues = legacy.read()
-                store.updateData { current ->
-                    if (current.schemaVersion >= SCHEMA_VERSION) {
-                        current
-                    } else {
-                        (legacyValues ?: current.toUserSettings()).toProto()
-                    }
-                }
-                legacy.clear()
-                if (legacyValues != null) Log.i(TAG, "Imported the legacy settings into DataStore")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                Log.e(TAG, "Cannot migrate the legacy settings; the next start retries", e)
-            }
-        }
-
-        private suspend fun readSettings(): UserSettings =
-            try {
-                store.data.first().toUserSettings()
-            } catch (e: IOException) {
-                Log.e(TAG, "Cannot read settings", e)
-                UserSettings()
-            }
-
-        private suspend fun update(transform: (UserSettings) -> UserSettings): Result<Unit> =
-            try {
-                store.updateData { current -> transform(current.toUserSettings()).toProto() }
-                Result.success(Unit)
-            } catch (e: IOException) {
-                Log.e(TAG, "Cannot save the user settings", e)
-                Result.failure(e)
-            }
-
-        private fun <T> derived(selector: (UserSettings) -> T): StateFlow<T> =
-            settings.map(selector).stateIn(scope, SharingStarted.Eagerly, selector(UserSettings()))
-
-        companion object {
-            /**
-             * Version of the persisted schema. Stored in the proto file; the legacy import runs only
-             * while the stored value is lower. Bump it together with any breaking proto change.
-             */
-            const val SCHEMA_VERSION = 1
-
-            private const val TAG = "SettingsRepository"
-        }
+        const val SCHEMA_VERSION = 1
     }
+}

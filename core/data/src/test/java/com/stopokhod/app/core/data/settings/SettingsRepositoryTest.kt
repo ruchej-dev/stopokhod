@@ -57,7 +57,7 @@ class SettingsRepositoryTest {
         settingsFile = File(tempFolder.root, SETTINGS_FILE)
         dataStore = SettingsDataStoreFactory.create(file = settingsFile, scope = storeScope)
         repository =
-            SettingsRepository(
+            DataStoreSettingsRepository(
                 store = dataStore,
                 legacy = legacy,
                 appIcons = appIcons,

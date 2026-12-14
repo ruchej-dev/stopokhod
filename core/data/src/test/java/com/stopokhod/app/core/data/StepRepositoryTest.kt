@@ -33,7 +33,7 @@ class StepRepositoryTest {
      * instead of a child of the test coroutine (which [advanceUntilIdle] cannot drive).
      */
     private fun TestScope.repository(legacy: LegacySteps? = null) =
-        StepRepository(
+        RoomStepRepository(
             dao = dao,
             metaDao = metaDao,
             clock = clock,

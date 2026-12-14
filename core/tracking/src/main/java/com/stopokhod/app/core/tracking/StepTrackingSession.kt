@@ -63,7 +63,9 @@ internal class StepTrackingSession(
         }
         val controller =
             StepSourceController(
-                sources = dependencies.stepSourceFactory(),
+                createSource = { sensitivity, handler, output ->
+                    dependencies.stepSourceFactory().create(sensitivity, handler, output)
+                },
                 sensitivity = ::sensitivity,
                 handler = handler,
                 output = recorder,

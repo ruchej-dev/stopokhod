@@ -9,6 +9,11 @@ plugins {
 
 android {
     namespace = "com.stopokhod.app.core.data"
+
+    sourceSets {
+        // Exported Room schema JSON is the contract for migration tests.
+        getByName("test").assets.srcDirs("schemas")
+    }
 }
 
 ksp {
@@ -57,4 +62,5 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
 }

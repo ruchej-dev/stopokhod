@@ -1,0 +1,126 @@
+package com.stopokhod.app.feature.today
+
+import android.content.Context
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.model.StepSourceType
+import com.stopokhod.app.core.model.TrackingFailure
+import com.stopokhod.app.core.model.TrackingState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** State coverage of the Today screen: steps, progress a11y and every tracking state. */
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [34],
+    application = android.app.Application::class,
+    qualifiers = "w411dp-h891dp-xhdpi",
+)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TodayScreenTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private var started = 0
+    private var stopped = 0
+
+    private fun setState(state: TodayUiState) {
+        rule.setContent {
+            StopokhodTheme {
+                TodayScreen(
+                    state = state,
+                    onOpenSettings = {},
+                    onStartTracking = { started++ },
+                    onStopTracking = { stopped++ },
+                    onDebugAddSteps = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `running state renders steps progress and the stop action`() {
+        setState(
+            TodayUiState(
+                steps = 2_500,
+                progress = 0.25f,
+                percent = 25,
+                distanceKm = 1.88f,
+                caloriesKcal = 66,
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+            ),
+        )
+
+        rule.onNodeWithTag("today_screen").assertIsDisplayed()
+        rule.onNodeWithTag("today_steps", useUnmergedTree = true).assertTextEquals("2,500")
+        rule
+            .onNodeWithTag("today_progress")
+            .assertContentDescriptionEquals(context.getString(R.string.today_progress_a11y, 25))
+        rule
+            .onNodeWithText(context.getString(com.stopokhod.app.core.designsystem.R.string.action_stop_tracking))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(1, stopped)
+        assertEquals(0, started)
+    }
+
+    @Test
+    fun `permission required state explains what to do and offers no toggle`() {
+        setState(TodayUiState(tracking = TrackingState.PermissionRequired))
+
+        rule
+            .onNodeWithText(
+                context.getString(R.string.today_tracking_permission_body),
+            ).performScrollTo()
+            .assertIsDisplayed()
+        rule.onNodeWithTag("tracking_toggle").assertDoesNotExist()
+    }
+
+    @Test
+    fun `no sensor state is a visible warning`() {
+        setState(TodayUiState(tracking = TrackingState.NoSensor))
+
+        rule.onNodeWithText(context.getString(R.string.today_no_sensor)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("tracking_toggle").assertDoesNotExist()
+    }
+
+    @Test
+    fun `stopped state offers start which reaches the callback`() {
+        setState(TodayUiState(tracking = TrackingState.Stopped))
+
+        rule
+            .onNodeWithText(
+                context.getString(R.string.today_tracking_stopped_body),
+            ).performScrollTo()
+            .assertIsDisplayed()
+        rule.onNodeWithTag("tracking_toggle").performScrollTo().performClick()
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun `failed state offers a retry`() {
+        setState(TodayUiState(tracking = TrackingState.Failed(TrackingFailure.START_REJECTED)))
+
+        rule
+            .onNodeWithText(context.getString(com.stopokhod.app.core.designsystem.R.string.tracking_failed))
+            .performScrollTo()
+            .assertIsDisplayed()
+        rule.onNodeWithTag("tracking_toggle").performScrollTo().performClick()
+        assertEquals(1, started)
+    }
+}

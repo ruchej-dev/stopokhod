@@ -36,7 +36,8 @@ O*, B* используются ниже для трассировки). Пра�
 | R3.5 Type-safe навигация | ✅ | `@Serializable` destinations `TodayDestination`/`ReportDestination`/`ProfileDestination`/`SettingsDestination`, строковых маршрутов нет; `TrackingIntents.EXTRA_OPEN_TODAY` в нотификации, `singleTop` + `onNewIntent` в `MainActivity`; проверено: тап по нотификации с экрана «Отчёт» открывает «Сегодня» |
 | R3.6 Тема и превью | ✅ | `StopokhodTheme(darkTheme, dynamicColor=false)` + `StopokhodTypography`/`StopokhodShapes`; `values-night` + `Theme.Stopokhod.Starting`/SplashScreen API; monochrome-слой в `mipmap-anydpi-v33`; `ImmutableList` в `ReportUiState`, отчёт на `LazyColumn` с ключами; `@Preview` (light/dark/ru/font 200%) + `@PreviewParameter` для всех экранов; inline `fontSize`/`Color(...)` в экранах нет; проверено на эмуляторе (тёмная тема + шрифт 200% запускаются без падений) |
 | R3.7 Доступность | ✅ | `contentDescription` для `ProgressRing`/`WeeklyChart`/`DayRow` из ресурсов, `testTag` на состояниях и кнопках, цели ≥48dp, `InfoRow` и строки отчёта на весах вместо фиксированных ширин (200% шрифта), декоративные превью иконок без озвучки; `uiautomator dump` подтверждает `0% of the daily goal`; полный ручной обход TalkBack остаётся в релизном чек-листе |
-| R4.1–R5.4 | ⏳ | следующие этапы (по плану дальше R4.1) |
+| R4.1 тестовая база | ✅ | Kover 0.9.11 с порогом 70% на `core:*` (факт: model 79%, data 81%, sensor 74%, tracking 87% без Android-обвязки); `StepRepository`/`SettingsRepository` стали интерфейсами (`RoomStepRepository`/`DataStoreSettingsRepository`) ради ручных фейков; Turbine + `coroutines-test` во всех feature-модулях, тесты 4 ViewModel, 4 экранов Compose под Robolectric, `ServiceTrackingController`/`StepRecorder`/`StepSourceController`/`StepNotification`/`TrackingPermissions`/`AndroidSensorGateway`, `MigrationTestHelper` на Room v1; 190 тестов, 0 падений |
+| R4.2–R5.4 | ⏳ | следующие этапы (дальше R4.2) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -198,6 +199,32 @@ O*, B* используются ниже для трассировки). Пра�
   Эмулятор API 34: splash/запуск, все экраны, «Стоп» из UI и из нотификации, пауза после `force-stop`,
   «Старт», `feed_walk.py` (19→39 шагов), тап по нотификации с «Отчёта» открывает «Сегодня»,
   тёмная тема и `font_scale 2.0` без падений.
+
+Технические решения R4.1:
+
+- **Репозитории — интерфейсы**: `StepRepository` и `SettingsRepository` в `core:data` стали
+  интерфейсами, реализации — `RoomStepRepository` и `DataStoreSettingsRepository` (конструкторы
+  `internal`). Это позволило тестировать ViewModel'и и `ServiceTrackingController` ручными
+  фейками без MockK и без Robolectric на каждый тест (docs/REFACTOR_PLAN.md R4.1, скилл
+  `android-architecture` §5).
+- **Kover 0.9.11** применяется ко всем модулям из корня (`subprojects`), порог `minBound(70)`
+  включён только для `core:*`. Из покрытия исключены генерируемые классы (Hilt `*_Factory`,
+  Room `*_Impl`, proto `Settings`/`AppIconVariant`, `R`/`BuildConfig`) и Android-обвязка
+  `core:tracking` (`StepCounterService`, `StepTrackingSession`, `TrackingForeground`,
+  `BootReceiver`, `DayChangeReceiver`) — её логика вынесена в покрытые классы и проверяется на
+  эмуляторе. Фактическое покрытие: `core:model` 79%, `core:data` 81%, `core:sensor` 74%,
+  `core:tracking` 87%.
+- **`StepSourceController`** принимает фабрику `(Sensitivity, Handler, StepOutput) -> StepSource?`
+  вместо конкретного `StepSourceFactory`, поэтому стратегии подменяются в тестах без доступа к
+  `internal`-конструктору соседнего модуля.
+- **Compose UI-тесты** идут под Robolectric (`@GraphicsMode(NATIVE)`, `qualifiers = "w411dp-h891dp-xhdpi"`):
+  проверяют состояния экранов, `contentDescription` прогресса/графика, `testTag` и колбэки.
+  Тексты ожидаются из ресурсов модуля, поэтому тесты не ломаются при смене en/ru.
+- **Migration-тесты**: `MigrationTestHelper` из `room-testing` работает под Robolectric, если
+  `core/data/schemas` подключён как test assets; текущая схема v1 проверяется на создание и
+  `runMigrationsAndValidate`. При добавлении v2 достаточно добавить `Migration` и тест-кейс.
+- **Проверено**: `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck`
+  и `koverVerify` по всем `core:*` зелёные; 190 тестов (59 новых), 0 падений.
 
 ---
 

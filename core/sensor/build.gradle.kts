@@ -24,4 +24,6 @@ dependencies {
     annotationProcessor(libs.kotlin.metadata.jvm)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

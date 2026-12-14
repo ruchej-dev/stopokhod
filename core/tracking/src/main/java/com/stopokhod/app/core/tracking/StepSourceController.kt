@@ -6,7 +6,6 @@ import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.sensor.StepOutput
 import com.stopokhod.app.core.sensor.StepSource
-import com.stopokhod.app.core.sensor.StepSourceFactory
 
 /**
  * Owns the active [StepSource]: picks one through the factory, (re)registers it and stops it.
@@ -14,7 +13,7 @@ import com.stopokhod.app.core.sensor.StepSourceFactory
  * The service never inspects sensor types; [onActiveSource] reports the source for the UI state.
  */
 internal class StepSourceController(
-    private val sources: StepSourceFactory,
+    private val createSource: (Sensitivity, Handler, StepOutput) -> StepSource?,
     private val sensitivity: () -> Sensitivity,
     private val handler: Handler,
     private val output: StepOutput,
@@ -26,8 +25,7 @@ internal class StepSourceController(
 
     fun arm(): Boolean {
         stop()
-        val created =
-            sources.create(sensitivity = sensitivity(), handler = handler, output = output)
+        val created = createSource(sensitivity(), handler, output)
         if (created == null || !created.start()) {
             Log.w(TAG, "No usable step source")
             onActiveSource(null)

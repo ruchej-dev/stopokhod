@@ -2,6 +2,7 @@ package com.stopokhod.app.core.data.di
 
 import android.content.Context
 import com.stopokhod.app.core.data.LegacySteps
+import com.stopokhod.app.core.data.RoomStepRepository
 import com.stopokhod.app.core.data.SharedPreferencesLegacySteps
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.local.MetaDao
@@ -60,7 +61,7 @@ internal object DataModule {
         @ApplicationScope scope: CoroutineScope,
         legacy: LegacySteps,
     ): StepRepository =
-        StepRepository(
+        RoomStepRepository(
             dao = dao,
             metaDao = metaDao,
             clock = clock,

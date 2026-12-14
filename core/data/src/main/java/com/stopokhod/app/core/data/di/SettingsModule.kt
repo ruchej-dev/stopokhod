@@ -3,6 +3,7 @@ package com.stopokhod.app.core.data.di
 import android.content.Context
 import androidx.datastore.core.DataStore
 import com.stopokhod.app.core.data.settings.AppIconGateway
+import com.stopokhod.app.core.data.settings.DataStoreSettingsRepository
 import com.stopokhod.app.core.data.settings.LegacySettings
 import com.stopokhod.app.core.data.settings.Settings
 import com.stopokhod.app.core.data.settings.SettingsDataStoreFactory
@@ -47,7 +48,7 @@ internal object SettingsModule {
         appIcons: AppIconGateway,
         @ApplicationScope scope: CoroutineScope,
     ): SettingsRepository =
-        SettingsRepository(
+        DataStoreSettingsRepository(
             store = store,
             legacy = legacy,
             appIcons = appIcons,

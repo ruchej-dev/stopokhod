@@ -1,0 +1,199 @@
+package com.stopokhod.app.feature.settings
+
+import app.cash.turbine.test
+import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.Sensitivity
+import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.UserSettings
+import com.stopokhod.app.core.model.Weight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+import java.time.LocalDate
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModelTest {
+    private val settings = FakeSettingsRepository()
+    private val steps = FakeSettingsSteps()
+    private val viewModel by lazy { SettingsViewModel(settings, steps) }
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `the initial state mirrors the stored settings`() =
+        runTest {
+            settings.update { it.copy(goal = Goal.of(12_000), sensitivity = Sensitivity.of(80)) }
+
+            viewModel.uiState.test {
+                val state = awaitItem()
+                assertEquals(12_000, state.goal.steps)
+                assertEquals(80, state.sensitivity.value)
+                assertFalse(state.saveFailed)
+                assertFalse(state.iconChangeFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `each slider event is saved through the repository`() =
+        runTest {
+            viewModel.setGoal(15_000)
+            viewModel.setWeight(82f)
+            viewModel.setStepLength(70f)
+            viewModel.setSensitivity(60)
+
+            val stored = settings.current()
+            assertEquals(15_000, stored.goal.steps)
+            assertEquals(82f, stored.weight.kilograms)
+            assertEquals(70f, stored.stepLength.centimeters)
+            assertEquals(60, stored.sensitivity.value)
+        }
+
+    @Test
+    fun `a failed save is visible in the state and clears after a success`() =
+        runTest {
+            settings.failNext = true
+
+            viewModel.uiState.test {
+                assertFalse(awaitItem().saveFailed)
+
+                viewModel.setGoal(11_000)
+                assertTrue(awaitItem().saveFailed)
+
+                viewModel.setGoal(12_000)
+                assertFalse(awaitItem().saveFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed icon switch is visible and keeps the previous icon`() =
+        runTest {
+            settings.failIcon = true
+
+            viewModel.uiState.test {
+                assertEquals(AppIcon.DEFAULT, awaitItem().appIcon)
+
+                viewModel.setAppIcon(AppIcon.CHIBI)
+                val state = awaitItem()
+                assertTrue(state.iconChangeFailed)
+                assertEquals(AppIcon.DEFAULT, state.appIcon)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a successful icon switch is stored and shown`() =
+        runTest {
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.setAppIcon(AppIcon.HEAD)
+                val state = awaitItem()
+                assertFalse(state.iconChangeFailed)
+                assertEquals(AppIcon.HEAD, state.appIcon)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `resetting today goes to the step repository`() {
+        viewModel.resetToday()
+
+        assertEquals(1, steps.resets)
+    }
+
+    private class FakeSettingsRepository : SettingsRepository {
+        private val settingsFlow = MutableStateFlow(UserSettings())
+        override val settings: StateFlow<UserSettings> = settingsFlow
+        override val goal: StateFlow<Goal> = MutableStateFlow(UserSettings().goal)
+        override val weight: StateFlow<Weight> = MutableStateFlow(UserSettings().weight)
+        override val stepLength: StateFlow<StepLength> = MutableStateFlow(UserSettings().stepLength)
+        override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
+        override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
+        override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+        var failNext = false
+        var failIcon = false
+
+        fun update(transform: (UserSettings) -> UserSettings) {
+            settingsFlow.value = transform(settingsFlow.value)
+        }
+
+        private fun write(transform: (UserSettings) -> UserSettings): Result<Unit> {
+            if (failNext) {
+                failNext = false
+                return Result.failure(IOException("disk full"))
+            }
+            update(transform)
+            return Result.success(Unit)
+        }
+
+        override suspend fun initialize() = Unit
+
+        override suspend fun current(): UserSettings = settingsFlow.value
+
+        override suspend fun setGoal(steps: Int) = write { it.copy(goal = Goal.of(steps)) }
+
+        override suspend fun setWeight(kilograms: Float) = write { it.copy(weight = Weight.of(kilograms)) }
+
+        override suspend fun setStepLength(centimeters: Float) =
+            write { it.copy(stepLength = StepLength.of(centimeters)) }
+
+        override suspend fun setSensitivity(points: Int) = write { it.copy(sensitivity = Sensitivity.of(points)) }
+
+        override suspend fun setTrackingPaused(paused: Boolean) = write { it.copy(trackingPaused = paused) }
+
+        override suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
+            if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))
+            return write { it.copy(appIcon = icon) }
+        }
+    }
+
+    private class FakeSettingsSteps : StepRepository {
+        override val today: StateFlow<StepDay> = MutableStateFlow(StepDay(LocalDate.of(2024, 5, 15), 0))
+        override val history: StateFlow<List<StepDay>> = MutableStateFlow(emptyList())
+        var resets = 0
+
+        override fun initialize() = Unit
+
+        override fun syncDay() = Unit
+
+        override fun onRawCounter(
+            raw: Float,
+            sensitivity: Sensitivity,
+        ): Int = 0
+
+        override fun addSteps(
+            delta: Int,
+            sensitivity: Sensitivity,
+        ): Int = 0
+
+        override fun resetToday() {
+            resets++
+        }
+    }
+}

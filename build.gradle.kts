@@ -2,6 +2,7 @@ import com.android.build.api.dsl.LibraryExtension
 import com.diffplug.gradle.spotless.SpotlessExtension
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.extensions.DetektExtension
+import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -15,13 +16,73 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.protobuf) apply false
     alias(libs.plugins.hilt) apply false
+    alias(libs.plugins.kover) apply false
 }
+
+// Coverage gate for the core modules (docs/REFACTOR_PLAN.md R4.1).
+val coreCoverageModules = setOf(":core:model", ":core:data", ":core:sensor", ":core:tracking")
+val CORE_COVERAGE_MIN_PERCENT = 70
 
 // Shared configuration for every module: static analysis, formatting and the Android library
 // defaults. Application-only settings (signing, release shrinking, version) stay in :app.
 subprojects {
     apply(plugin = "dev.detekt")
     apply(plugin = "com.diffplug.spotless")
+    apply(plugin = "org.jetbrains.kotlinx.kover")
+
+    configure<KoverProjectExtension> {
+        reports {
+            filters {
+                excludes {
+                    androidGeneratedClasses()
+                    // Generated Hilt/Room/proto/resource code is not application logic.
+                    classes(
+                        "*_Factory",
+                        "*_Factory$*",
+                        "*_Impl",
+                        "*_Impl$*",
+                        "*_MembersInjector",
+                        "hilt_aggregated_deps.*",
+                        "*.di.HiltWrapper_*",
+                        "*.BuildConfig",
+                        "*.R",
+                        "*.R$*",
+                        "*.settings.Settings",
+                        "*.settings.Settings$*",
+                        "*.settings.SettingsProto",
+                        "*.settings.AppIconVariant",
+                        "*.settings.AppIconVariant$*",
+                    )
+                }
+            }
+            if (project.path == ":core:tracking") {
+                filters {
+                    excludes {
+                        // Android framework entry points (Service, BroadcastReceiver, sensor session
+                        // glue) are exercised on the emulator; their logic is covered through the
+                        // extracted StepSourceController/StepRecorder/StepBuffer/StepNotification.
+                        classes(
+                            "com.stopokhod.app.core.tracking.StepCounterService",
+                            "com.stopokhod.app.core.tracking.StepCounterService$*",
+                            "com.stopokhod.app.core.tracking.StepTrackingSession",
+                            "com.stopokhod.app.core.tracking.StepTrackingSession$*",
+                            "com.stopokhod.app.core.tracking.TrackingForegroundKt",
+                            "com.stopokhod.app.core.tracking.BootReceiver",
+                            "com.stopokhod.app.core.tracking.BootReceiver$*",
+                            "com.stopokhod.app.core.tracking.DayChangeReceiver",
+                        )
+                    }
+                }
+            }
+            if (project.path in coreCoverageModules) {
+                verify {
+                    rule {
+                        minBound(CORE_COVERAGE_MIN_PERCENT)
+                    }
+                }
+            }
+        }
+    }
 
     configure<DetektExtension> {
         buildUponDefaultConfig = true
