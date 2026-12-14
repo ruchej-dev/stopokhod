@@ -10,6 +10,7 @@ complexity:
     allowedConstructorParameters: 8
   TooManyFunctions:
     allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 15
   ComplexInterface:
     active: false
 
