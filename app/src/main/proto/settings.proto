@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package stopokhod.settings;
+
+option java_package = "com.stopokhod.app.data.settings";
+option java_multiple_files = true;
+option java_outer_classname = "SettingsProto";
+
+// User settings persisted with Proto DataStore (docs/REFACTOR_PLAN.md R2.2).
+//
+// Field numbers are part of the on-disk contract: never reuse or renumber them. Proto3 has no
+// presence for scalars, so zero means "not set" and readers apply the product defaults. A fresh
+// install and an upgrade from SharedPreferences therefore share one code path.
+message Settings {
+  // Schema version of this file. 0 means "no versioned data yet": either a brand new file or a
+  // legacy SharedPreferences migration that has not run. Every write stamps the current version,
+  // which makes the migration idempotent.
+  int32 schema_version = 1;
+
+  // Daily step goal in steps.
+  int32 goal = 2;
+
+  // Body weight in kilograms.
+  float weight_kg = 3;
+
+  // Average step length in centimetres.
+  float step_length_cm = 4;
+
+  // Step detection sensitivity, 1..100.
+  int32 sensitivity = 5;
+
+  // Selected launcher icon.
+  AppIconVariant app_icon = 6;
+}
+
+// Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the
+// persisted meaning of a value.
+enum AppIconVariant {
+  APP_ICON_VARIANT_UNSPECIFIED = 0;
+  APP_ICON_VARIANT_WARM = 1;
+  APP_ICON_VARIANT_BADGE = 2;
+  APP_ICON_VARIANT_CHIBI = 3;
+  APP_ICON_VARIANT_HEAD = 4;
+}

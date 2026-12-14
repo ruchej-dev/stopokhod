@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.protobuf)
 }
 
 // Release signing parameters live in keystore.properties (git-ignored).
@@ -109,6 +110,21 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+protobuf {
+    protoc {
+        // Pinned compiler: generated code must match protobuf-javalite at runtime.
+        artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}"
+    }
+    generateProtoTasks {
+        all().configureEach {
+            builtins {
+                // Lite runtime: the full protobuf runtime is several times larger and unused here.
+                create("java") { option("lite") }
+            }
+        }
+    }
+}
+
 detekt {
     buildUponDefaultConfig = true
     parallel = true
@@ -151,6 +167,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore)
+    implementation(libs.protobuf.javalite)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
