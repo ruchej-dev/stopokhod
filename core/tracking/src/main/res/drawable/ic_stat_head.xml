@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar / notification icon: monochrome silhouette of the turtle's head with its
+     headband and shell edge (matches the "Head" launcher icon). White on transparent,
+     24dp grid, bold shapes so the eye and headband stay readable at status bar size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0.30 18.70 a4.50 4.80 0 1 1 9.00 0 a4.50 4.80 0 1 1 -9.00 0 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.50"
+        android:strokeLineCap="round"
+        android:pathData="M11.10 14.16 Q6.85 18.07 4.98 20.11" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M6.00 9.40 a8.50 8.50 0 1 1 17.00 0 a8.50 8.50 0 1 1 -17.00 0 Z
+        M9.97 5.16 L17.44 3.84 A1.20 1.20 0 0 1 18.83 4.81 L18.83 4.81 A1.20 1.20 0 0 1 17.86 6.20 L10.38 7.52 A1.20 1.20 0 0 1 8.99 6.55 L8.99 6.55 A1.20 1.20 0 0 1 9.97 5.16 Z
+        M15.19 10.25 a2.20 2.20 0 1 0 4.40 0 a2.20 2.20 0 1 0 -4.40 0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.60 5.20 a1.80 1.80 0 1 1 3.60 0 a1.80 1.80 0 1 1 -3.60 0 Z" />
+</vector>

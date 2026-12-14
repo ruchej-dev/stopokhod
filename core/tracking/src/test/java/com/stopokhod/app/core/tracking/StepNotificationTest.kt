@@ -43,6 +43,7 @@ class StepNotificationTest {
             notification.extras.getString(Notification.EXTRA_TITLE),
         )
         assertEquals("1,234 steps today", notification.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(R.drawable.ic_stat_head, notification.smallIcon?.resId)
         assertEquals(1, notification.actions.size)
         assertEquals(
             context.getString(R.string.notification_action_stop),

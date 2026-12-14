@@ -132,7 +132,7 @@ O*, B* используются ниже для трассировки). Пра�
   `StepRepository`, `SettingsRepository`, `DeviceCapabilities` конструктором. В сервисе
   `lateinit` заменены на `getSystemService`-геттеры/`lazy`/nullable `Handler`.
 - **Манифест-компоненты в `core:tracking`**: сервис и ресиверы объявлены в манифесте библиотеки
-  (мержатся в `:app`), `ic_stat_steps` и строки нотификации переехали туда же. Нотификация
+  (мержатся в `:app`), `ic_stat_head` (силуэт головы черепашки) и строки нотификации переехали туда же. Нотификация
   открывает приложение через `PackageManager.getLaunchIntentForPackage`, чтобы `core:tracking`
   не зависел от `:app` и `MainActivity`; клик проверен на эмуляторе. `FOREGROUND_SERVICE_TYPE_HEALTH`
   используется только на API 34+ (на 30–33 передаётся 0) — это заодно закрыло lint `InlinedApi`.

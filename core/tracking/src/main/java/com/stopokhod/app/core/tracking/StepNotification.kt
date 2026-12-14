@@ -39,7 +39,7 @@ internal class StepNotification(
     private val builder: NotificationCompat.Builder by lazy {
         NotificationCompat
             .Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_steps)
+            .setSmallIcon(R.drawable.ic_stat_head)
             .setContentTitle(context.getString(R.string.notification_title))
             .setOngoing(true)
             .setSilent(true)
