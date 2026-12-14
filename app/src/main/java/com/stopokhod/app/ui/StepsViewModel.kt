@@ -57,7 +57,7 @@ class StepsViewModel(
 
     fun setSensitivity(value: Int) = settingsRepo.setSensitivity(value)
 
-    fun setAppIcon(icon: AppIcon) = settingsRepo.setAppIcon(icon)
+    fun setAppIcon(icon: AppIcon): Boolean = settingsRepo.setAppIcon(icon)
 
     fun resetToday() = stepsRepo.resetToday()
 

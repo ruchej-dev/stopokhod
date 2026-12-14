@@ -101,6 +101,7 @@
     <string name="settings_sensitivity_high">Высокая: засчитываются даже лёгкие шаги, но выше риск ложных срабатываний.</string>
     <string name="settings_sensitivity_note">Влияет на расчёт по акселерометру и на фильтр «мусорных» значений аппаратного счётчика. Применяется сразу, перезапуск не нужен.</string>
     <string name="settings_section_icon">Иконка приложения</string>
+    <string name="settings_icon_error">Не удалось сменить иконку приложения. Попробуйте ещё раз.</string>
     <string name="settings_icon_desc">Выберите, как приложение выглядит на рабочем столе. Ярлык в лаунчере обновляется с небольшой задержкой, иногда его нужно перетащить на рабочий стол заново.</string>
 
     <!-- Step sources -->
@@ -118,6 +119,12 @@
     <string name="icon_badge">Эмблема</string>
     <string name="icon_chibi">Чиби</string>
     <string name="icon_head">Портрет</string>
+
+    <!-- Permissions -->
+    <string name="permission_title">Подсчёт выключен</string>
+    <string name="permission_body">Стопоходу нужно разрешение на физическую активность, чтобы читать датчики шагов. Без него шаги не считаются.</string>
+    <string name="permission_grant">Разрешить</string>
+    <string name="permission_open_settings">Открыть настройки приложения</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">Подсчёт шагов</string>

@@ -2,6 +2,7 @@ package com.stopokhod.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,21 +54,33 @@ class SettingsRepository(
         prefs.edit().putInt(KEY_SENSITIVITY, _sensitivity.value).apply()
     }
 
-    /** Меняет иконку в лаунчере и запоминает выбор. */
-    fun setAppIcon(icon: AppIcon) {
-        AppIconManager.apply(appContext, icon)
+    /**
+     * Switches the launcher icon and remembers the choice.
+     *
+     * Returns false when the launcher icon could not be changed; the stored choice is left
+     * untouched in that case so the UI can report the failure.
+     */
+    fun setAppIcon(icon: AppIcon): Boolean {
+        val result = AppIconManager.apply(appContext, icon)
+        if (result.isFailure) {
+            Log.w(TAG, "Cannot switch the launcher icon to ${icon.name}", result.exceptionOrNull())
+            return false
+        }
         _appIcon.value = icon
         prefs.edit().putString(KEY_ICON, icon.name).apply()
+        return true
     }
 
-    /** Приводит иконку в лаунчере к сохранённому выбору (после обновления/переустановки). */
+    /** Restores the stored launcher icon after an update or reinstall. */
     fun applyStoredIcon() {
-        if (AppIconManager.current(appContext) != _appIcon.value) {
-            AppIconManager.apply(appContext, _appIcon.value)
+        if (AppIconManager.current(appContext) == _appIcon.value) return
+        AppIconManager.apply(appContext, _appIcon.value).onFailure {
+            Log.w(TAG, "Cannot restore the launcher icon ${_appIcon.value.name}", it)
         }
     }
 
     private companion object {
+        const val TAG = "SettingsRepository"
         const val KEY_GOAL = "goal"
         const val KEY_WEIGHT = "weight"
         const val KEY_STEP = "step_length"

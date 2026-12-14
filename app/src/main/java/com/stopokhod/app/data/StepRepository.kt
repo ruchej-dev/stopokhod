@@ -2,6 +2,7 @@ package com.stopokhod.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -119,9 +120,12 @@ class StepRepository(
             .split(';')
             .mapNotNull { entry ->
                 val parts = entry.split(':')
-                if (parts.size != 2) return@mapNotNull null
-                val value = parts[1].toIntOrNull() ?: return@mapNotNull null
-                parts[0] to value
+                val steps = parts.getOrNull(1)?.toIntOrNull()
+                if (parts.size != 2 || steps == null) {
+                    Log.w(TAG, "Skipping malformed history entry: $entry")
+                    return@mapNotNull null
+                }
+                parts[0] to steps
             }.toMap()
     }
 
@@ -137,6 +141,7 @@ class StepRepository(
     private fun today(): String = clock.today().toString()
 
     private companion object {
+        const val TAG = "StepRepository"
         const val KEY_DAY = "day"
         const val KEY_TODAY = "today_steps"
         const val KEY_LAST_RAW = "last_raw"

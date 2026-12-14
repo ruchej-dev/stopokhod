@@ -95,6 +95,7 @@
     <string name="settings_sensitivity_high">High: even light steps are counted, but false positives are more likely.</string>
     <string name="settings_sensitivity_note">Affects the accelerometer calculation and the filter for implausible hardware counter values. Applied immediately, no restart needed.</string>
     <string name="settings_section_icon">App icon</string>
+    <string name="settings_icon_error">The launcher icon could not be changed. Please try again.</string>
     <string name="settings_icon_desc">Choose how the app looks on the home screen. The launcher shortcut updates with a short delay; sometimes you need to drag it to the home screen again.</string>
 
     <!-- Step sources -->
@@ -112,6 +113,12 @@
     <string name="icon_badge">Badge</string>
     <string name="icon_chibi">Chibi</string>
     <string name="icon_head">Portrait</string>
+
+    <!-- Permissions -->
+    <string name="permission_title">Tracking is off</string>
+    <string name="permission_body">Stopokhod needs the physical activity permission to read step sensors. Without it steps are not counted.</string>
+    <string name="permission_grant">Grant permission</string>
+    <string name="permission_open_settings">Open app settings</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">Step counting</string>

@@ -22,6 +22,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +56,7 @@ fun SettingsScreen(
     val sensitivity by viewModel.sensitivity.collectAsStateWithLifecycle()
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     val locale = currentLocale()
+    var iconChangeFailed by remember { mutableStateOf(false) }
 
     Column(
         modifier =
@@ -153,12 +157,20 @@ fun SettingsScreen(
                         IconOption(
                             icon = icon,
                             selected = appIcon == icon,
-                            onSelect = { viewModel.setAppIcon(icon) },
+                            onSelect = { iconChangeFailed = !viewModel.setAppIcon(icon) },
                             modifier = Modifier.weight(1f),
                         )
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
+            }
+            if (iconChangeFailed) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_icon_error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
 

@@ -28,6 +28,7 @@ import com.stopokhod.app.StopokhodApplication
 import com.stopokhod.app.data.DeviceCapabilities
 import com.stopokhod.app.data.Sensitivity
 import com.stopokhod.app.data.StepSourceType
+import com.stopokhod.app.data.TrackingPermissions
 import com.stopokhod.app.sensor.AccelerometerStepDetector
 import com.stopokhod.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +72,13 @@ class StepCounterService :
 
     override fun onCreate() {
         super.onCreate()
+        if (!TrackingPermissions.hasActivityRecognition(this)) {
+            Log.w(TAG, "ACTIVITY_RECOGNITION is not granted; tracking is not started")
+            app.stepRepository.setActiveSource(StepSourceType.NONE)
+            stopSelf()
+            return
+        }
+
         sensorHandler = Handler(sensorThread.looper)
         notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         createChannel()
@@ -83,9 +91,13 @@ class StepCounterService :
                 buildNotification(app.stepRepository.todaySteps.value),
                 type,
             )
-        } catch (e: Exception) {
-            // Android 14+: starting an FGS without the required permission throws.
-            Log.e(TAG, "Cannot switch to the foreground", e)
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Missing permission to start a health foreground service", e)
+            stopSelf()
+            return
+        } catch (e: IllegalStateException) {
+            // Android 12+: background starts can be rejected by the system.
+            Log.e(TAG, "The system rejected the foreground service start", e)
             stopSelf()
             return
         }

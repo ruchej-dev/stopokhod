@@ -39,6 +39,7 @@ import com.stopokhod.app.ui.formatInt
 fun TodayScreen(
     viewModel: StepsViewModel,
     onOpenSettings: () -> Unit,
+    permissionGranted: Boolean = true,
 ) {
     val steps by viewModel.todaySteps.collectAsStateWithLifecycle()
     val goal by viewModel.goal.collectAsStateWithLifecycle()
@@ -120,7 +121,7 @@ fun TodayScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-        } else {
+        } else if (permissionGranted) {
             Spacer(Modifier.height(16.dp))
             SectionCard(title = stringResource(R.string.today_source_title)) {
                 Text(
