@@ -16,6 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
+import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.data.diagnostics.CrashContext
 import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.tracking.TrackingIntents
@@ -32,6 +35,7 @@ class MainActivity : ComponentActivity() {
     }
     private val stepRepository: StepRepository get() = entryPoint.stepRepository()
     private val trackingController: TrackingController get() = entryPoint.trackingController()
+    private val analytics get() = entryPoint.analyticsTracker()
 
     private var permissionState by mutableStateOf(PermissionUiState())
     private var openToday by mutableStateOf(false)
@@ -46,6 +50,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        CrashContext.mark(CrashComponent.APP)
+        analytics.track(AnalyticsEvent.APP_OPENED)
         enableEdgeToEdge()
         refreshPermissionState()
         openToday = consumeOpenToday(intent)

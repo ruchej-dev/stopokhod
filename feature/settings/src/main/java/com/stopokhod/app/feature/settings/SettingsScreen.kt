@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,16 +32,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.core.data.diagnostics.CrashComponent
 import com.stopokhod.app.core.data.settings.SettingsSpec
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.formatTimestamp
 import com.stopokhod.app.core.model.AppIcon
 
 @Composable
@@ -56,6 +63,9 @@ fun SettingsRoute(
         onSensitivityChange = viewModel::setSensitivity,
         onAppIconSelect = viewModel::setAppIcon,
         onResetToday = viewModel::resetToday,
+        onCrashReportsOptOutChange = viewModel::setCrashReportsOptOut,
+        onAnalyticsOptInChange = viewModel::setAnalyticsOptIn,
+        onClearCrashReport = viewModel::clearCrashReport,
     )
 }
 
@@ -69,6 +79,9 @@ fun SettingsScreen(
     onSensitivityChange: (Int) -> Unit,
     onAppIconSelect: (AppIcon) -> Unit,
     onResetToday: () -> Unit,
+    onCrashReportsOptOutChange: (Boolean) -> Unit = {},
+    onAnalyticsOptInChange: (Boolean) -> Unit = {},
+    onClearCrashReport: () -> Unit = {},
 ) {
     val locale = currentLocale()
 
@@ -193,6 +206,16 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        DiagnosticsSection(
+            state = state,
+            locale = locale,
+            onCrashReportsOptOutChange = onCrashReportsOptOutChange,
+            onAnalyticsOptInChange = onAnalyticsOptInChange,
+            onClearCrashReport = onClearCrashReport,
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         OutlinedButton(
             onClick = onResetToday,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_reset_today"),
@@ -250,3 +273,129 @@ private fun IconOption(
         )
     }
 }
+
+@Composable
+private fun DiagnosticsSection(
+    state: SettingsUiState,
+    locale: java.util.Locale,
+    onCrashReportsOptOutChange: (Boolean) -> Unit,
+    onAnalyticsOptInChange: (Boolean) -> Unit,
+    onClearCrashReport: () -> Unit,
+) {
+    SectionCard(
+        title = stringResource(R.string.settings_section_diagnostics),
+        modifier = Modifier.testTag("settings_diagnostics"),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_privacy_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        ToggleRow(
+            title = stringResource(R.string.settings_crash_reports_title),
+            description = stringResource(R.string.settings_crash_reports_desc),
+            checked = !state.crashReportsOptOut,
+            onCheckedChange = { checked -> onCrashReportsOptOutChange(!checked) },
+            testTag = "settings_crash_reports",
+        )
+        ToggleRow(
+            title = stringResource(R.string.settings_analytics_title),
+            description = stringResource(R.string.settings_analytics_desc),
+            checked = state.analyticsOptIn,
+            onCheckedChange = onAnalyticsOptInChange,
+            testTag = "settings_analytics",
+        )
+        state.lastCrash?.let { report ->
+            CrashReportBlock(report = report, locale = locale, onClearCrashReport = onClearCrashReport)
+        }
+    }
+}
+
+@Composable
+private fun CrashReportBlock(
+    report: com.stopokhod.app.core.data.diagnostics.CrashReport,
+    locale: java.util.Locale,
+    onClearCrashReport: () -> Unit,
+) {
+    Spacer(Modifier.height(12.dp))
+    val component =
+        stringResource(
+            if (report.component == CrashComponent.SERVICE) {
+                R.string.settings_crash_component_service
+            } else {
+                R.string.settings_crash_component_app
+            },
+        )
+    Text(
+        text = stringResource(R.string.settings_last_crash_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.testTag("settings_crash_title"),
+    )
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text =
+            stringResource(
+                R.string.settings_crash_summary,
+                formatTimestamp(report.occurredAt, locale),
+                component,
+                report.exceptionType,
+            ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(8.dp))
+    SelectionContainer {
+        Text(
+            text = report.format(),
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            maxLines = MAX_CRASH_REPORT_LINES,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("settings_crash_report"),
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(
+        onClick = onClearCrashReport,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_crash_clear"),
+    ) {
+        Text(stringResource(R.string.settings_crash_clear))
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(vertical = 6.dp)
+                .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag("${testTag}_toggle"),
+        )
+    }
+}
+
+private const val MAX_CRASH_REPORT_LINES = 12

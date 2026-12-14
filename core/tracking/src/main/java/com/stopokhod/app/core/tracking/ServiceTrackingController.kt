@@ -2,6 +2,8 @@ package com.stopokhod.app.core.tracking
 
 import android.content.Context
 import android.util.Log
+import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
+import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.data.tracking.TrackingStateStore
@@ -22,6 +24,7 @@ internal class ServiceTrackingController
         @ApplicationContext private val context: Context,
         private val settings: SettingsRepository,
         private val stateStore: TrackingStateStore,
+        private val analytics: AnalyticsTracker,
     ) : TrackingController {
         override suspend fun startIfAllowed() {
             if (settings.current().trackingPaused) {
@@ -48,12 +51,14 @@ internal class ServiceTrackingController
                 return
             }
             startService()
+            analytics.track(AnalyticsEvent.TRACKING_STARTED)
         }
 
         override suspend fun stop() {
             settings.setTrackingPaused(true)
             stateStore.set(TrackingState.Stopped)
             StepCounterService.stop(context)
+            analytics.track(AnalyticsEvent.TRACKING_STOPPED)
         }
 
         private fun startService() {

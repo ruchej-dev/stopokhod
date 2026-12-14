@@ -30,6 +30,10 @@ interface SettingsRepository {
 
     val trackingPaused: StateFlow<Boolean>
 
+    val crashReportsOptOut: StateFlow<Boolean>
+
+    val analyticsOptIn: StateFlow<Boolean>
+
     /** Imports legacy settings and restores the stored launcher icon; call once per process. */
     suspend fun initialize()
 
@@ -45,6 +49,10 @@ interface SettingsRepository {
     suspend fun setSensitivity(points: Int): Result<Unit>
 
     suspend fun setTrackingPaused(paused: Boolean): Result<Unit>
+
+    suspend fun setCrashReportsOptOut(optOut: Boolean): Result<Unit>
+
+    suspend fun setAnalyticsOptIn(optIn: Boolean): Result<Unit>
 
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>

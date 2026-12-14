@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.data.diagnostics.CrashContext
 import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.tracking.di.TrackingEntryPoint
 import dagger.hilt.EntryPoints
@@ -32,6 +34,7 @@ class StepCounterService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashContext.mark(CrashComponent.SERVICE)
         if (!session.start()) stopSelf()
     }
 

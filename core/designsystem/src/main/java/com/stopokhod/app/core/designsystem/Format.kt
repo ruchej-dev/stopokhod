@@ -3,8 +3,11 @@ package com.stopokhod.app.core.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -32,6 +35,18 @@ fun formatDate(
     date: LocalDate,
     locale: Locale,
 ): String = date.format(DateTimeFormatter.ofPattern("d MMM", locale))
+
+/** Locale-aware date and time for timestamps such as crash reports. */
+fun formatTimestamp(
+    instant: Instant,
+    locale: Locale,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): String =
+    DateTimeFormatter
+        .ofLocalizedDateTime(FormatStyle.MEDIUM)
+        .withLocale(locale)
+        .withZone(zoneId)
+        .format(instant)
 
 fun formatWeekdayShort(
     date: LocalDate,

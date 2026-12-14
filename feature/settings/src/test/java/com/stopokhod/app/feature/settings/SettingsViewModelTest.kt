@@ -2,6 +2,9 @@ package com.stopokhod.app.feature.settings
 
 import app.cash.turbine.test
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.data.diagnostics.CrashReport
+import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.Goal
@@ -25,13 +28,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
     private val settings = FakeSettingsRepository()
     private val steps = FakeSettingsSteps()
-    private val viewModel by lazy { SettingsViewModel(settings, steps) }
+    private val crashReporting = FakeCrashReporting()
+    private val viewModel by lazy { SettingsViewModel(settings, steps, crashReporting) }
+    private val sampleCrash =
+        CrashReport(
+            occurredAt = Instant.parse("2024-05-15T10:15:30Z"),
+            component = CrashComponent.SERVICE,
+            threadName = "main",
+            exceptionType = "java.lang.IllegalStateException",
+            stackTrace = "java.lang.IllegalStateException\n\tat Example.run(Example.kt:1)",
+            appVersion = "1.0.0 (1)",
+        )
 
     @Before
     fun setUp() {
@@ -127,6 +141,61 @@ class SettingsViewModelTest {
         assertEquals(1, steps.resets)
     }
 
+    @Test
+    fun `opting out of crash reports saves the flag and deletes the report`() =
+        runTest {
+            crashReporting.reportFlow.value = sampleCrash
+
+            viewModel.uiState.test {
+                assertEquals(sampleCrash, awaitItem().lastCrash)
+
+                viewModel.setCrashReportsOptOut(true)
+                val state = awaitItem()
+                assertTrue(state.crashReportsOptOut)
+                assertEquals(1, crashReporting.clearCalls)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `analytics opt-in is stored and shown`() =
+        runTest {
+            viewModel.uiState.test {
+                assertFalse(awaitItem().analyticsOptIn)
+
+                viewModel.setAnalyticsOptIn(true)
+                assertTrue(awaitItem().analyticsOptIn)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `clearing the crash report removes it from the state`() =
+        runTest {
+            crashReporting.reportFlow.value = sampleCrash
+
+            viewModel.uiState.test {
+                assertEquals(sampleCrash, awaitItem().lastCrash)
+
+                viewModel.clearCrashReport()
+                assertEquals(null, awaitItem().lastCrash)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    private class FakeCrashReporting : CrashReporting {
+        val reportFlow = MutableStateFlow<CrashReport?>(null)
+        override val lastReport: StateFlow<CrashReport?> = reportFlow
+        var clearCalls = 0
+
+        override fun install() = Unit
+
+        override fun clear() {
+            clearCalls++
+            reportFlow.value = null
+        }
+    }
+
     private class FakeSettingsRepository : SettingsRepository {
         private val settingsFlow = MutableStateFlow(UserSettings())
         override val settings: StateFlow<UserSettings> = settingsFlow
@@ -136,6 +205,8 @@ class SettingsViewModelTest {
         override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
         override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+        override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
+        override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
         var failNext = false
         var failIcon = false
 
@@ -166,6 +237,10 @@ class SettingsViewModelTest {
         override suspend fun setSensitivity(points: Int) = write { it.copy(sensitivity = Sensitivity.of(points)) }
 
         override suspend fun setTrackingPaused(paused: Boolean) = write { it.copy(trackingPaused = paused) }
+
+        override suspend fun setCrashReportsOptOut(optOut: Boolean) = write { it.copy(crashReportsOptOut = optOut) }
+
+        override suspend fun setAnalyticsOptIn(optIn: Boolean) = write { it.copy(analyticsOptIn = optIn) }
 
         override suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
             if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))

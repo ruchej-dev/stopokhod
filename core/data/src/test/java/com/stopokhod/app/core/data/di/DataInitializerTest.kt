@@ -74,6 +74,8 @@ class DataInitializerTest {
         override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
         override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+        override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
+        override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
         var initialized = 0
 
         override suspend fun initialize() {
@@ -91,6 +93,10 @@ class DataInitializerTest {
         override suspend fun setSensitivity(points: Int) = Result.success(Unit)
 
         override suspend fun setTrackingPaused(paused: Boolean) = Result.success(Unit)
+
+        override suspend fun setCrashReportsOptOut(optOut: Boolean) = Result.success(Unit)
+
+        override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
     }

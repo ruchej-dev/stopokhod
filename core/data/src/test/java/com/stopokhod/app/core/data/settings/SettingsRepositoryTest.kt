@@ -100,6 +100,22 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `privacy flags are stored and read back`() =
+        runTest {
+            repository.initialize()
+
+            assertTrue(repository.setCrashReportsOptOut(true).isSuccess)
+            assertTrue(repository.setAnalyticsOptIn(true).isSuccess)
+
+            val stored = storedFile()
+            assertTrue(stored.crashReportsOptOut)
+            assertTrue(stored.analyticsOptIn)
+            val current = repository.current()
+            assertTrue(current.crashReportsOptOut)
+            assertTrue(current.analyticsOptIn)
+        }
+
+    @Test
     fun `out of range values are clamped before they are stored`() =
         runTest {
             repository.initialize()

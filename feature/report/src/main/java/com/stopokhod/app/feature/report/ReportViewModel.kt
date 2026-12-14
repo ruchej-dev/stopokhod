@@ -3,6 +3,8 @@ package com.stopokhod.app.feature.report
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
+import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.BuildReport
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,8 +27,13 @@ class ReportViewModel
     constructor(
         private val steps: StepRepository,
         private val settings: SettingsRepository,
+        private val analytics: AnalyticsTracker,
     ) : ViewModel() {
         private val buildReport = BuildReport()
+
+        init {
+            analytics.track(AnalyticsEvent.REPORT_OPENED)
+        }
 
         val uiState: StateFlow<ReportUiState> =
             combine(steps.history, steps.today, settings.goal) { history, today, goal ->

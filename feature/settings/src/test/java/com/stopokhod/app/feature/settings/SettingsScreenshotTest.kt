@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
@@ -48,6 +50,30 @@ class SettingsScreenshotTest {
         }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("$name.png")
+    }
+
+    @Test
+    fun `settings diagnostics with a crash report`() {
+        rule.setContent {
+            SettingsThemed(dark = false, fontScale = 1f) {
+                SettingsScreen(
+                    state = SettingsUiState(analyticsOptIn = true, lastCrash = SAMPLE_CRASH),
+                    onBack = {},
+                    onGoalChange = {},
+                    onStepLengthChange = {},
+                    onWeightChange = {},
+                    onSensitivityChange = {},
+                    onAppIconSelect = {},
+                    onResetToday = {},
+                    onCrashReportsOptOutChange = {},
+                    onAnalyticsOptInChange = {},
+                    onClearCrashReport = {},
+                )
+            }
+        }
+        rule.onNodeWithTag("settings_diagnostics").performScrollTo()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("settings_en_light_diagnostics.png")
     }
 
     @Test

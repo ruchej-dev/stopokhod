@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.AppIcon
 import org.junit.Assert.assertEquals
@@ -17,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 
 /** State coverage of the settings screen: controls, error messages and icon selection. */
 @RunWith(RobolectricTestRunner::class)
@@ -33,6 +36,9 @@ class SettingsScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var selectedIcon: AppIcon? = null
     private var resets = 0
+    private var crashOptOut: Boolean? = null
+    private var analyticsOptIn: Boolean? = null
+    private var clearedCrashes = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -46,6 +52,9 @@ class SettingsScreenTest {
                     onSensitivityChange = {},
                     onAppIconSelect = { selectedIcon = it },
                     onResetToday = { resets++ },
+                    onCrashReportsOptOutChange = { crashOptOut = it },
+                    onAnalyticsOptInChange = { analyticsOptIn = it },
+                    onClearCrashReport = { clearedCrashes++ },
                 )
             }
         }
@@ -79,5 +88,39 @@ class SettingsScreenTest {
 
         rule.onNodeWithTag("settings_reset_today").performScrollTo().performClick()
         assertEquals(1, resets)
+    }
+
+    @Test
+    fun `diagnostics explain privacy and expose both toggles`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_diagnostics").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.settings_privacy_summary)).assertExists()
+        rule.onNodeWithTag("settings_crash_reports_toggle").performScrollTo().performClick()
+        assertEquals(true, crashOptOut)
+        rule.onNodeWithTag("settings_analytics_toggle").performScrollTo().performClick()
+        assertEquals(true, analyticsOptIn)
+    }
+
+    @Test
+    fun `a stored crash report is visible and can be cleared`() {
+        val crash =
+            CrashReport(
+                occurredAt = Instant.parse("2024-05-15T10:15:30Z"),
+                component = CrashComponent.SERVICE,
+                threadName = "main",
+                exceptionType = "java.lang.IllegalStateException",
+                stackTrace = "java.lang.IllegalStateException\n\tat Example.run(Example.kt:1)",
+                appVersion = "1.0.0 (1)",
+            )
+        setState(SettingsUiState(lastCrash = crash))
+
+        rule.onNodeWithTag("settings_crash_title").performScrollTo().assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.settings_crash_component_service), substring = true)
+            .assertExists()
+        rule.onNodeWithTag("settings_crash_report", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("settings_crash_clear").performScrollTo().performClick()
+        assertEquals(1, clearedCrashes)
     }
 }

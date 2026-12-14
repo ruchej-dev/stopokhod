@@ -1,6 +1,8 @@
 package com.stopokhod.app
 
 import android.app.Application
+import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.data.diagnostics.CrashContext
 import com.stopokhod.app.di.AppEntryPoint
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.HiltAndroidApp
@@ -13,6 +15,9 @@ import dagger.hilt.android.HiltAndroidApp
 class StopokhodApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        EntryPoints.get(this, AppEntryPoint::class.java).initializer().initialize()
+        val entryPoint = EntryPoints.get(this, AppEntryPoint::class.java)
+        CrashContext.mark(CrashComponent.APP)
+        entryPoint.crashReporting().install()
+        entryPoint.initializer().initialize()
     }
 }

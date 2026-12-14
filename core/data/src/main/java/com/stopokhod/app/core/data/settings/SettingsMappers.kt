@@ -23,6 +23,8 @@ internal fun Settings.toUserSettings(): UserSettings =
         sensitivity = if (sensitivity > 0) Sensitivity.of(sensitivity) else Sensitivity.Default,
         appIcon = appIcon.toDomain(),
         trackingPaused = trackingPaused,
+        crashReportsOptOut = crashReportsOptOut,
+        analyticsOptIn = analyticsOptIn,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -35,6 +37,8 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setSensitivity(sensitivity.value)
         .setAppIcon(appIcon.toProto())
         .setTrackingPaused(trackingPaused)
+        .setCrashReportsOptOut(crashReportsOptOut)
+        .setAnalyticsOptIn(analyticsOptIn)
         .build()
 
 private fun AppIcon.toProto(): AppIconVariant =

@@ -21,4 +21,8 @@ data class UserSettings(
     val appIcon: AppIcon = AppIcon.DEFAULT,
     /** True when the user explicitly stopped counting; automatic starters must respect it. */
     val trackingPaused: Boolean = false,
+    /** Opt-out of local-only crash reports; enabled by default (docs/REFACTOR_PLAN.md R4.5). */
+    val crashReportsOptOut: Boolean = false,
+    /** Opt-in to anonymous local analytics events; disabled by default. */
+    val analyticsOptIn: Boolean = false,
 )

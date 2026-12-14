@@ -35,6 +35,13 @@ message Settings {
   // True when the user explicitly stopped step counting. False on a fresh install so tracking
   // starts by default; additive field, backwards compatible with older files.
   bool tracking_paused = 7;
+
+  // True when the user opted out of local crash reports (docs/REFACTOR_PLAN.md R4.5).
+  // Reports are stored only on the device and never leave it.
+  bool crash_reports_opt_out = 8;
+
+  // True only when the user explicitly opted in to anonymous local analytics events.
+  bool analytics_opt_in = 9;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the

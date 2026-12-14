@@ -40,7 +40,8 @@ O*, B* используются ниже для трассировки). Пра�
 | R4.2 CI | ✅ | `.github/workflows/ci.yml`: job `quality` (JDK 17, кэш Gradle, unit-тесты, lint/detekt/spotless, Kover-порог, `assembleDebug`, артефакты отчётов) и matrix `emulator-smoke` API 26/36 (`tools/ci-emulator-smoke.sh`: установка, разрешения, запуск, foreground-сервис, рестарт после `force-stop`, отсутствие fatal в logcat); включение branch protection остаётся настройкой репозитория на GitHub |
 | R4.3 Screenshot-тесты | ✅ | Roborazzi 1.82.0 в 4 feature-модулях: 32 эталона (`feature/*/src/test/screenshots`) — en/ru × light/dark × шрифт 100/200%; проверка `./gradlew verifyRoborazziDebug` в CI, обновление `./gradlew recordRoborazziDebug`; `roborazzi.record.filePathStrategy` кладёт эталоны в `outputDir` |
 | R4.4 Производительность | ✅ | `androidx.profileinstaller` 1.4.1 в `:app`, `:baselineprofile` (`BaselineProfileRule`: холодный старт + «Отчёт»/скролл) сгенерировал `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` (закоммичены, `dexLayoutOptimization`); `:benchmark` (`MacrobenchmarkRule`: холодный старт и скролл отчёта, `benchmark` build type) + `benchmark/budgets.json` и `tools/check_benchmark_budget.py`; бюджеты проверяются в CI на API 36; на эмуляторе API 34: старт median 524 мс (бюджет 1500), скролл P90 66.6 мс CPU / 68.8 мс overrun (бюджеты 100/120); попутно найден и исправлен R8-баг protobuf-lite (`schemaVersion_`) в `app/proguard-rules.pro`; AAB 3.8 МБ |
-| R4.5–R5.4 | ⏳ | следующие этапы (дальше R4.5) |
+| R4.5 Наблюдаемость | ✅ | локальный crash reporting без сети и PII (`CrashReporter`: только классы/стек/версия/время/метка `app`/`service`, файл в app-private, opt-out по умолчанию включён; отключение удаляет отчёт), просмотр и удаление отчёта в «Настройки → Диагностика» (en/ru, превью и скриншот `settings_en_light_diagnostics.png`), локальная аналитика только opt-in (4 обезличенных события, off by default), поля proto 8/9, `docs/PRIVACY.md` + раздел в README/README.ru; внешний сервис не нужен, т.к. у приложения нет `INTERNET` permission; 240 тестов |
+| R5.1–R5.4 | ⏳ | следующие этапы (дальше R5.1) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -289,6 +290,41 @@ O*, B* используются ниже для трассировки). Пра�
   max 613 мс; `reportScroll.frameDurationCpuMs` P90 66.6 мс, `frameOverrunMs` P90 68.8 мс;
   `check_benchmark_budget.py` — 4/4 OK. `:app:assembleRelease`/`:app:bundleRelease` зелёные,
   APK 1.88 МБ, AAB 3.99 МБ (baseline.prof внутри, ~9 КБ в сжатом виде).
+
+Технические решения R4.5:
+
+- **Внешнего crash-сервиса нет и не требуется**: пользователь подтвердил, что аккаунтов/ключей
+  нет, а у приложения нет даже разрешения `INTERNET`. Поэтому отчёты о падениях пишутся в
+  app-private файл `files/crash_reports/last_crash.txt`, переживают перезапуск, видны в
+  «Настройки → Диагностика» и удаляются оттуда же.
+- **Приватность по построению**: в отчёт попадают только время, версия, метка компонента
+  (`app`/`service` через `CrashContext`, которую выставляет `MainActivity`/`StepCounterService`),
+  имя потока, класс исключения и stack frames. Тексты исключений (могут содержать пользовательские
+  данные) и причины (`cause`) сохраняются только именами классов; размер ограничен 32 КБ.
+  `CrashReportTest` проверяет, что «секретные» сообщения и числа шагов не попадают в файл.
+- **Opt-out по умолчанию включён**: поле proto `crash_reports_opt_out = 8` (аддитивное, старые
+  файлы читаются как `false`), переключатель в настройках; выключение сбора удаляет сохранённый
+  отчёт (`CrashReporting.clear()`), сам обработчик сохраняет прежний платформенный
+  `UncaughtExceptionHandler` и пробрасывает исключение дальше. Установка — в
+  `StopokhodApplication.onCreate` через `AppEntryPoint`, без полей в Application (A1/A11).
+- **Аналитика только opt-in**: поле `analytics_opt_in = 9`, по умолчанию `false`;
+  `LocalAnalyticsTracker` пишет только имена четырёх событий (`APP_OPENED`, `REPORT_OPENED`,
+  `TRACKING_STARTED`, `TRACKING_STOPPED`) в logcat и память, без параметров и сети; при
+  выключенном флаге `track()` — no-op. События подключены в `MainActivity`, `ReportViewModel` и
+  `ServiceTrackingController`, покрыты тестами с фейковым трекером.
+- **UI**: секция «Диагностика» с пояснением приватности, двумя switch'ами, последним отчётом
+  (selectable monospace, до 12 строк) и кнопкой удаления; строки en/ru, `@Preview` с отчётом и
+  новый эталон `settings_en_light_diagnostics.png`; `SettingsViewModel` получает `CrashReporting`
+  через интерфейс, поэтому тестируется без файлов и handler'а.
+- **Документация**: `docs/PRIVACY.md` (что хранится, что не попадает в отчёты, opt-in/opt-out,
+  разрешения, отсутствие сети) + раздел «Privacy/Приватность» в обоих README.
+- **Проверено**: `./gradlew testDebugUnitTest :core:model:test lintDebug detekt spotlessCheck
+  verifyRoborazziDebug` и Kover-порог по `core:*` зелёные; новые тесты: `CrashReportTest`,
+  `CrashReporterTest`, `LocalAnalyticsTrackerTest`, `SettingsRepositoryTest` (флаги приватности),
+  `SettingsViewModelTest`, `SettingsScreenTest`, `ServiceTrackingControllerTest`, `ReportViewModelTest`.
+  Итого 240 тестов (0 падений), 33 эталона Roborazzi; также локально прогнан `tools/ci-emulator-smoke.sh`
+  на эмуляторе API 34 (запуск через `resolve-activity` лаунчер-алиаса, т.к. `MainActivity` не
+  экспортирована).
 
 ---
 

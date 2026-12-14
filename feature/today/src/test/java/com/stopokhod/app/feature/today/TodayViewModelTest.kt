@@ -159,6 +159,8 @@ class TodayViewModelTest {
         override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
         override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+        override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
+        override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
 
         fun change(updated: UserSettings) {
             settingsFlow.value = updated
@@ -177,6 +179,10 @@ class TodayViewModelTest {
         override suspend fun setSensitivity(points: Int) = Result.success(Unit)
 
         override suspend fun setTrackingPaused(paused: Boolean) = Result.success(Unit)
+
+        override suspend fun setCrashReportsOptOut(optOut: Boolean) = Result.success(Unit)
+
+        override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
     }

@@ -23,4 +23,15 @@
 <string name="icon_chibi">Chibi</string>
 <string name="icon_head">Portrait</string>
 <string name="action_reset_today">Reset today\'s counter</string>
+<string name="settings_section_diagnostics">Diagnostics</string>
+<string name="settings_privacy_summary">Crash reports are stored only on this device: exception class names, stack trace, app version and time. Step counts, settings and personal data never get into them, and nothing is sent anywhere. Analytics stays off unless you turn it on.</string>
+<string name="settings_crash_reports_title">Save crash reports</string>
+<string name="settings_crash_reports_desc">Shows what went wrong in the app or the step service. Turning this off deletes the saved report.</string>
+<string name="settings_analytics_title">Anonymous usage analytics</string>
+<string name="settings_analytics_desc">Only app/report/tracking events, recorded locally; off by default.</string>
+<string name="settings_last_crash_title">Last crash report</string>
+<string name="settings_crash_summary">%1$s · %2$s · %3$s</string>
+<string name="settings_crash_component_app">App</string>
+<string name="settings_crash_component_service">Step service</string>
+<string name="settings_crash_clear">Delete crash report</string>
 </resources>

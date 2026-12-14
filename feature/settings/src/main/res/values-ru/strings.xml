@@ -23,4 +23,15 @@
 <string name="icon_chibi">Чиби</string>
 <string name="icon_head">Портрет</string>
 <string name="action_reset_today">Сбросить счётчик за сегодня</string>
+<string name="settings_section_diagnostics">Диагностика</string>
+<string name="settings_privacy_summary">Отчёты о падениях хранятся только на этом устройстве: имена классов исключений, стек, версия приложения и время. Число шагов, настройки и личные данные в них не попадают, и никуда они не отправляются. Аналитика выключена, пока вы её не включите.</string>
+<string name="settings_crash_reports_title">Сохранять отчёты о падениях</string>
+<string name="settings_crash_reports_desc">Показывает, что пошло не так в приложении или в службе шагов. Выключение удаляет сохранённый отчёт.</string>
+<string name="settings_analytics_title">Обезличенная аналитика использования</string>
+<string name="settings_analytics_desc">Только события открытия приложения/отчёта и запуска/остановки подсчёта; локально и по умолчанию выключено.</string>
+<string name="settings_last_crash_title">Последний отчёт о падении</string>
+<string name="settings_crash_summary">%1$s · %2$s · %3$s</string>
+<string name="settings_crash_component_app">Приложение</string>
+<string name="settings_crash_component_service">Служба шагов</string>
+<string name="settings_crash_clear">Удалить отчёт о падении</string>
 </resources>

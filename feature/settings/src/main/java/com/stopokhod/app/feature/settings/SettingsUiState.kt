@@ -1,6 +1,7 @@
 package com.stopokhod.app.feature.settings
 
 import androidx.compose.runtime.Immutable
+import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
@@ -21,12 +22,18 @@ data class SettingsUiState(
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val saveFailed: Boolean = false,
     val iconChangeFailed: Boolean = false,
+    /** Opt-out of local crash reports; collection is on by default. */
+    val crashReportsOptOut: Boolean = false,
+    /** Opt-in to anonymous local analytics; off by default. */
+    val analyticsOptIn: Boolean = false,
+    val lastCrash: CrashReport? = null,
 ) {
     companion object {
         fun from(
             settings: UserSettings,
             saveFailed: Boolean,
             iconChangeFailed: Boolean,
+            lastCrash: CrashReport?,
         ): SettingsUiState =
             SettingsUiState(
                 goal = settings.goal,
@@ -36,6 +43,9 @@ data class SettingsUiState(
                 appIcon = settings.appIcon,
                 saveFailed = saveFailed,
                 iconChangeFailed = iconChangeFailed,
+                crashReportsOptOut = settings.crashReportsOptOut,
+                analyticsOptIn = settings.analyticsOptIn,
+                lastCrash = lastCrash,
             )
     }
 }

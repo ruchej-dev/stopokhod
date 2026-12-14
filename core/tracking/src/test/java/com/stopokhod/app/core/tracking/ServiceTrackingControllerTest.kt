@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
+import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.data.tracking.TrackingStateStore
 import com.stopokhod.app.core.model.AppIcon
@@ -38,7 +40,8 @@ class ServiceTrackingControllerTest {
     private val context: Context = application
     private val settings = FakeControllerSettings()
     private val stateStore = TrackingStateStore()
-    private val controller = ServiceTrackingController(context, settings, stateStore)
+    private val analytics = FakeAnalytics()
+    private val controller = ServiceTrackingController(context, settings, stateStore, analytics)
 
     @Before
     fun setUp() {
@@ -88,6 +91,7 @@ class ServiceTrackingControllerTest {
             assertFalse(settings.current().trackingPaused)
             assertEquals(TrackingState.PermissionRequired, stateStore.state.value)
             assertEquals(null, shadowOf(application).nextStartedService)
+            assertEquals(emptyList<AnalyticsEvent>(), analytics.events)
         }
 
     @Test
@@ -100,6 +104,7 @@ class ServiceTrackingControllerTest {
             assertEquals(TrackingState.Idle, stateStore.state.value)
             assertFalse(settings.current().trackingPaused)
             assertNotNull(shadowOf(application).nextStartedService)
+            assertEquals(listOf(AnalyticsEvent.TRACKING_STARTED), analytics.events)
         }
 
     @Test
@@ -109,10 +114,19 @@ class ServiceTrackingControllerTest {
 
             assertTrue(settings.current().trackingPaused)
             assertEquals(TrackingState.Stopped, stateStore.state.value)
+            assertEquals(listOf(AnalyticsEvent.TRACKING_STOPPED), analytics.events)
         }
 
     private fun grantPermission() {
         shadowOf(application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+    }
+
+    private class FakeAnalytics : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
     }
 
     private class FakeControllerSettings : SettingsRepository {
@@ -124,6 +138,8 @@ class ServiceTrackingControllerTest {
         override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
         override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+        override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
+        override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
         var paused: Boolean
             get() = flow.value.trackingPaused
             set(value) {
@@ -146,6 +162,10 @@ class ServiceTrackingControllerTest {
             this.paused = paused
             return Result.success(Unit)
         }
+
+        override suspend fun setCrashReportsOptOut(optOut: Boolean) = Result.success(Unit)
+
+        override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
     }

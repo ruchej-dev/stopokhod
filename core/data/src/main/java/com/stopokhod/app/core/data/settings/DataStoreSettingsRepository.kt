@@ -58,6 +58,10 @@ class DataStoreSettingsRepository
 
         override val trackingPaused: StateFlow<Boolean> = derived { it.trackingPaused }
 
+        override val crashReportsOptOut: StateFlow<Boolean> = derived { it.crashReportsOptOut }
+
+        override val analyticsOptIn: StateFlow<Boolean> = derived { it.analyticsOptIn }
+
         /**
          * Imports the legacy `SharedPreferences` values and restores the stored launcher icon.
          *
@@ -87,6 +91,12 @@ class DataStoreSettingsRepository
 
         override suspend fun setTrackingPaused(paused: Boolean): Result<Unit> =
             update { it.copy(trackingPaused = paused) }
+
+        override suspend fun setCrashReportsOptOut(optOut: Boolean): Result<Unit> =
+            update { it.copy(crashReportsOptOut = optOut) }
+
+        override suspend fun setAnalyticsOptIn(optIn: Boolean): Result<Unit> =
+            update { it.copy(analyticsOptIn = optIn) }
 
         /**
          * Switches the launcher icon and remembers the choice.

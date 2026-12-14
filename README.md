@@ -10,7 +10,7 @@ The launcher icon can be changed right from the settings.
 - **Name:** Stopokhod / Стопоход
 - **applicationId:** `com.stopokhod.app`
 - **minSdk 26, targetSdk 36**
-- **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads, no analytics)
+- **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads, no network access)
 
 | Today | Report | Profile | Settings |
 |---|---|---|---|
@@ -161,7 +161,7 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest :core:model:test    # 117 unit tests
+./gradlew testDebugUnitTest :core:model:test    # 240 unit tests
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests
@@ -255,8 +255,8 @@ absent in release.
 ## Verified
 
 - `./gradlew assembleDebug` — passes;
-- `./gradlew testDebugUnitTest` — 20/20 (counting, reboot, day rollover, garbage
-  filter, sensitivity thresholds, accelerometer detector);
+- `./gradlew testDebugUnitTest` — 240/240 unit, Robolectric and Compose UI tests
+  (counting, storage, tracking, ViewModels, screens, screenshots);
 - run on an Android 14 emulator (x86_64): navigation across the three tabs,
   settings behind the gear icon, sensor detection (`Accelerometer — yes`, no
   step counter);
@@ -279,9 +279,26 @@ absent in release.
   after the update.
 - No monochrome layer for Android 13+ themed icons yet.
 
+## Privacy
+
+Stopokhod is local-first: the app has no `INTERNET` permission and sends no data
+anywhere. Step history stays in Room, settings in Proto DataStore, and the only
+diagnostic artifact is an optional local crash report.
+
+- **Crash reports** are stored on the device only (class names, stack frames,
+  app version, time, `app`/`service` label). Exception messages, step counts,
+  settings and personal data are never included. Reporting is on by default and
+  can be turned off in **Settings → Diagnostics**, which also deletes the saved
+  report.
+- **Analytics** is off by default and opt-in only; there is no analytics backend.
+  When enabled it records four coarse local event names without payloads.
+
+Full notes: [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
 ## Support the project
 
-Stopokhod is a free app with no ads and no analytics. Nothing is sold and
+Stopokhod is a free app with no ads, no network access and no third-party
+analytics. Nothing is sold and
 nothing is locked: every feature is available to everyone. If the project is
 useful and you want to help it grow, you can send any amount:
 

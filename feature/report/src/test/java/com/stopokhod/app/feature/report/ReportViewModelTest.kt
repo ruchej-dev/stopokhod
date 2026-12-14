@@ -2,6 +2,8 @@ package com.stopokhod.app.feature.report
 
 import app.cash.turbine.test
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
+import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.Goal
@@ -30,6 +32,7 @@ class ReportViewModelTest {
     private val today = LocalDate.of(2024, 5, 15)
     private val steps = FakeReportSteps(today)
     private val settings = FakeReportSettings()
+    private val analytics = FakeReportAnalytics()
 
     @Before
     fun setUp() {
@@ -51,7 +54,7 @@ class ReportViewModelTest {
                 )
             steps.todayFlow.value = StepDay(today, 2_000)
 
-            ReportViewModel(steps, settings).uiState.test {
+            ReportViewModel(steps, settings, analytics).uiState.test {
                 val state = awaitItem()
                 assertEquals(7_000, state.weekTotal)
                 assertEquals(7, state.week.size)
@@ -64,7 +67,7 @@ class ReportViewModelTest {
     fun `a new goal rebuilds the bar scale`() =
         runTest {
             steps.todayFlow.value = StepDay(today, 5_000)
-            val viewModel = ReportViewModel(steps, settings)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 assertEquals(0.5f, awaitItem().week.single { it.isToday }.fraction, TOLERANCE)
@@ -78,13 +81,29 @@ class ReportViewModelTest {
     @Test
     fun `an empty history has no best day`() =
         runTest {
-            ReportViewModel(steps, settings).uiState.test {
+            ReportViewModel(steps, settings, analytics).uiState.test {
                 val state = awaitItem()
                 assertEquals(0, state.weekTotal)
                 assertNull(state.bestDay)
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun `opening the report emits the analytics event`() =
+        runTest {
+            ReportViewModel(steps, settings, analytics)
+
+            assertEquals(listOf(AnalyticsEvent.REPORT_OPENED), analytics.events)
+        }
+
+    private class FakeReportAnalytics : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
+    }
 
     private class FakeReportSteps(
         private val date: LocalDate,
@@ -121,6 +140,8 @@ class ReportViewModelTest {
         override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
         override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
+        override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
+        override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
 
         override suspend fun initialize() = Unit
 
@@ -135,6 +156,10 @@ class ReportViewModelTest {
         override suspend fun setSensitivity(points: Int) = Result.success(Unit)
 
         override suspend fun setTrackingPaused(paused: Boolean) = Result.success(Unit)
+
+        override suspend fun setCrashReportsOptOut(optOut: Boolean) = Result.success(Unit)
+
+        override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
     }
