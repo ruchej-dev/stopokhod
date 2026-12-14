@@ -267,3 +267,8 @@ The money goes towards current devices and Android versions for testing, paid
 services (builds, distribution hosting) and the time needed to keep the app
 working. Support does not unlock anything special and is not required: bugs and
 feature requests are welcome via Issues regardless of donations.
+
+## License
+
+Apache-2.0 — [`LICENSE`](LICENSE); attribution notices are in [`NOTICE`](NOTICE).
+Copyright 2026 Alexander Grigoryevich Vinogradov.

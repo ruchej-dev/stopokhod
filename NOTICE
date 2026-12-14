@@ -1,0 +1,8 @@
+Stopokhod
+Copyright 2026 Alexander Grigoryevich Vinogradov
+
+This product includes software developed by Alexander Grigoryevich Vinogradov.
+
+Third-party components keep their own licenses and notices; the app is built with
+AndroidX/Jetpack (Apache-2.0), Kotlin (Apache-2.0) and the Android SDK — they are
+consumed as Maven dependencies and are not vendored into this repository.
