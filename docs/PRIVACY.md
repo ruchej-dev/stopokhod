@@ -12,8 +12,12 @@ third-party SDKs and does not send any data off the device.
 | Launcher icon choice | Proto DataStore + `PackageManager` aliases | Restore the chosen icon after an update |
 | Last crash report (optional, see below) | App-private file `files/crash_reports/last_crash.txt` | Show what went wrong in the app or in the step service |
 
+The step history and settings are included in Android cloud backup and device-to-device transfer
+(see "Backup" below); crash reports are not.
+
 Legacy `step_store.xml` and `settings.xml` are only read once during an upgrade from older
-versions and then deleted (history file is kept for one release as a fallback).
+versions. `settings.xml` is deleted after the import; `step_store.xml` is removed by "Delete all
+data" or stays untouched until then (read-only import fallback).
 
 ## Crash reports — on by default, opt-out
 
@@ -51,8 +55,24 @@ records nothing.
 
 The app does not request internet access, location, contacts, camera or storage permissions.
 
-## Sharing and deletion
+## Backup
 
-Nothing is shared with anyone; there is no server. The crash report can be deleted in Settings →
-Diagnostics. Uninstalling the app removes all local data. Export and "delete all data" are
-planned for R5.1 of [`REFACTOR_PLAN.md`](REFACTOR_PLAN.md).
+Android cloud backup and device-to-device transfer are limited to the step history database
+(`stopokhod.db`) and the settings file (`datastore/settings.pb`). Crash reports and legacy
+`SharedPreferences` files are excluded by `dataExtractionRules` and `fullBackupContent`.
+
+## Export and deletion
+
+**Settings → Data → Export CSV** saves the full step history (date and step count per day) to a
+file the user picks through the system document picker (`text/csv`). The app writes only to that
+document; it has no storage permissions.
+
+**Settings → Data → Delete all data** (with a confirmation dialog) removes:
+
+- the step history database (`steps_day` and `meta` tables);
+- all settings, returning them to defaults, including the launcher icon;
+- the local crash report;
+- the legacy `step_store.xml` / `settings.xml` files, if any.
+
+Nothing is shared with anyone; there is no server. Uninstalling the app also removes all local
+data.

@@ -41,7 +41,10 @@ O*, B* используются ниже для трассировки). Пра�
 | R4.3 Screenshot-тесты | ✅ | Roborazzi 1.82.0 в 4 feature-модулях: 32 эталона (`feature/*/src/test/screenshots`) — en/ru × light/dark × шрифт 100/200%; проверка `./gradlew verifyRoborazziDebug` в CI, обновление `./gradlew recordRoborazziDebug`; `roborazzi.record.filePathStrategy` кладёт эталоны в `outputDir` |
 | R4.4 Производительность | ✅ | `androidx.profileinstaller` 1.4.1 в `:app`, `:baselineprofile` (`BaselineProfileRule`: холодный старт + «Отчёт»/скролл) сгенерировал `app/src/release/generated/baselineProfiles/{baseline,startup}-prof.txt` (закоммичены, `dexLayoutOptimization`); `:benchmark` (`MacrobenchmarkRule`: холодный старт и скролл отчёта, `benchmark` build type) + `benchmark/budgets.json` и `tools/check_benchmark_budget.py`; бюджеты проверяются в CI на API 36; на эмуляторе API 34: старт median 524 мс (бюджет 1500), скролл P90 66.6 мс CPU / 68.8 мс overrun (бюджеты 100/120); попутно найден и исправлен R8-баг protobuf-lite (`schemaVersion_`) в `app/proguard-rules.pro`; AAB 3.8 МБ |
 | R4.5 Наблюдаемость | ✅ | локальный crash reporting без сети и PII (`CrashReporter`: только классы/стек/версия/время/метка `app`/`service`, файл в app-private, opt-out по умолчанию включён; отключение удаляет отчёт), просмотр и удаление отчёта в «Настройки → Диагностика» (en/ru, превью и скриншот `settings_en_light_diagnostics.png`), локальная аналитика только opt-in (4 обезличенных события, off by default), поля proto 8/9, `docs/PRIVACY.md` + раздел в README/README.ru; внешний сервис не нужен, т.к. у приложения нет `INTERNET` permission; 240 тестов |
-| R5.1–R5.4 | ⏳ | следующие этапы (дальше R5.1) |
+| R5.1 экспорт/удаление | ✅ | CSV-экспорт (`StepHistoryCsv`, SAF без разрешений) и «удалить все данные» с подтверждением: Room (`steps_day`+`meta`), сброс DataStore и иконки, crash-отчёт, легаси-файлы; сброс in-memory состояния репозитория; правила бэкапа `dataExtractionRules`/`fullBackupContent` (только история и настройки); тесты и скриншоты обновлены |
+| R5.2 политика и Play | ✅ | `docs/PRIVACY.md` актуализирован; пакет `docs/play/`: Data Safety, обоснование `ACTIVITY_RECOGNITION` и FGS, content rating, листинг en+ru, release notes ru, чек-лист; `CHANGELOG.md`; загрузка в Play Console и формы — вручную по чек-листу |
+| R5.3 полировка UX | ✅ | Дисклеймер B16 («шаги до старта подсчёта не восстанавливаются») в «Сегодня» и «Профиле»; подсказка B5 про Doze/OEM-энергосбережение; пустое состояние отчёта; понятнее текст разрешения; демо-панель `+500/+2 000` и её строки/хук перенесены в `src/debug` (L10), в release — no-op; обновлены превью и скриншоты |
+| R5.4 релиз | ✅ | `versionCode 2`, `versionName 1.1.0`, `CHANGELOG.md`, release notes ru; полный прогон quality gates, release APK/AAB (R8 + shrinking), smoke minified-сборки на эмуляторе и проверка обновления без потери данных; выгрузка в треки Play — вручную по `docs/play/release-checklist.md` |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -325,6 +328,34 @@ O*, B* используются ниже для трассировки). Пра�
   Итого 240 тестов (0 падений), 33 эталона Roborazzi; также локально прогнан `tools/ci-emulator-smoke.sh`
   на эмуляторе API 34 (запуск через `resolve-activity` лаунчер-алиаса, т.к. `MainActivity` не
   экспортирована).
+
+Технические решения R5:
+
+- **Экспорт — чистый формат + SAF**: `StepHistoryCsv` в `:core:model` (ISO-даты, RFC 4180, UTF-8,
+  без локали), запись в выбранный пользователем документ идёт через `ContentResolver` в
+  `RoomDataManagement` на `Dispatchers.IO`; разрешений на хранилище не добавляется, file name —
+  `stopokhod-history-<date>.csv`.
+- **Удаление всего — одна операция `DataManagement.deleteAllData()`**: `StepRepository.deleteAll()`
+  (сброс состояния под тем же `Mutex`, что и писатель, чтобы отложенный conflated-сигнал не
+  воскресил удалённые строки) → `SettingsRepository.resetToDefaults()` (сначала возврат иконки,
+  потом сброс proto) → очистка легаси-файлов и локального crash-отчёта. Ошибка возвращается в
+  `Result` и показывается в настройках, а не глотается.
+- **Правила бэкапа**: `dataExtractionRules` (API 31+) и `fullBackupContent` (API ≤30) включают
+  только `stopokhod.db` и `datastore/settings.pb`; `crash_reports/` и легаси `shared_prefs`
+  исключены из облачного бэкапа и переноса между устройствами.
+- **L10**: демо-панель и её строки живут в `feature/today/src/debug`, в `src/release` — пустая
+  заглушка и no-op `DebugStepControls`; `BuildConfig` больше не используется в UI.
+- **Play-пакет**: `docs/play/*` (Data Safety, permissions, content rating, листинг en/ru,
+  release notes, чек-лист) и `CHANGELOG.md`; внешние шаги (Play Console, публикация политики по
+  HTTPS, промоушен треков) остаются ручными и перечислены в чек-листе.
+- **Проверка R5 на эмуляторе API 34**: обновление установленной 1.0.0 → 1.1.0 без потери данных
+  (`steps_day` 2000 шагов и `settings.pb` на месте); экспорт CSV через DocumentsUI дал
+  `date,steps\r\n2026-12-14,2000\r\n`; «удалить все данные» очистило `steps_day`/`meta`,
+  сбросило настройки и удалило crash-отчёт; minified release APK запускается, сервис и
+  нотификация работают, в logcat нет fatal, в APK нет debug-строк/ресурсов, в манифесте есть
+  `fullBackupContent`/`dataExtractionRules` и нет `INTERNET`. Размеры: APK 2.0 МБ, AAB 4.4 МБ
+  (из них 2.5 МБ — `proguard.map` в `BUNDLE-METADATA` для Play; полезный payload ~1.9 МБ),
+  262 теста.
 
 ---
 

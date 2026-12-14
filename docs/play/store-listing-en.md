@@ -1,0 +1,59 @@
+# Store listing — English
+
+## App name (30 characters max)
+
+```
+Stopokhod: Step Tracker
+```
+
+## Short description (80 characters max)
+
+```
+Simple offline pedometer: steps, reports, no ads, no network.
+```
+(61 characters; adjust if Play's counter differs.)
+
+## Full description (4000 characters max)
+
+```
+Stopokhod is a simple, private step tracker for Android. It counts your steps, shows distance and
+estimated calories, and keeps a 7- and 30-day report — all without an account, without ads and
+without internet access.
+
+The app picks the best sensor your phone has: the hardware step counter, the step detector, or
+the accelerometer as a fallback. You can see which source is active in Profile, and stop or
+restart counting at any time from the Today screen or the notification.
+
+FEATURES
+• Today: progress ring towards your daily goal, steps, distance and burned calories.
+• Report: weekly totals and average, a bar chart for the week, and the last 30 days as a list.
+• Profile: your parameters, phone sensor capabilities and how steps are counted.
+• Settings: daily goal, step length, weight, sensitivity, launcher icon, crash reports and
+  analytics opt-in, plus data export and deletion.
+• Four launcher icons to choose from.
+• English and Russian, light and dark theme, large font support.
+
+PRIVACY FIRST
+• No internet permission: nothing is sent anywhere, no accounts, no cloud.
+• Step history and settings stay on the device; Android cloud backup can copy them to your own
+  device backup.
+• Export your whole history to CSV whenever you want.
+• Delete all data in one tap in Settings → Data.
+• Optional local crash reports stay on the device and can be turned off.
+
+NOTES
+• Steps taken before the app starts counting on a new day cannot be recovered — Android does not
+  report them retroactively.
+• Acceleration-based counting is approximate and may react to motion in transport.
+• The app is not a medical device.
+
+Stopokhod is free, open source (Apache-2.0) and has no ads or paid features.
+```
+
+## Category
+
+Health & Fitness (primary), Tools (secondary).
+
+## Contact and support
+
+Use the repository issue tracker / support e-mail configured in the Play Console.

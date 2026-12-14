@@ -268,3 +268,16 @@ Sensor/DB/DataStore  →  Repository  →  UseCase (GetTodayUiState, GetReport)
 | `ui/screens/TodayScreen.kt` | расчёты `distanceKm/calories/progress` → `UiState` |
 | `ui/screens/ReportScreen.kt` | `Column+verticalScroll` → `LazyColumn` с `key` |
 | `AndroidManifest.xml` | `dataExtractionRules`, `enableOnBackInvokedCallback`, `localeConfig` |
+
+---
+
+## 11. Статус после R5 (закрыто)
+
+| Находка | Как закрыто |
+|---|---|
+| A12 `allowBackup` без правил | `dataExtractionRules` + `fullBackupContent`: только `stopokhod.db` и `datastore/settings.pb`; crash-отчёты и легаси-prefs исключены (R5.1) |
+| L10 debug в main | Демо-панель, её строки и хук синтетических шагов вынесены в `feature/today/src/debug`; в `src/release` — no-op; `BuildConfig.DEBUG` из UI убран (R5.3) |
+| B5 Doze/OEM | Подсказка в «Профиле» про энергосбережение и Doze (R5.3); `setWakeMode`/wake lock сознательно не добавлены — приложение не держит CPU в Doze, чтобы не жечь батарею |
+| B16 шаги до первого запуска | Честный дисклеймер в «Сегодня» и «Профиле» (R5.3); восстановление задним числом без Health Connect невозможно |
+| B18 экспорт/удаление | CSV-экспорт через SAF и «удалить все данные» с подтверждением: Room, DataStore, иконка, crash-отчёт, легаси-файлы (R5.1) |
+| B21 политика/Play | `docs/PRIVACY.md` обновлён, `docs/play/*` (Data Safety, permissions, content rating, листинг en/ru), `CHANGELOG.md`; заполнение Play Console — вручную по чек-листу (R5.2) |

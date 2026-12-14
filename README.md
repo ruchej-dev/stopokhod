@@ -34,7 +34,8 @@ The launcher icon can be changed right from the settings.
 - **Profile** — my parameters, phone capabilities (which sensors exist), and a
   description of how steps are counted.
 - **Settings** (gear icon in the top bar) — step goal, stride length, weight,
-  sensitivity, icon choice, reset of today's counter.
+  sensitivity, icon choice, CSV export, "delete all data", reset of today's counter
+  and local diagnostics.
 
 ## Icon and how it is selected
 
@@ -161,7 +162,7 @@ tools/
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew assembleDebug        # debug build
 ./gradlew assembleRelease      # signed release
-./gradlew testDebugUnitTest :core:model:test    # 240 unit tests
+./gradlew testDebugUnitTest :core:model:test    # 262 unit tests
 ```
 
 JDK 17 is required. The project pins the toolchain for compilation and tests
@@ -193,8 +194,8 @@ Ready-made builds (project folder: `stopokhod/`):
 
 | File | Size | Signing |
 |---|---|---|
-| `dist/stopokhod-1.0-release.apk` | 7.0 MB | release keystore |
-| `dist/stopokhod-1.0-debug.apk` | 10 MB | debug |
+| `dist/stopokhod-1.1.0-release.aab` | 4.4 MB | release keystore (for Play) |
+| `dist/stopokhod-1.1.0-release.apk` | 2.0 MB | release keystore (sideload) |
 
 Signing is configured through `keystore.properties` (not committed, ignored by
 `.gitignore`):
@@ -255,7 +256,7 @@ absent in release.
 ## Verified
 
 - `./gradlew assembleDebug` — passes;
-- `./gradlew testDebugUnitTest` — 240/240 unit, Robolectric and Compose UI tests
+- `./gradlew testDebugUnitTest` — 262/262 unit, Robolectric and Compose UI tests
   (counting, storage, tracking, ViewModels, screens, screenshots);
 - run on an Android 14 emulator (x86_64): navigation across the three tabs,
   settings behind the gear icon, sensor detection (`Accelerometer — yes`, no
@@ -265,19 +266,27 @@ absent in release.
   steps are counted (threshold 0.8);
 - icon switching: selected "Portrait" → `resolve-activity` returned
   `com.stopokhod.app/.ui.LauncherHead`, the new icon appeared on the home screen;
-  switched back to "Warm" → `LauncherWarm`, the icon changed back.
+  switched back to "Warm" → `LauncherWarm`, the icon changed back;
+- 1.1.0 on the Android 14 emulator: upgrade from 1.0.0 kept the 2000-step history and
+  settings; CSV export wrote `date,steps` with the real row through the system document
+  picker; "Delete all data" emptied Room/meta, reset settings and removed the crash report;
+  the minified release build starts, keeps the foreground service and notification running
+  and contains no debug strings or `INTERNET` permission.
 
 ## Limitations
 
-- Steps taken **before the first launch of the day** are not recovered (full data
-  requires Health Connect).
+- Steps taken **before the app starts counting on a new day** are not recovered
+  (the UI says so; full data would require Health Connect).
 - Acceleration-based counting is approximate: riding in transport may produce
   false steps; the sensitivity setting mitigates it.
+- Aggressive battery savers / Doze on some phones may pause background counting;
+  Profile shows a hint about allowing the app to run in the background.
 - History lives in Room (`steps_day`), 365 days; the old `step_store.xml` is read
-  once on upgrade and stays as a fallback for one release. Settings moved to a
-  Proto DataStore file; `settings.xml` is imported and deleted on the first start
-  after the update.
-- No monochrome layer for Android 13+ themed icons yet.
+  once on upgrade and is removed by "Delete all data". Settings live in a Proto
+  DataStore file; `settings.xml` is imported and deleted on the first start after
+  the update.
+- Android cloud backup and device-to-device transfer cover only the step database
+  and the settings file; crash reports and legacy preferences are excluded.
 
 ## Privacy
 
@@ -292,8 +301,12 @@ diagnostic artifact is an optional local crash report.
   report.
 - **Analytics** is off by default and opt-in only; there is no analytics backend.
   When enabled it records four coarse local event names without payloads.
+- **Export and deletion** live in **Settings → Data**: export the full step history as
+  CSV through the system document picker, or delete all data (history, settings,
+  launcher icon, diagnostics and legacy files) after a confirmation dialog.
 
-Full notes: [`docs/PRIVACY.md`](docs/PRIVACY.md).
+Full notes: [`docs/PRIVACY.md`](docs/PRIVACY.md), Play submission package:
+[`docs/play/`](docs/play/README.md), changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Support the project
 
