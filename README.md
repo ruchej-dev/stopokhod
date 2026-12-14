@@ -201,8 +201,13 @@ Navigation Compose 2.10. `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26`.
 ## Trying it on a PC
 
 ```bash
-./run-pc.sh     # headless emulator + scrcpy window, installs and opens the app
+./run-pc.sh          # headless emulator + scrcpy window, installs and opens the app
+./run-emulator.sh    # regular emulator window
 ```
+
+Both scripts take the SDK path from `sdk.dir` in `local.properties` (falling back to
+`$ANDROID_HOME` and `~/Android/Sdk`), so no environment variable is needed. `run-pc.sh` also
+shrinks the virtual screen for the scrcpy window; `run-emulator.sh` resets it back.
 
 Why: the emulator's Qt window falls apart under tiling Wayland compositors
 (verified on **niri**) — the side panel drifts into a separate column. So the
