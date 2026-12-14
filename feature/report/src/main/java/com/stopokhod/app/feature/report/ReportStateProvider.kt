@@ -9,6 +9,8 @@ import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.BuildReport
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.Weight
 import java.time.LocalDate
 
 /** Empty and populated report states for previews (docs/AUDIT.md B11). */
@@ -18,7 +20,7 @@ class ReportStateProvider : PreviewParameterProvider<ReportUiState> {
     private fun emptyReport(): ReportUiState =
         BuildReport()
             .of(history = emptyList(), today = StepDay(TODAY, 0))
-            .toUiState(Goal.Default)
+            .toUiState(Goal.Default, Weight.Default, StepLength.Default)
 
     private fun populatedReport(): ReportUiState {
         val history =
@@ -27,7 +29,7 @@ class ReportStateProvider : PreviewParameterProvider<ReportUiState> {
             }
         return BuildReport()
             .of(history = history, today = StepDay(TODAY, 8_420))
-            .toUiState(Goal.Default)
+            .toUiState(Goal.Default, Weight.Default, StepLength.Default)
     }
 
     private companion object {

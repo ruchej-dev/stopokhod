@@ -1,9 +1,12 @@
 package com.stopokhod.app.feature.report
 
 import androidx.compose.runtime.Immutable
+import com.stopokhod.app.core.model.CalculateMetrics
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.ReportDay
+import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
+import com.stopokhod.app.core.model.Weight
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -29,6 +32,7 @@ data class TopDay(
     val place: Int,
     val date: LocalDate,
     val steps: Int,
+    val caloriesKcal: Int,
 )
 
 /** Everything the report screen renders; [month] is newest first. */
@@ -48,14 +52,18 @@ data class ReportUiState(
  * Maps the domain report to presentation state: bar heights are relative to the section maximum,
  * and the week chart is scaled against the goal so that the bars stay comparable over the week.
  */
-fun StepReport.toUiState(goal: Goal): ReportUiState {
+fun StepReport.toUiState(
+    goal: Goal,
+    weight: Weight,
+    stepLength: StepLength,
+): ReportUiState {
     val chartMax = maxOf(week.maxOfOrNull { it.steps } ?: 0, goal.steps).coerceAtLeast(1)
     val monthMax = month.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
 
     return ReportUiState(
         week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) }.toImmutableList(),
         month = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList(),
-        topDays = month.topDays(),
+        topDays = month.topDays(goal = goal, weight = weight, stepLength = stepLength),
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,
@@ -64,12 +72,24 @@ fun StepReport.toUiState(goal: Goal): ReportUiState {
 }
 
 /** The three busiest days with at least one step; a tie is resolved in favour of the later day. */
-private fun List<ReportDay>.topDays(): ImmutableList<TopDay> =
-    filter { it.steps > 0 }
+private fun List<ReportDay>.topDays(
+    goal: Goal,
+    weight: Weight,
+    stepLength: StepLength,
+): ImmutableList<TopDay> {
+    val metrics = CalculateMetrics()
+    return filter { it.steps > 0 }
         .sortedWith(compareByDescending<ReportDay> { it.steps }.thenByDescending { it.date })
         .take(TOP_DAYS_COUNT)
-        .mapIndexed { index, day -> TopDay(place = index + 1, date = day.date, steps = day.steps) }
-        .toImmutableList()
+        .mapIndexed { index, day ->
+            TopDay(
+                place = index + 1,
+                date = day.date,
+                steps = day.steps,
+                caloriesKcal = metrics.of(day.steps, goal, weight, stepLength).caloriesKcal,
+            )
+        }.toImmutableList()
+}
 
 private fun ReportDay.toBar(
     max: Int,

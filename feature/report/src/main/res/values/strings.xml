@@ -13,14 +13,15 @@
     <string name="report_top_place_1">1st place</string>
     <string name="report_top_place_2">2nd place</string>
     <string name="report_top_place_3">3rd place</string>
+    <string name="report_kcal_unit">kcal</string>
     <string name="report_week_chart_a11y">Step chart for the last 7 days</string>
     <plurals name="report_day_a11y">
         <item quantity="one">%1$s: %2$s step</item>
         <item quantity="other">%1$s: %2$s steps</item>
     </plurals>
     <plurals name="report_top_day_a11y">
-        <item quantity="one">%1$s, %2$s: %3$s step</item>
-        <item quantity="other">%1$s, %2$s: %3$s steps</item>
+        <item quantity="one">%1$s, %2$s: %3$s step, %4$s</item>
+        <item quantity="other">%1$s, %2$s: %3$s steps, %4$s</item>
     </plurals>
     <string name="report_empty_title">No data yet</string>
     <string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>

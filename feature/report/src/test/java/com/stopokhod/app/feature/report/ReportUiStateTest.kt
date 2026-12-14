@@ -2,7 +2,9 @@ package com.stopokhod.app.feature.report
 
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.ReportDay
+import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
+import com.stopokhod.app.core.model.Weight
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -31,7 +33,7 @@ class ReportUiStateTest {
     fun `the week is scaled against the goal when every day is below it`() {
         val week = (6L downTo 0L).map { day(it, if (it == 0L) 5_000 else 0) }
 
-        val state = report(week).toUiState(goal)
+        val state = report(week).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(0.5f, state.week.single { it.isToday }.fraction, TOLERANCE)
         assertEquals(0f, state.week.first { !it.isToday }.fraction, TOLERANCE)
@@ -41,7 +43,7 @@ class ReportUiStateTest {
     fun `a day above the goal fills the chart`() {
         val week = listOf(day(1, 20_000), day(0, 1_000))
 
-        val state = report(week).toUiState(goal)
+        val state = report(week).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(1f, state.week.first().fraction, TOLERANCE)
         assertEquals(0.05f, state.week.last().fraction, TOLERANCE)
@@ -51,7 +53,7 @@ class ReportUiStateTest {
     fun `the month is newest first and scaled against its busiest day`() {
         val month = listOf(day(1, 4_000), day(0, 2_000))
 
-        val state = report(week = month, month = month).toUiState(goal)
+        val state = report(week = month, month = month).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(today, state.month.first().date)
         assertEquals(today.minusDays(1), state.month.last().date)
@@ -63,14 +65,18 @@ class ReportUiStateTest {
     fun `a month day with a few steps keeps a visible bar`() {
         val month = listOf(day(1, 10_000), day(0, 1))
 
-        val state = report(week = month, month = month).toUiState(goal)
+        val state = report(week = month, month = month).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(0.02f, state.month.first().fraction, TOLERANCE)
     }
 
     @Test
     fun `an empty day has no bar`() {
-        val state = report(week = listOf(day(0, 0)), month = listOf(day(0, 0))).toUiState(goal)
+        val state =
+            report(
+                week = listOf(day(0, 0)),
+                month = listOf(day(0, 0)),
+            ).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(0f, state.month.single().fraction, TOLERANCE)
         assertEquals(0f, state.week.single().fraction, TOLERANCE)
@@ -80,7 +86,7 @@ class ReportUiStateTest {
     fun `summary values and the best day are carried over`() {
         val week = listOf(day(2, 3_000), day(1, 1_000), day(0, 500))
 
-        val state = report(week).toUiState(goal)
+        val state = report(week).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(4_500, state.weekTotal)
         assertEquals(4_500 / 3, state.weekAverage)
@@ -99,7 +105,7 @@ class ReportUiStateTest {
                 day(0, 500),
             )
 
-        val state = report(week = month, month = month).toUiState(goal)
+        val state = report(week = month, month = month).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(listOf(1, 2, 3), state.topDays.map { it.place })
         assertEquals(listOf(9_000, 7_000, 7_000), state.topDays.map { it.steps })
@@ -110,17 +116,28 @@ class ReportUiStateTest {
     fun `fewer than three active days produce only the available places`() {
         val month = listOf(day(2, 0), day(1, 4_000), day(0, 0))
 
-        val state = report(week = month, month = month).toUiState(goal)
+        val state = report(week = month, month = month).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(listOf(1), state.topDays.map { it.place })
         assertEquals(today.minusDays(1), state.topDays.single().date)
     }
 
     @Test
+    fun `top day calories use the configured weight and step length`() {
+        val month = listOf(day(1, 5_000), day(0, 1_000))
+
+        val state = report(week = month, month = month).toUiState(goal, Weight.of(80f), StepLength.of(100f))
+
+        val top = state.topDays.first()
+        assertEquals(today.minusDays(1), top.date)
+        assertEquals(200, top.caloriesKcal)
+    }
+
+    @Test
     fun `an empty month has no top days`() {
         val month = listOf(day(1, 0), day(0, 0))
 
-        val state = report(week = month, month = month).toUiState(goal)
+        val state = report(week = month, month = month).toUiState(goal, Weight.Default, StepLength.Default)
 
         assertEquals(emptyList<TopDay>(), state.topDays)
     }

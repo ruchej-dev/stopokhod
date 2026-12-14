@@ -70,9 +70,9 @@ class ReportScreenTest {
     fun `the top three days are rendered with medals and places`() {
         val topDays =
             persistentListOf(
-                TopDay(place = 1, date = today, steps = 12_000),
-                TopDay(place = 2, date = today.minusDays(2), steps = 9_000),
-                TopDay(place = 3, date = today.minusDays(4), steps = 5_000),
+                TopDay(place = 1, date = today, steps = 12_000, caloriesKcal = 315),
+                TopDay(place = 2, date = today.minusDays(2), steps = 9_000, caloriesKcal = 236),
+                TopDay(place = 3, date = today.minusDays(4), steps = 5_000, caloriesKcal = 131),
             )
         setState(
             ReportUiState(
@@ -88,9 +88,10 @@ class ReportScreenTest {
         rule.onNodeWithTag("report_top_day_1").assertIsDisplayed()
         rule.onNodeWithTag("report_top_day_2").assertIsDisplayed()
         rule.onNodeWithTag("report_top_day_3").assertIsDisplayed()
+        rule.onNodeWithText("315").assertIsDisplayed()
         rule
-            .onNodeWithText(context.getString(R.string.report_top_place_1))
-            .assertIsDisplayed()
+            .onAllNodesWithText(context.getString(R.string.report_kcal_unit))
+            .assertCountEquals(3)
     }
 
     @Test

@@ -27,7 +27,7 @@ restart counting at any time from the Today screen or the notification.
 FEATURES
 • Today: progress ring towards your daily goal, steps, distance and burned calories.
 • Report: weekly totals and average, a bar chart for the week, a top-3 days rating with medal
-  icons, and the last 30 days as a list.
+  icons and calories, and the last 30 days as a list.
 • Profile: your personal parameters (daily goal, step length, weight, sensitivity) with sliders.
 • Info: how steps are counted, phone sensor capabilities, app version and update check.
 • Settings: UI language (English / Русский), launcher icon, crash reports and analytics

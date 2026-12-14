@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -242,7 +243,13 @@ private fun TopDaysCard(
         modifier = Modifier.testTag("report_top_days"),
     ) {
         topDays.forEachIndexed { index, day ->
-            if (index > 0) Spacer(Modifier.height(4.dp))
+            if (index > 0) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 2.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                )
+            }
             TopDayRow(day = day, locale = locale)
         }
     }
@@ -254,6 +261,7 @@ private fun TopDayRow(
     locale: Locale,
 ) {
     val placeLabel = stringResource(placeRes(day.place))
+    val kcalText = stringResource(DesignR.string.unit_kcal, formatInt(day.caloriesKcal, locale))
     val rowDescription =
         pluralStringResource(
             R.plurals.report_top_day_a11y,
@@ -261,6 +269,7 @@ private fun TopDayRow(
             placeLabel,
             formatDate(day.date, locale),
             formatInt(day.steps, locale),
+            kcalText,
         )
 
     Row(
@@ -291,10 +300,33 @@ private fun TopDayRow(
             )
         }
         Spacer(Modifier.width(8.dp))
+        TopDayCalories(day = day, locale = locale)
+    }
+}
+
+@Composable
+private fun TopDayCalories(
+    day: TopDay,
+    locale: Locale,
+) {
+    Row {
         Text(
-            text = placeLabel,
-            style = MaterialTheme.typography.labelMedium,
+            text = formatInt(day.caloriesKcal, locale),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.alignByBaseline(),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = stringResource(R.string.report_kcal_unit),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.alignByBaseline(),
         )
     }
 }

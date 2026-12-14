@@ -11,6 +11,8 @@ import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.BuildReport
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.Weight
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +42,7 @@ class ReportScreenshotTest {
                         StepDay(today.minusDays(day), ((day * 733) % 11_000).toInt())
                     },
                 today = StepDay(today, 7_500),
-            ).toUiState(Goal.of(10_000))
+            ).toUiState(Goal.of(10_000), Weight.Default, StepLength.Default)
 
     private fun capture(
         name: String,

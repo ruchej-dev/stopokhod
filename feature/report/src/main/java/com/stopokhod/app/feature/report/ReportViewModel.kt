@@ -36,14 +36,20 @@ class ReportViewModel
         }
 
         val uiState: StateFlow<ReportUiState> =
-            combine(steps.history, steps.today, settings.goal) { history, today, goal ->
-                buildReport.of(history, today).toUiState(goal)
+            combine(
+                steps.history,
+                steps.today,
+                settings.goal,
+                settings.weight,
+                settings.stepLength,
+            ) { history, today, goal, weight, stepLength ->
+                buildReport.of(history, today).toUiState(goal, weight, stepLength)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
         private fun state(): ReportUiState =
             buildReport
                 .of(history = emptyList(), today = steps.today.value)
-                .toUiState(settings.goal.value)
+                .toUiState(settings.goal.value, settings.weight.value, settings.stepLength.value)
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L

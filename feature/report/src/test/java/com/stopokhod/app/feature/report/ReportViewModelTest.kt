@@ -79,6 +79,21 @@ class ReportViewModelTest {
         }
 
     @Test
+    fun `a new weight rebuilds top day calories`() =
+        runTest {
+            steps.todayFlow.value = StepDay(today, 10_000)
+            val viewModel = ReportViewModel(steps, settings, analytics)
+
+            viewModel.uiState.test {
+                assertEquals(263, awaitItem().topDays.first().caloriesKcal)
+
+                settings.weightFlow.value = Weight.of(80f)
+                assertEquals(300, awaitItem().topDays.first().caloriesKcal)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `an empty history has no best day`() =
         runTest {
             ReportViewModel(steps, settings, analytics).uiState.test {
@@ -137,8 +152,10 @@ class ReportViewModelTest {
         val goalFlow = MutableStateFlow(Goal.of(10_000))
         override val settings: StateFlow<UserSettings> = settingsFlow
         override val goal: StateFlow<Goal> = goalFlow
-        override val weight: StateFlow<Weight> = MutableStateFlow(UserSettings().weight)
-        override val stepLength: StateFlow<StepLength> = MutableStateFlow(UserSettings().stepLength)
+        val weightFlow = MutableStateFlow(Weight.of(70f))
+        val stepLengthFlow = MutableStateFlow(StepLength.of(75f))
+        override val weight: StateFlow<Weight> = weightFlow
+        override val stepLength: StateFlow<StepLength> = stepLengthFlow
         override val sensitivity: StateFlow<Sensitivity> = MutableStateFlow(UserSettings().sensitivity)
         override val appIcon: StateFlow<AppIcon> = MutableStateFlow(AppIcon.DEFAULT)
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)

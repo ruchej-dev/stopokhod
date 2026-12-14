@@ -17,7 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   launch removed), launcher icon, data export/deletion, diagnostics and reset-today.
 - **Report**: the weekly chart has calendar-style vertical dividers between day columns, and
   "Last 30 days" starts with a top-3 days rating with gold, silver and bronze turtle-head medal
-  icons.
+  icons and the day's calories (calculated from the profile's weight and step length).
 - The foreground notification in the status bar uses the turtle-head silhouette instead of the
   step icon.
 
