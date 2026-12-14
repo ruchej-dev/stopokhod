@@ -38,7 +38,8 @@ O*, B* используются ниже для трассировки). Пра�
 | R3.7 Доступность | ✅ | `contentDescription` для `ProgressRing`/`WeeklyChart`/`DayRow` из ресурсов, `testTag` на состояниях и кнопках, цели ≥48dp, `InfoRow` и строки отчёта на весах вместо фиксированных ширин (200% шрифта), декоративные превью иконок без озвучки; `uiautomator dump` подтверждает `0% of the daily goal`; полный ручной обход TalkBack остаётся в релизном чек-листе |
 | R4.1 тестовая база | ✅ | Kover 0.9.11 с порогом 70% на `core:*` (факт: model 79%, data 81%, sensor 74%, tracking 87% без Android-обвязки); `StepRepository`/`SettingsRepository` стали интерфейсами (`RoomStepRepository`/`DataStoreSettingsRepository`) ради ручных фейков; Turbine + `coroutines-test` во всех feature-модулях, тесты 4 ViewModel, 4 экранов Compose под Robolectric, `ServiceTrackingController`/`StepRecorder`/`StepSourceController`/`StepNotification`/`TrackingPermissions`/`AndroidSensorGateway`, `MigrationTestHelper` на Room v1; 190 тестов, 0 падений |
 | R4.2 CI | ✅ | `.github/workflows/ci.yml`: job `quality` (JDK 17, кэш Gradle, unit-тесты, lint/detekt/spotless, Kover-порог, `assembleDebug`, артефакты отчётов) и matrix `emulator-smoke` API 26/36 (`tools/ci-emulator-smoke.sh`: установка, разрешения, запуск, foreground-сервис, рестарт после `force-stop`, отсутствие fatal в logcat); включение branch protection остаётся настройкой репозитория на GitHub |
-| R4.3–R5.4 | ⏳ | следующие этапы (дальше R4.3) |
+| R4.3 Screenshot-тесты | ✅ | Roborazzi 1.82.0 в 4 feature-модулях: 32 эталона (`feature/*/src/test/screenshots`) — en/ru × light/dark × шрифт 100/200%; проверка `./gradlew verifyRoborazziDebug` в CI, обновление `./gradlew recordRoborazziDebug`; `roborazzi.record.filePathStrategy` кладёт эталоны в `outputDir` |
+| R4.4–R5.4 | ⏳ | следующие этапы (дальше R4.4) |
 
 Технические решения R0, которые надо учитывать дальше:
 
@@ -242,6 +243,24 @@ O*, B* используются ниже для трассировки). Пра�
   `Quality gates` и `Emulator smoke (API 26/36)`), в репозитории её зафиксировать нельзя.
 - **Проверено локально**: YAML валиден, `bash -n tools/ci-emulator-smoke.sh` проходит; сам
   workflow запускается только на GitHub Actions (в этой среде нет runner'а).
+
+Технические решения R4.3:
+
+- **Roborazzi 1.82.0 + Robolectric Native Graphics** работает в тех же feature-модулях, где
+  живут экраны: плагин `io.github.takahirom.roborazzi` и зависимости `roborazzi`,
+  `roborazzi-compose`, `roborazzi-junit-rule` только в `testImplementation`.
+- **Эталоны в репозитории**: `roborazzi { outputDir.set(file("src/test/screenshots")) }` в каждом
+  feature-модуле и `roborazzi.record.filePathStrategy=relativePathFromRoborazziContextOutputDirectory`
+  в `gradle.properties`; 32 PNG (4 экрана × en/ru × light/dark × шрифт 100/200%).
+- **Локаль — через `@Config(qualifiers = "...")`, тема — параметром `StopokhodTheme(darkTheme=...)`,
+  масштаб шрифта — через `LocalDensity`**: не зависит от системных настроек и не требует
+  перезапуска теста. `@GraphicsMode(NATIVE)` даёт реальный рендер Compose.
+- **Обновление эталонов — явная команда** `./gradlew recordRoborazziDebug`; CI запускает
+  `verifyRoborazziDebug` и падает на любом расхождении. Отчёт Roborazzi загружается артефактом.
+- **Найдено превью**: на 200% шрифта в `SettingsScreen` значение слайдера переносится по цифрам
+  (видно на `settings_ru_light_200.png`); исправление вынесено отдельным коммитом после R4.3.
+- **Проверено**: `./gradlew verifyRoborazziDebug` зелёный на 32 эталонах; эталоны просмотрены
+  (Today/Report/Settings ru 200%) — светлая/тёмная темы и оба языка рендерятся корректно.
 
 ---
 

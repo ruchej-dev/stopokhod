@@ -17,6 +17,7 @@ plugins {
     alias(libs.plugins.protobuf) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kover) apply false
+    alias(libs.plugins.roborazzi) apply false
 }
 
 // Coverage gate for the core modules (docs/REFACTOR_PLAN.md R4.1).

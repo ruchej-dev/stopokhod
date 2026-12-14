@@ -43,6 +43,7 @@ jobs:
             :core:data:koverVerifyDebug \
             :core:sensor:koverVerifyDebug \
             :core:tracking:koverVerifyDebug \
+            verifyRoborazziDebug \
             :app:assembleDebug \
             --stacktrace
 
@@ -57,6 +58,7 @@ jobs:
             **/build/reports/tests/
             **/build/test-results/
             **/build/reports/kover/
+            **/build/reports/roborazzi/
             **/build/reports/lint-results*
             app/lint-baseline.xml
             config/detekt/
