@@ -1,4 +1,4 @@
-package com.stopokhod.app.feature.workout
+package com.stopokhod.app.feature.profile
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed

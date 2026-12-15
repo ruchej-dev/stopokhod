@@ -1,4 +1,4 @@
-package com.stopokhod.app.feature.workout
+package com.stopokhod.app.feature.profile
 
 import app.cash.turbine.test
 import com.stopokhod.app.core.model.CalibrationRunState
@@ -25,8 +25,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalibrationViewModelTest {
     private val store = WorkoutStateStore()
-    private val controller = FakeWorkoutController()
-    private val settings = FakeWorkoutSettings()
+    private val controller = FakeCalibrationController()
+    private val settings = FakeCalibrationSettings()
 
     @Before
     fun setUp() {

@@ -1,5 +1,6 @@
 package com.stopokhod.app.feature.workout
 
+import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.model.WorkoutSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

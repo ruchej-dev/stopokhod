@@ -39,15 +39,16 @@ and the foreground notification uses the turtle-head silhouette in the status ba
   default 400 m, with an optional lap goal; the app counts laps automatically and a manual
   Lap button is always available). Shows time, steps, distance, speed (km/h and m/min),
   cadence (steps/min), a distance/speed chart and a saved history with per-session details.
-  Sensors run only while a session is active and are released on finish; the tab also opens
-  **step length calibration** (walk a known distance, repeat 2+ rounds, save the median or
-  reset to the default). Before starting you can turn on **Record route (GPS)** (optional,
+  Sensors run only while a session is active and are released on finish. Before starting you
+  can turn on **Record route (GPS)** (optional,
   needs location permission) and, for a free workout, **Use GPS for distance and speed**;
   the saved session gets a **Show route** button that opens the recorded polyline on a map.
   The map provider (OpenStreetMap, OpenTopoMap, CARTO Light/Dark — free tiles, no API keys)
   and the route point frequency (economical/normal/detailed) are selected in Settings.
 - **Profile** — editable personal parameters: daily step goal, step length, weight
-  and sensitivity, set with sliders and saved immediately.
+  and sensitivity, set with sliders and saved immediately. Next to the step length slider there
+  is a button that opens **step length calibration** (walk a known distance, repeat 2+ rounds,
+  save the median or reset to the default).
 - **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone
   capabilities (which sensors exist), the app version and a GitHub update check.
 - **Settings** (gear icon in the header) — UI language (English / Русский), app icon
@@ -191,8 +192,8 @@ core/
 feature/
 ├── today/                         # Today screen, ViewModel, UiState
 ├── report/                        # Report screen, ViewModel, UiState, weekly chart
-├── workout/                       # Workout tab, live session, chart, history, calibration screen
-├── profile/                       # Profile screen: editable personal parameters
+├── workout/                       # Workout tab, live session, chart, history, route map
+├── profile/                       # Profile screen: editable parameters, step length calibration
 ├── settings/                      # Settings screen: language, icon, data, diagnostics
 └── info/                          # Info screen: how it works, capabilities, about/update check
 

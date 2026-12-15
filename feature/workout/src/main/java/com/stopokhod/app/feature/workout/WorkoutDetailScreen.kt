@@ -21,6 +21,7 @@ import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatShortDateTime
 import com.stopokhod.app.core.designsystem.titleRes

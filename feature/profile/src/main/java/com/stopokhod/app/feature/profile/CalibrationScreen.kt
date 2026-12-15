@@ -1,4 +1,4 @@
-package com.stopokhod.app.feature.workout
+package com.stopokhod.app.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +38,7 @@ import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.model.CalibrateStepLength
 import com.stopokhod.app.core.model.TrackingFailure
@@ -179,7 +180,7 @@ private fun ResetConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.workout_cancel))
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

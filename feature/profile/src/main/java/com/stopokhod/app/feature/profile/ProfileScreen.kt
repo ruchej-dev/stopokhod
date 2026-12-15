@@ -3,11 +3,14 @@ package com.stopokhod.app.feature.profile
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +31,7 @@ import com.stopokhod.app.core.designsystem.formatInt
 fun ProfileRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCalibration: () -> Unit,
     onOpenDebug: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -36,6 +40,7 @@ fun ProfileRoute(
         state = state,
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
+        onOpenCalibration = onOpenCalibration,
         onOpenDebug = onOpenDebug,
         onGoalChange = viewModel::setGoal,
         onStepLengthChange = viewModel::setStepLength,
@@ -49,6 +54,7 @@ fun ProfileScreen(
     state: ProfileUiState,
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenCalibration: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
     onGoalChange: (Int) -> Unit = {},
     onStepLengthChange: (Float) -> Unit = {},
@@ -107,6 +113,19 @@ fun ProfileScreen(
                 description = stringResource(R.string.profile_step_length_desc),
                 testTag = "profile_step_length",
             )
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onOpenCalibration,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("profile_calibration_button"),
+            ) {
+                Text(stringResource(R.string.profile_calibration_button))
+            }
 
             Spacer(Modifier.height(8.dp))
 

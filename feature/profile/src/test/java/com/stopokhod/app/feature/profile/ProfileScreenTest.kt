@@ -35,6 +35,7 @@ class ProfileScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var openedInfo = 0
     private var openedSettings = 0
+    private var openedCalibration = 0
 
     private fun setState(state: ProfileUiState) {
         rule.setContent {
@@ -43,6 +44,7 @@ class ProfileScreenTest {
                     state = state,
                     onOpenInfo = { openedInfo++ },
                     onOpenSettings = { openedSettings++ },
+                    onOpenCalibration = { openedCalibration++ },
                 )
             }
         }
@@ -57,6 +59,14 @@ class ProfileScreenTest {
         rule.onNodeWithTag("profile_step_length").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("profile_weight").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("profile_sensitivity").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `step length calibration opens from profile`() {
+        setState(ProfileUiState())
+
+        rule.onNodeWithTag("profile_calibration_button").performScrollTo().performClick()
+        assertEquals(1, openedCalibration)
     }
 
     @Test

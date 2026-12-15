@@ -103,28 +103,6 @@ class WorkoutScreenshotTest {
         WorkoutScreen(state = historyState, actions = WorkoutActions())
     }
 
-    private fun captureCalibration(
-        name: String,
-        dark: Boolean = false,
-        fontScale: Float = 1f,
-    ) = capture(name, dark, fontScale) {
-        CalibrationScreen(
-            state =
-                CalibrationUiState(
-                    currentStepLengthCm = 78.4f,
-                    isDefault = false,
-                    rounds =
-                        persistentListOf(
-                            CalibrationRoundUi(1, 100f, 128, 78.1f),
-                            CalibrationRoundUi(2, 100f, 127, 78.7f),
-                        ),
-                    summary = CalibrationSummaryUi(stepLengthCm = 78.4f, spreadPercent = 0.77f, rounds = 2),
-                ),
-            actions = CalibrationActions(),
-            onBack = {},
-        )
-    }
-
     @Test
     fun `workout en light font 100`() = captureWorkout("workout_en_light_100")
 
@@ -191,6 +169,17 @@ class WorkoutScreenshotTest {
         }
 
     @Test
+    @Config(qualifiers = "ru-w411dp-h1100dp-xhdpi")
+    fun `workout location notice ru light font 100`() =
+        capture("workout_location_notice_ru_light_100") {
+            WorkoutScreen(
+                state = WorkoutUiState(recordRoute = true),
+                actions = WorkoutActions(),
+                locationGranted = false,
+            )
+        }
+
+    @Test
     fun `route map en light font 100`() =
         capture("route_map_en_light_100") {
             RouteMapScreen(
@@ -219,34 +208,6 @@ class WorkoutScreenshotTest {
                 onBack = {},
             )
         }
-
-    @Test
-    fun `calibration en light font 100`() = captureCalibration("calibration_en_light_100")
-
-    @Test
-    fun `calibration en light font 200`() = captureCalibration("calibration_en_light_200", fontScale = 2f)
-
-    @Test
-    fun `calibration en dark font 100`() = captureCalibration("calibration_en_dark_100", dark = true)
-
-    @Test
-    fun `calibration en dark font 200`() = captureCalibration("calibration_en_dark_200", dark = true, fontScale = 2f)
-
-    @Test
-    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
-    fun `calibration ru light font 100`() = captureCalibration("calibration_ru_light_100")
-
-    @Test
-    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
-    fun `calibration ru light font 200`() = captureCalibration("calibration_ru_light_200", fontScale = 2f)
-
-    @Test
-    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
-    fun `calibration ru dark font 100`() = captureCalibration("calibration_ru_dark_100", dark = true)
-
-    @Test
-    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
-    fun `calibration ru dark font 200`() = captureCalibration("calibration_ru_dark_200", dark = true, fontScale = 2f)
 }
 
 @Composable

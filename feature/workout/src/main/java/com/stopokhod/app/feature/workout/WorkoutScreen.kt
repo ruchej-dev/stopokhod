@@ -43,6 +43,7 @@ import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.StatTile
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatShortDateTime
 import com.stopokhod.app.core.designsystem.titleRes
@@ -75,7 +76,6 @@ data class WorkoutPlanActions(
 fun WorkoutRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenCalibration: () -> Unit,
     onOpenDebug: () -> Unit = {},
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
@@ -121,7 +121,6 @@ fun WorkoutRoute(
         planActions = planActions,
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
-        onOpenCalibration = onOpenCalibration,
         onOpenDebug = onOpenDebug,
         locationGranted = locationGranted,
         onRequestLocation = onRequestLocation,
@@ -136,7 +135,6 @@ fun WorkoutScreen(
     planActions: WorkoutPlanActions = WorkoutPlanActions(),
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    onOpenCalibration: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
@@ -163,7 +161,6 @@ fun WorkoutScreen(
                 state = state,
                 actions = actions,
                 planActions = planActions,
-                onOpenCalibration = onOpenCalibration,
                 locationGranted = locationGranted,
                 onRequestLocation = onRequestLocation,
                 onOpenLocationSettings = onOpenLocationSettings,
@@ -194,7 +191,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.idleItems(
     state: WorkoutUiState,
     actions: WorkoutActions,
     planActions: WorkoutPlanActions,
-    onOpenCalibration: () -> Unit,
     locationGranted: Boolean,
     onRequestLocation: () -> Unit,
     onOpenLocationSettings: () -> Unit,
@@ -206,7 +202,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.idleItems(
         StartWorkoutCard(
             state = state,
             planActions = planActions,
-            onOpenCalibration = onOpenCalibration,
             onStart = actions.onStart,
             locationGranted = locationGranted,
             onRequestLocation = onRequestLocation,
@@ -452,7 +447,6 @@ private fun ActiveControls(
 private fun StartWorkoutCard(
     state: WorkoutUiState,
     planActions: WorkoutPlanActions,
-    onOpenCalibration: () -> Unit,
     onStart: () -> Unit,
     locationGranted: Boolean,
     onRequestLocation: () -> Unit,
@@ -484,13 +478,6 @@ private fun StartWorkoutCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = onOpenCalibration,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("workout_calibration_button"),
-        ) {
-            Text(stringResource(R.string.workout_calibration_button))
-        }
         Spacer(Modifier.height(16.dp))
         WorkoutPlanSection(state = state, planActions = planActions)
         Spacer(Modifier.height(12.dp))

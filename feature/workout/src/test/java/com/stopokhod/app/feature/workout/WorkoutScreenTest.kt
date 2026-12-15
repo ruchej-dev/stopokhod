@@ -46,7 +46,6 @@ class WorkoutScreenTest {
     private var lapped = 0
     private var finished = 0
     private var opened: Long? = null
-    private var calibrationOpened = 0
     private var selectedKind: WorkoutKind? = null
     private var lapLengthInputs = mutableListOf<String>()
     private var autoLapChanges = mutableListOf<Boolean>()
@@ -87,7 +86,6 @@ class WorkoutScreenTest {
                     state = state,
                     actions = actions(),
                     planActions = planActions(),
-                    onOpenCalibration = { calibrationOpened++ },
                     locationGranted = locationGranted,
                     onRequestLocation = { locationRequested++ },
                     onOpenLocationSettings = { locationSettingsOpened++ },
@@ -107,9 +105,7 @@ class WorkoutScreenTest {
         rule.onNodeWithTag("workout_screen").assertIsDisplayed()
         rule.onNodeWithTag("workout_step_length").assertTextEquals("Step length: 75 cm")
         rule.onNodeWithTag("workout_start_button").performClick()
-        rule.onNodeWithTag("workout_calibration_button").performClick()
         assertEquals(1, started)
-        assertEquals(1, calibrationOpened)
 
         rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
         rule.onNodeWithTag("workout_history_1").performClick()

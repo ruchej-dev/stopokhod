@@ -31,11 +31,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.stopokhod.app.feature.info.DebugRoute
 import com.stopokhod.app.feature.info.InfoRoute
+import com.stopokhod.app.feature.profile.CalibrationRoute
 import com.stopokhod.app.feature.profile.ProfileRoute
 import com.stopokhod.app.feature.report.ReportRoute
 import com.stopokhod.app.feature.settings.SettingsRoute
 import com.stopokhod.app.feature.today.TodayRoute
-import com.stopokhod.app.feature.workout.CalibrationRoute
 import com.stopokhod.app.feature.workout.RouteMapRoute
 import com.stopokhod.app.feature.workout.WorkoutRoute
 import com.stopokhod.app.ui.components.PermissionCard
@@ -246,7 +246,6 @@ private fun AppNavHost(
             WorkoutRoute(
                 onOpenInfo = ::openInfo,
                 onOpenSettings = ::openSettings,
-                onOpenCalibration = ::openCalibration,
                 onOpenDebug = ::openDebug,
                 locationGranted = locationGranted,
                 onRequestLocation = onRequestLocation,
@@ -262,7 +261,12 @@ private fun AppNavHost(
             RouteMapRoute(sessionId = destination.sessionId, onBack = { navController.popBackStack() })
         }
         composable<ProfileDestination> {
-            ProfileRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
+            ProfileRoute(
+                onOpenInfo = ::openInfo,
+                onOpenSettings = ::openSettings,
+                onOpenCalibration = ::openCalibration,
+                onOpenDebug = ::openDebug,
+            )
         }
         composable<SettingsDestination> {
             SettingsRoute(onBack = { navController.popBackStack() })

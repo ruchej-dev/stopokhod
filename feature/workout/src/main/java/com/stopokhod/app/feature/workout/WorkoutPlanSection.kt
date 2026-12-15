@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -22,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatInt
@@ -251,23 +254,42 @@ private fun LocationPermissionNotice(
         color = MaterialTheme.colorScheme.error,
         modifier = Modifier.padding(top = 4.dp),
     )
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Button(
             onClick = onRequestLocation,
-            modifier = Modifier.weight(1f).testTag("workout_location_permission_button"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("workout_location_permission_button"),
         ) {
-            Text(stringResource(R.string.action_grant_location))
+            NoticeButtonText(stringResource(R.string.action_grant_location))
         }
         OutlinedButton(
             onClick = onOpenLocationSettings,
-            modifier = Modifier.weight(1f).testTag("workout_location_settings_button"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("workout_location_settings_button"),
         ) {
-            Text(stringResource(R.string.action_open_settings))
+            NoticeButtonText(stringResource(R.string.action_open_settings))
         }
     }
+}
+
+@Composable
+private fun NoticeButtonText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Normal,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

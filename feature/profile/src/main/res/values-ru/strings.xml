@@ -16,4 +16,45 @@
     <string name="profile_sensitivity_high">Высокая: засчитываются даже лёгкие шаги, но выше риск ложных срабатываний.</string>
     <string name="profile_sensitivity_note">Влияет на расчёт по акселерометру и на фильтр «мусорных» значений аппаратного счётчика. Применяется сразу, перезапуск не нужен.</string>
     <string name="profile_save_error">Не удалось сохранить изменение. Проверьте свободное место на устройстве и попробуйте ещё раз.</string>
+    <string name="profile_calibration_button">Калибровать длину шага</string>
+    <string name="calibration_title">Калибровка длины шага</string>
+    <string name="calibration_intro">Пройдите известное расстояние, укажите его ниже и начните счёт. Приложение посчитает шаги и вычислит среднюю длину шага. Повторите проход минимум дважды для точного результата.</string>
+    <string name="calibration_current">Текущая длина шага</string>
+    <string name="calibration_default">По умолчанию: %1$s см</string>
+    <string name="calibration_distance_label">Расстояние для прохода, м</string>
+    <string name="calibration_distance_error">Введите расстояние от %1$s до %2$s м.</string>
+    <string name="calibration_start">Начать счёт</string>
+    <string name="calibration_finish">Я прошёл</string>
+    <string name="calibration_running_title">Подсчёт шагов…</string>
+    <string name="calibration_running_steps">Шаги: %1$s</string>
+    <string name="calibration_running_time">Время: %1$s</string>
+    <string name="calibration_running_hint">Пройдите указанное расстояние и нажмите «Я прошёл».</string>
+    <string name="calibration_rounds_title">Пройденные раунды</string>
+    <plurals name="calibration_round_item">
+        <item quantity="one">Раунд %1$d: %2$s м, %3$s шаг → %4$s см</item>
+        <item quantity="few">Раунд %1$d: %2$s м, %3$s шага → %4$s см</item>
+        <item quantity="many">Раунд %1$d: %2$s м, %3$s шагов → %4$s см</item>
+        <item quantity="other">Раунд %1$d: %2$s м, %3$s шага → %4$s см</item>
+    </plurals>
+    <string name="calibration_min_rounds">Сделайте минимум %1$d раунда для точного результата.</string>
+    <string name="calibration_summary">Результат: %1$s см (±%2$s%%)</string>
+    <plurals name="calibration_summary_rounds">
+        <item quantity="one">%1$d раунд</item>
+        <item quantity="few">%1$d раунда</item>
+        <item quantity="many">%1$d раундов</item>
+        <item quantity="other">%1$d раунда</item>
+    </plurals>
+    <string name="calibration_save">Сохранить длину шага</string>
+    <string name="calibration_saved">Длина шага сохранена: %1$s см</string>
+    <string name="calibration_reset">Сбросить к значению по умолчанию</string>
+    <string name="calibration_reset_confirm_title">Сбросить калибровку?</string>
+    <string name="calibration_reset_confirm_body">Длина шага вернётся к значению по умолчанию: %1$s см.</string>
+    <string name="calibration_reset_done">Длина шага сброшена к значению по умолчанию: %1$s см</string>
+    <string name="calibration_error_no_steps">Шаги не обнаружены. Проверьте расстояние и попробуйте снова.</string>
+    <string name="calibration_error_out_of_range">Получилось %1$s см — вне диапазона %2$s–%3$s см. Проверьте расстояние и попробуйте снова.</string>
+    <string name="calibration_error_failed">Не удалось запустить подсчёт шагов.</string>
+    <string name="calibration_error_permission">Выдайте разрешение на физическую активность, чтобы считать шаги.</string>
+    <string name="calibration_error_no_sensor">На этом телефоне нет датчика шагов.</string>
+    <string name="calibration_error_save">Не удалось сохранить длину шага. Попробуйте ещё раз.</string>
+    <string name="action_cancel">Отмена</string>
 </resources>

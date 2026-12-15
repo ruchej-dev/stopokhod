@@ -1,4 +1,4 @@
-package com.stopokhod.app.feature.workout
+package com.stopokhod.app.feature.profile
 
 import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.model.CalibrateStepLength

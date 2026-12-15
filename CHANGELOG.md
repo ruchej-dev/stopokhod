@@ -31,9 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   inputs share one row and accept up to three digits (50–999 m, 1–999 laps). Distance and speed are derived
   from steps and the step length (no GPS); the foreground service releases the sensors as
   soon as the workout is paused or finished.
-- **Step length calibration**: walk a known distance (entered in meters), repeat at least
-  two rounds, save the median into the step length setting with a spread estimate, or reset
-  the step length back to the default 75 cm.
+- **Step length calibration** in Profile settings: walk a known distance (entered in meters),
+  repeat at least two rounds, save the median into the step length setting with a spread
+  estimate, or reset the step length back to the default 75 cm.
 - Room schema v3 (workout sessions with kind, lap length and goal; laps and chart samples)
   with explicit 1→2 and 2→3 migrations; "Delete all data" now wipes the workout history
   too.
