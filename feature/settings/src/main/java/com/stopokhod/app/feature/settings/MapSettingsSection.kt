@@ -27,7 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.stopokhod.app.core.designsystem.components.CollapsibleText
+import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
@@ -49,9 +49,9 @@ internal fun MapSettingsSection(
         title = stringResource(R.string.settings_section_map),
         modifier = Modifier.testTag("settings_map"),
     ) {
-        CollapsibleText(
+        SectionDescription(
             text = stringResource(R.string.settings_map_desc),
-            testTag = "settings_map_desc",
+            modifier = Modifier.testTag("settings_map_desc"),
         )
         Spacer(Modifier.height(8.dp))
         MapProvider.entries.forEach { provider ->
@@ -87,9 +87,9 @@ internal fun MapSettingsSection(
         title = stringResource(R.string.settings_section_route),
         modifier = Modifier.testTag("settings_route"),
     ) {
-        CollapsibleText(
+        SectionDescription(
             text = stringResource(R.string.settings_route_desc),
-            testTag = "settings_route_desc",
+            modifier = Modifier.testTag("settings_route_desc"),
         )
         Spacer(Modifier.height(8.dp))
         RouteDetail.entries.forEach { detail ->
@@ -119,7 +119,7 @@ private fun MapApiKeyField(
         modifier = Modifier.testTag("settings_map_api_key_title"),
     )
     Spacer(Modifier.height(4.dp))
-    CollapsibleText(
+    SectionDescription(
         text =
             stringResource(
                 if (isGoogle) {
@@ -128,7 +128,7 @@ private fun MapApiKeyField(
                     R.string.settings_map_carto_key_help
                 },
             ),
-        testTag = "settings_map_api_key_help",
+        modifier = Modifier.testTag("settings_map_api_key_help"),
     )
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(

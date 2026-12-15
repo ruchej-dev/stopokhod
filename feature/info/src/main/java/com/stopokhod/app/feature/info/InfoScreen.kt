@@ -23,7 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.stopokhod.app.core.designsystem.components.CollapsibleText
+import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
+import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
@@ -88,29 +89,44 @@ fun InfoScreen(
 
 @Composable
 private fun HowItWorksSection(source: StepSourceType?) {
-    SectionCard(title = stringResource(R.string.info_section_how_it_works)) {
-        CollapsibleText(
+    CollapsibleSectionCard(
+        title = stringResource(R.string.info_section_how_it_works),
+        testTag = "info_how_it_works",
+        initiallyExpanded = true,
+    ) {
+        InfoParagraph(
             text =
                 source?.let { stringResource(it.descriptionRes()) }
                     ?: stringResource(R.string.info_tracking_off_desc),
             testTag = "info_source_desc",
         )
         Spacer(Modifier.height(8.dp))
-        CollapsibleText(
+        InfoParagraph(
             text = stringResource(R.string.info_unused_sensors_note),
             testTag = "info_unused_sensors_note",
         )
         Spacer(Modifier.height(8.dp))
-        CollapsibleText(
+        InfoParagraph(
             text = stringResource(R.string.info_history_note),
             testTag = "info_history_note",
         )
         Spacer(Modifier.height(8.dp))
-        CollapsibleText(
+        InfoParagraph(
             text = stringResource(R.string.info_battery_note),
             testTag = "info_battery_note",
         )
     }
+}
+
+@Composable
+private fun InfoParagraph(
+    text: String,
+    testTag: String,
+) {
+    SectionDescription(
+        text = text,
+        modifier = Modifier.testTag(testTag),
+    )
 }
 
 @Composable
@@ -193,7 +209,7 @@ private fun AboutSection(
             modifier = Modifier.testTag("info_about_version"),
         )
         Spacer(Modifier.height(8.dp))
-        CollapsibleText(
+        InfoParagraph(
             text = stringResource(R.string.info_about_update_desc),
             testTag = "info_about_update_desc",
         )
@@ -280,9 +296,9 @@ private fun AboutMessage(
 
 @Composable
 private fun WorkoutHelpSection() {
-    SectionCard(
+    CollapsibleSectionCard(
         title = stringResource(R.string.info_section_workout),
-        modifier = Modifier.testTag("info_workout_help"),
+        testTag = "info_workout_help",
     ) {
         listOf(
             R.string.info_workout_modes,
@@ -292,7 +308,7 @@ private fun WorkoutHelpSection() {
             R.string.info_workout_map,
         ).forEachIndexed { index, textRes ->
             if (index > 0) Spacer(Modifier.height(8.dp))
-            CollapsibleText(
+            InfoParagraph(
                 text = stringResource(textRes),
                 testTag = "info_workout_help_$index",
             )

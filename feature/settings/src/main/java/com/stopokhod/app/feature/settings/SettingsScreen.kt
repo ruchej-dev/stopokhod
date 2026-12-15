@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
-import com.stopokhod.app.core.designsystem.components.CollapsibleText
+import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
@@ -150,9 +150,9 @@ fun SettingsScreen(
         Spacer(Modifier.height(16.dp))
 
         SectionCard(title = stringResource(R.string.settings_section_icon)) {
-            CollapsibleText(
+            SectionDescription(
                 text = stringResource(R.string.settings_icon_desc),
-                testTag = "settings_icon_desc",
+                modifier = Modifier.testTag("settings_icon_desc"),
             )
             Spacer(Modifier.height(12.dp))
             AppIcon.entries.chunked(2).forEach { row ->
@@ -287,9 +287,9 @@ private fun TodayStepsSection(
         title = stringResource(R.string.settings_section_today_steps),
         modifier = Modifier.testTag("settings_today_steps"),
     ) {
-        CollapsibleText(
+        SectionDescription(
             text = stringResource(R.string.settings_today_steps_desc),
-            testTag = "settings_today_steps_desc",
+            modifier = Modifier.testTag("settings_today_steps_desc"),
         )
         Spacer(Modifier.height(12.dp))
         if (editing) {
@@ -430,9 +430,9 @@ private fun DataSection(
         title = stringResource(R.string.settings_section_data),
         modifier = Modifier.testTag("settings_data"),
     ) {
-        CollapsibleText(
+        SectionDescription(
             text = stringResource(R.string.settings_data_desc),
-            testTag = "settings_data_desc",
+            modifier = Modifier.testTag("settings_data_desc"),
         )
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
@@ -558,9 +558,9 @@ private fun DiagnosticsSection(
         title = stringResource(R.string.settings_section_diagnostics),
         modifier = Modifier.testTag("settings_diagnostics"),
     ) {
-        CollapsibleText(
+        SectionDescription(
             text = stringResource(R.string.settings_privacy_summary),
-            testTag = "settings_privacy_summary",
+            modifier = Modifier.testTag("settings_privacy_summary"),
         )
         Spacer(Modifier.height(8.dp))
         ToggleRow(

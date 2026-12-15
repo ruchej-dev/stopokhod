@@ -112,16 +112,25 @@ class InfoScreenTest {
     }
 
     @Test
-    fun `a long help paragraph expands on demand`() {
+    fun `the workout help block expands and collapses as a whole section`() {
         setState(InfoUiState(capabilities = capabilities))
 
-        val toggle = rule.onNodeWithTag("info_workout_help_4_toggle").performScrollTo()
-        toggle.assertIsDisplayed()
-        toggle.performClick()
-        rule
-            .onNodeWithText(
-                context.getString(com.stopokhod.app.core.designsystem.R.string.action_show_less),
-            ).performScrollTo()
-            .assertIsDisplayed()
+        rule.onNodeWithTag("info_workout_help_0").assertDoesNotExist()
+        rule.onNodeWithTag("info_workout_help_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("info_workout_help_4").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("info_workout_help_toggle").performClick()
+        rule.onNodeWithTag("info_workout_help_0").assertDoesNotExist()
+    }
+
+    @Test
+    fun `how it works collapses its whole block, not single paragraphs`() {
+        setState(InfoUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER), capabilities = capabilities))
+
+        rule.onNodeWithTag("info_history_note").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("info_how_it_works_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("info_history_note").assertDoesNotExist()
+        rule.onNodeWithTag("info_how_it_works").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("info_how_it_works_toggle").performClick()
+        rule.onNodeWithTag("info_history_note").performScrollTo().assertIsDisplayed()
     }
 }
