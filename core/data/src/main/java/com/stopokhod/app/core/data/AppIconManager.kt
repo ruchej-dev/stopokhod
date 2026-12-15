@@ -93,7 +93,8 @@ object AppIconManager {
         component: ComponentName,
     ): Boolean =
         try {
-            pm.getActivityInfo(component, 0).enabled
+            @Suppress("DEPRECATION")
+            pm.getActivityInfo(component, PackageManager.MATCH_DISABLED_COMPONENTS).enabled
         } catch (e: PackageManager.NameNotFoundException) {
             Log.w(TAG, "Alias ${component.className} is not declared in the manifest", e)
             false
