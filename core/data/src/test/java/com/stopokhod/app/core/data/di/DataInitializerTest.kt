@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.data.di
 
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
@@ -12,11 +13,13 @@ import com.stopokhod.app.core.model.StepDebugState
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,12 +33,14 @@ class DataInitializerTest {
     fun `initialize bootstraps steps and settings`() =
         runTest {
             val steps = FakeInitSteps()
-            val settings = FakeInitSettings()
+            val settings = FakeInitSettings().apply { flow.value = UserSettings(trashRetentionDays = 5) }
+            val workouts = FakeInitWorkouts()
             val debug = FakeInitDebug()
             val initializer =
                 DataInitializer(
                     stepRepository = steps,
                     settingsRepository = settings,
+                    workoutRepository = workouts,
                     stepDebugRepository = debug,
                     scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler)),
                 )
@@ -45,7 +50,22 @@ class DataInitializerTest {
             assertEquals(1, steps.initialized)
             assertEquals(1, settings.initialized)
             assertEquals(1, debug.initialized)
+            assertEquals(listOf(5), workouts.purgedWith)
         }
+
+    private class FakeInitWorkouts : WorkoutRepository {
+        override val sessions: StateFlow<List<WorkoutSession>> = MutableStateFlow(emptyList())
+        val purgedWith = mutableListOf<Int>()
+
+        override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
+
+        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun purgeExpired(retentionDays: Int): Result<Int> {
+            purgedWith += retentionDays
+            return Result.success(0)
+        }
+    }
 
     private class FakeInitDebug : StepDebugRepository {
         override val state: StateFlow<StepDebugState> = MutableStateFlow(StepDebugState())
@@ -113,7 +133,7 @@ class DataInitializerTest {
     }
 
     private class FakeInitSettings : SettingsRepository {
-        private val flow = MutableStateFlow(UserSettings())
+        val flow = MutableStateFlow(UserSettings())
         override val settings: StateFlow<UserSettings> = flow
         override val goal: StateFlow<Goal> = MutableStateFlow(UserSettings().goal)
         override val weight: StateFlow<Weight> = MutableStateFlow(UserSettings().weight)

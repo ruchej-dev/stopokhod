@@ -21,10 +21,48 @@ class WorkoutStateProvider : PreviewParameterProvider<WorkoutUiState> {
         sequenceOf(
             WorkoutUiState(
                 history = persistentListOf(sampleSession(1).toHistoryUi(), sampleSession(2).toHistoryUi()),
+                historyTotal = 12,
+            ),
+            WorkoutUiState(
+                historyTotal = 12,
+                historyScreen =
+                    WorkoutHistoryUi(
+                        month = java.time.YearMonth.of(2025, 5),
+                        days =
+                            kotlinx.collections.immutable.persistentMapOf(
+                                java.time.LocalDate.of(2025, 5, 3) to 1,
+                                java.time.LocalDate.of(2025, 5, 12) to 2,
+                                java.time.LocalDate.of(2025, 5, 19) to 1,
+                            ),
+                        selectedDate = java.time.LocalDate.of(2025, 5, 12),
+                        selectedSessions = persistentListOf(sampleSession(1).toHistoryUi()),
+                        totalCount = 12,
+                        today = java.time.LocalDate.of(2025, 5, 15),
+                    ),
             ),
             WorkoutUiState(active = sampleActive(paused = false)),
             WorkoutUiState(active = sampleActive(paused = true)),
-            WorkoutUiState(kind = WorkoutKind.LAPS, goalLapsInput = "10"),
+            WorkoutUiState(kind = WorkoutKind.LAPS, goalLapsInput = "10", lapLengthInput = "384"),
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                measure =
+                    LapMeasureUi(
+                        active = true,
+                        elapsedMs = 185_000L,
+                        distanceMeters = 384.6f,
+                        speedKmh = 5.4f,
+                        pointCount = 42,
+                    ),
+            ),
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                measure =
+                    LapMeasureUi(
+                        resultDistanceMeters = 384.6f,
+                        resultDurationMs = 185_000L,
+                        canApply = true,
+                    ),
+            ),
             WorkoutUiState(failure = TrackingFailure.MISSING_PERMISSION),
         )
 }
@@ -135,6 +173,32 @@ private fun WorkoutScreenPreview(
 ) {
     StopokhodTheme {
         WorkoutScreen(state = state, actions = WorkoutActions())
+    }
+}
+
+@Preview(name = "Workout history · light", showBackground = true, widthDp = 360, heightDp = 900)
+@Preview(name = "Workout history · ru", showBackground = true, widthDp = 360, heightDp = 900, locale = "ru")
+@Composable
+private fun WorkoutHistoryPreview() {
+    StopokhodTheme {
+        WorkoutHistoryScreen(
+            state =
+                WorkoutHistoryUi(
+                    month = java.time.YearMonth.of(2025, 5),
+                    days =
+                        kotlinx.collections.immutable.persistentMapOf(
+                            java.time.LocalDate.of(2025, 5, 3) to 1,
+                            java.time.LocalDate.of(2025, 5, 12) to 2,
+                            java.time.LocalDate.of(2025, 5, 19) to 1,
+                        ),
+                    selectedDate = java.time.LocalDate.of(2025, 5, 12),
+                    selectedSessions = persistentListOf(sampleSession(1).toHistoryUi()),
+                    totalCount = 12,
+                    today = java.time.LocalDate.of(2025, 5, 15),
+                ),
+            distanceUnit = com.stopokhod.app.core.model.DistanceUnit.KM,
+            onBack = {},
+        )
     }
 }
 

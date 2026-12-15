@@ -14,26 +14,37 @@ object RouteGpx {
         route: List<RoutePoint>,
         name: String,
         startedAtEpochMs: Long,
-    ): String {
-        val trackName = escape(name.trim().ifEmpty { DEFAULT_NAME })
-        val points =
-            route.joinToString(separator = "\n") { point ->
-                val time = Instant.ofEpochMilli(startedAtEpochMs + point.elapsedMs).toString()
-                """      <trkpt lat="${point.latitude}" lon="${point.longitude}"><time>$time</time></trkpt>"""
-            }
-        return buildString {
+    ): String = formatMultiple(listOf(Track(name, startedAtEpochMs, route)))
+
+    /** One named track in a multi-track GPX file. */
+    data class Track(
+        val name: String,
+        val startedAtEpochMs: Long,
+        val route: List<RoutePoint>,
+    )
+
+    /** Serializes several routes as separate `<trk>` elements of one GPX 1.1 file. */
+    fun formatMultiple(tracks: List<Track>): String =
+        buildString {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
             appendLine("""<gpx version="1.1" creator="Stopokhod" xmlns="http://www.topografix.com/GPX/1/1">""")
-            appendLine("  <metadata><name>$trackName</name></metadata>")
-            appendLine("  <trk>")
-            appendLine("    <name>$trackName</name>")
-            appendLine("    <trkseg>")
-            if (points.isNotEmpty()) appendLine(points)
-            appendLine("    </trkseg>")
-            appendLine("  </trk>")
+            appendLine("  <metadata><name>$DEFAULT_NAME</name></metadata>")
+            tracks.forEach { track ->
+                val trackName = escape(track.name.trim().ifEmpty { DEFAULT_NAME })
+                val points =
+                    track.route.joinToString(separator = "\n") { point ->
+                        val time = Instant.ofEpochMilli(track.startedAtEpochMs + point.elapsedMs).toString()
+                        """      <trkpt lat="${point.latitude}" lon="${point.longitude}"><time>$time</time></trkpt>"""
+                    }
+                appendLine("  <trk>")
+                appendLine("    <name>$trackName</name>")
+                appendLine("    <trkseg>")
+                if (points.isNotEmpty()) appendLine(points)
+                appendLine("    </trkseg>")
+                appendLine("  </trk>")
+            }
             appendLine("</gpx>")
         }
-    }
 
     /** Safe `.gpx` file name for the system save dialog and share sheets. */
     fun fileName(name: String): String {

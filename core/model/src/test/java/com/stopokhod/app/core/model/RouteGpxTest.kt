@@ -36,4 +36,18 @@ class RouteGpxTest {
         assertEquals("stopokhod-route.gpx", RouteGpx.fileName("!!!"))
         assertEquals("stopokhod-вечерний-круг.gpx", RouteGpx.fileName("Вечерний круг"))
     }
+
+    @Test
+    fun `multiple tracks are written into one gpx`() {
+        val gpx =
+            RouteGpx.formatMultiple(
+                listOf(
+                    RouteGpx.Track("First", 1_700_000_000_000L, listOf(RoutePoint(55.75, 37.60, 0L, 4f))),
+                    RouteGpx.Track("Second", 1_700_000_100_000L, listOf(RoutePoint(55.76, 37.61, 0L, 4f))),
+                ),
+            )
+        assertTrue(gpx.contains("<name>First</name>"))
+        assertTrue(gpx.contains("<name>Second</name>"))
+        assertEquals(2, Regex("<trk>").findAll(gpx).count())
+    }
 }

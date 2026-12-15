@@ -4,13 +4,17 @@ import android.util.Log
 import androidx.datastore.core.DataStore
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.TrashSpec
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutKind
+import com.stopokhod.app.core.model.WorkoutPlanSpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +75,10 @@ class DataStoreSettingsRepository
 
         override val healthConnectEnabled: StateFlow<Boolean> = derived { it.healthConnectEnabled }
 
+        override val routeCorrectionEnabled: StateFlow<Boolean> = derived { it.routeCorrectionEnabled }
+
+        override val trashRetentionDays: StateFlow<Int> = derived { it.trashRetentionDays }
+
         override val mapProvider: StateFlow<MapProvider> = derived { it.mapProvider }
 
         override val routeDetail: StateFlow<RouteDetail> = derived { it.routeDetail }
@@ -78,6 +86,8 @@ class DataStoreSettingsRepository
         override val cartoApiKey: StateFlow<String> = derived { it.cartoApiKey }
 
         override val googleApiKey: StateFlow<String> = derived { it.googleApiKey }
+
+        override val distanceUnit: StateFlow<DistanceUnit> = derived { it.distanceUnit }
 
         /**
          * Imports the legacy `SharedPreferences` values and restores the stored launcher icon.
@@ -158,6 +168,34 @@ class DataStoreSettingsRepository
 
         override suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit> =
             update { it.copy(healthConnectEnabled = enabled) }
+
+        override suspend fun setRouteCorrectionEnabled(enabled: Boolean): Result<Unit> =
+            update { it.copy(routeCorrectionEnabled = enabled) }
+
+        override suspend fun setTrashRetentionDays(days: Int): Result<Unit> =
+            update { it.copy(trashRetentionDays = TrashSpec.clampRetentionDays(days)) }
+
+        override suspend fun setLapLengthMeters(meters: Float): Result<Unit> =
+            update { it.copy(lapLengthMeters = WorkoutPlanSpec.clampLapLength(meters)) }
+
+        override suspend fun setDistanceUnit(unit: DistanceUnit): Result<Unit> = update { it.copy(distanceUnit = unit) }
+
+        override suspend fun setWorkoutPlan(
+            kind: WorkoutKind,
+            autoLap: Boolean,
+            goalLaps: Int?,
+            recordRoute: Boolean,
+            useGpsDistance: Boolean,
+        ): Result<Unit> =
+            update {
+                it.copy(
+                    workoutKind = kind,
+                    workoutAutoLap = autoLap,
+                    workoutGoalLaps = goalLaps?.coerceIn(WorkoutPlanSpec.GoalLapsRange),
+                    workoutRecordRoute = recordRoute,
+                    workoutUseGpsDistance = useGpsDistance && kind == WorkoutKind.FREE && recordRoute,
+                )
+            }
 
         /**
          * Switches the launcher icon and remembers the choice.

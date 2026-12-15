@@ -2,15 +2,19 @@ package com.stopokhod.app.core.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.stopokhod.app.core.model.DistanceUnit
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Locale-aware, thread-safe formatting helpers.
@@ -32,6 +36,23 @@ fun formatDecimal(
     decimals: Int = 2,
 ): String = String.format(locale, "%.${decimals}f", value)
 
+/** Formats a distance with its unit: km with 2 decimals, meters as whole locale-grouped numbers. */
+@Composable
+fun formatDistance(
+    meters: Float,
+    unit: DistanceUnit,
+    locale: Locale,
+): String =
+    when (unit) {
+        DistanceUnit.KM -> {
+            stringResource(R.string.unit_km, formatDecimal(meters / METERS_PER_KM, locale))
+        }
+
+        DistanceUnit.METERS -> {
+            stringResource(R.string.unit_m, formatInt(meters.roundToInt(), locale))
+        }
+    }
+
 /** Formats an active duration as `mm:ss` or `h:mm:ss` (no locale-dependent digits in a timer). */
 fun formatDuration(millis: Long): String {
     val totalSeconds = (millis / 1000).coerceAtLeast(0)
@@ -49,6 +70,18 @@ fun formatDate(
     date: LocalDate,
     locale: Locale,
 ): String = date.format(DateTimeFormatter.ofPattern("d MMM", locale))
+
+/** Full date without time, used as the selected-day heading in the workout history. */
+fun formatLongDate(
+    date: LocalDate,
+    locale: Locale,
+): String = date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+
+/** Month and year heading of the workout history calendar. */
+fun formatMonthYear(
+    month: YearMonth,
+    locale: Locale,
+): String = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
 
 /** Locale-aware short date and time for session lists and details. */
 fun formatShortDateTime(
@@ -98,3 +131,5 @@ fun formatWeekdayShort(
         .getDisplayName(TextStyle.SHORT, locale)
         .trim()
         .take(2)
+
+private const val METERS_PER_KM = 1000f

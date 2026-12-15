@@ -2,9 +2,12 @@ package com.stopokhod.app.feature.workout
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -31,6 +34,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -113,6 +117,51 @@ class RouteMapTest {
         }
 
     @Test
+    fun `toggling original route shows raw points without moving the map`() =
+        runTest {
+            val rawRoute =
+                listOf(
+                    RoutePoint(55.75, 37.60, 0L, 5f),
+                    RoutePoint(55.85, 37.70, 5_000L, 5f),
+                    RoutePoint(55.7502, 37.6002, 10_000L, 5f),
+                )
+            workouts.sessionsFlow.value = listOf(session(route = rawRoute))
+            val viewModel = collecting(RouteMapViewModel(workouts, settings, tiles, data))
+            viewModel.load(1L)
+            viewModel.onSizeChanged(800, 1200)
+            val initial = viewModel.uiState.value
+            val correctedCount = initial.routePoints.size
+            val correctedLength = initial.routeLengthKm
+            val tilePlacements = initial.tiles.map { tile -> tile.leftFraction to tile.topFraction }
+            assertTrue(initial.originalRouteAvailable)
+            assertFalse(initial.showOriginalRoute)
+
+            viewModel.onToggleOriginalRoute()
+
+            val original = viewModel.uiState.value
+            assertTrue(original.showOriginalRoute)
+            assertEquals(3, original.routePoints.size)
+            assertTrue(original.routeLengthKm > correctedLength)
+            assertTrue(correctedCount < 3)
+            assertEquals(
+                "Tiles and camera stay put",
+                tilePlacements,
+                original.tiles.map {
+                    it.leftFraction to
+                        it.topFraction
+                },
+            )
+            assertTrue(original.routePoints.any { it.x !in 0f..1f || it.y !in 0f..1f })
+
+            viewModel.onToggleOriginalRoute()
+
+            val corrected = viewModel.uiState.value
+            assertFalse(corrected.showOriginalRoute)
+            assertEquals(correctedCount, corrected.routePoints.size)
+            assertEquals(tilePlacements, corrected.tiles.map { it.leftFraction to it.topFraction })
+        }
+
+    @Test
     fun `the camera fits the route when sessions arrive after the first layout pass`() =
         runTest {
             val viewModel = collecting(RouteMapViewModel(workouts, settings, tiles, data))
@@ -126,7 +175,6 @@ class RouteMapTest {
             assertTrue(state.cameraReady)
             assertTrue(state.routePoints.all { it.x in -1f..2f && it.y in -1f..2f })
             assertTrue(state.routePoints.all { it.x in 0f..1f && it.y in 0f..1f })
-            assertTrue(state.googleMapsUrl != null && state.yandexMapsUrl != null)
         }
 
     @Test
@@ -205,10 +253,8 @@ class RouteMapTest {
     }
 
     @Test
-    fun `the sharing bar invokes share copy and external map actions`() {
-        var shared: String? = null
-        var copied: String? = null
-        var opened: String? = null
+    fun `the original route toggle is shown and reaches the callback`() {
+        var toggles = 0
         rule.setContent {
             StopokhodTheme {
                 RouteMapScreen(
@@ -219,31 +265,108 @@ class RouteMapTest {
                             cameraReady = true,
                             routeLengthKm = 1.25f,
                             durationMs = 900_000L,
-                            googleMapsUrl = "https://www.google.com/maps/dir/?api=1",
-                            yandexMapsUrl = "https://yandex.ru/maps/?rtext=1",
-                            openStreetMapUrl = "https://www.openstreetmap.org/directions",
+                            originalRouteAvailable = true,
+                        ),
+                    onBack = {},
+                    actions = RouteMapActions(onToggleOriginalRoute = { toggles++ }),
+                )
+            }
+        }
+
+        rule.onNodeWithTag("route_map_original_toggle").assertIsDisplayed().performClick()
+        assertEquals(1, toggles)
+    }
+
+    @Test
+    fun `the original toggle keeps its label and shows the selected state`() {
+        rule.setContent {
+            StopokhodTheme {
+                RouteMapScreen(
+                    state =
+                        RouteMapUiState(
+                            sessionLoaded = true,
+                            hasRoute = true,
+                            cameraReady = true,
+                            routeLengthKm = 12.5f,
+                            durationMs = 900_000L,
+                            showOriginalRoute = true,
+                            originalRouteAvailable = true,
+                        ),
+                    onBack = {},
+                )
+            }
+        }
+
+        rule.onNodeWithTag("route_map_original_toggle").assertIsDisplayed().assertIsOn()
+        rule.onNodeWithText(context.getString(R.string.route_map_original_toggle)).assertIsDisplayed()
+        rule.onNodeWithTag("route_map_original_banner").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the original toggle is off by default`() {
+        rule.setContent {
+            StopokhodTheme {
+                RouteMapScreen(
+                    state =
+                        RouteMapUiState(
+                            sessionLoaded = true,
+                            hasRoute = true,
+                            cameraReady = true,
+                            originalRouteAvailable = true,
+                        ),
+                    onBack = {},
+                )
+            }
+        }
+
+        rule.onNodeWithTag("route_map_original_toggle").assertIsOff()
+    }
+
+    @Test
+    fun `the export bar offers gpx and kml actions`() {
+        var savedGpx: String? = null
+        var savedKml: String? = null
+        rule.setContent {
+            StopokhodTheme {
+                RouteMapScreen(
+                    state =
+                        RouteMapUiState(
+                            sessionLoaded = true,
+                            hasRoute = true,
+                            cameraReady = true,
+                            routeLengthKm = 1.25f,
+                            durationMs = 900_000L,
                         ),
                     onBack = {},
                     actions =
                         RouteMapActions(
-                            onShareRoute = { shared = it },
-                            onCopyRoute = { copied = it },
-                            onOpenUrl = { opened = it },
+                            onSaveRoute = { savedGpx = it },
+                            onSaveKml = { savedKml = it },
                         ),
                 )
             }
         }
 
-        rule.onNodeWithTag("route_map_share_button").performClick()
-        assertTrue(shared?.contains("https://www.google.com/maps/dir/?api=1") == true)
-        rule.onNodeWithTag("route_map_more_button").performClick()
-        rule.onNodeWithTag("route_map_copy_button").performClick()
-        assertEquals(shared, copied)
-        rule.onNodeWithTag("route_map_more_button").performClick()
-        rule.onNodeWithTag("route_map_google_button").performClick()
-        assertEquals("https://www.google.com/maps/dir/?api=1", opened)
         rule.onNodeWithTag("route_map_save_button").assertIsDisplayed()
+        rule.onNodeWithTag("route_map_save_kml_button").assertIsDisplayed()
+        assertNull(savedGpx)
+        assertNull(savedKml)
     }
+
+    @Test
+    fun `saving a kml passes the name and file name`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(session(route = sampleRoute()))
+            val viewModel = collecting(RouteMapViewModel(workouts, settings, tiles, data))
+            viewModel.load(1L)
+            viewModel.onSizeChanged(800, 1200)
+
+            viewModel.saveKml("Morning loop", "content://documents/route.kml")
+
+            assertEquals("Morning loop", data.savedKmlName)
+            assertEquals("Morning loop", viewModel.uiState.value.routeSavedName)
+            assertEquals("stopokhod-morning-loop.kml", viewModel.suggestedKmlFileName("Morning loop"))
+        }
 
     @Test
     fun `the screen shows a placeholder when the session has no route`() {
@@ -285,11 +408,12 @@ class RouteMapTest {
     private fun sampleRoute() =
         listOf(
             RoutePoint(55.75, 37.60, 0L, 5f),
-            RoutePoint(55.76, 37.63, 60_000L, 5f),
+            RoutePoint(55.7503, 37.6005, 60_000L, 5f),
         )
 
     private class FakeRouteDataManagement : DataManagement {
         var savedName: String? = null
+        var savedKmlName: String? = null
 
         override fun suggestedExportFileName(): String = "history.csv"
 
@@ -302,6 +426,16 @@ class RouteMapTest {
             startedAtEpochMs: Long,
         ): Result<Unit> {
             savedName = name
+            return Result.success(Unit)
+        }
+
+        override suspend fun exportRouteKml(
+            documentUri: String,
+            name: String,
+            route: List<RoutePoint>,
+            startedAtEpochMs: Long,
+        ): Result<Unit> {
+            savedKmlName = name
             return Result.success(Unit)
         }
 

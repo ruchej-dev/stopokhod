@@ -41,4 +41,22 @@ data class UserSettings(
     val showEmptyDays: Boolean = false,
     /** True only when the user explicitly enabled Health Connect import/export. */
     val healthConnectEnabled: Boolean = false,
+    /** Rejects GPS jumps and smooths recorded routes; enabled by default. */
+    val routeCorrectionEnabled: Boolean = true,
+    /** Days a deleted workout stays in the trash before it is purged; capped at 7 days. */
+    val trashRetentionDays: Int = TrashSpec.DEFAULT_RETENTION_DAYS,
+    /** Last corrected lap length of a circle, pre-filled into the Laps workout plan. */
+    val lapLengthMeters: Float = WorkoutPlanSpec.DEFAULT_LAP_LENGTH_METERS,
+    /** Preferred unit for workout distances and route lengths. */
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
+    /** Last selected workout kind in the start plan (W14). */
+    val workoutKind: WorkoutKind = WorkoutKind.FREE,
+    /** Last automatic-lap switch state in the Laps workout plan (default on). */
+    val workoutAutoLap: Boolean = true,
+    /** Last goal laps of the Laps plan; null means no goal. */
+    val workoutGoalLaps: Int? = WorkoutPlanSpec.DEFAULT_GOAL_LAPS,
+    /** Last route-recording switch state in the start plan. */
+    val workoutRecordRoute: Boolean = false,
+    /** Last GPS distance/speed switch state in the Free plan. */
+    val workoutUseGpsDistance: Boolean = false,
 )

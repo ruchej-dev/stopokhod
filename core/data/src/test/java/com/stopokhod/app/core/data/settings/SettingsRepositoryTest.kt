@@ -10,16 +10,20 @@ import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.TrashSpec
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -105,6 +109,21 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `the corrected lap length is stored read back and clamped`() =
+        runTest {
+            repository.initialize()
+            assertEquals(400f, repository.current().lapLengthMeters, 0.001f)
+
+            assertTrue(repository.setLapLengthMeters(384.4f).isSuccess)
+
+            assertEquals(384.4f, storedFile().lapLengthM, 0.001f)
+            assertEquals(384.4f, repository.current().lapLengthMeters, 0.001f)
+
+            assertTrue(repository.setLapLengthMeters(10f).isSuccess)
+            assertEquals(50f, repository.current().lapLengthMeters, 0.001f)
+        }
+
+    @Test
     fun `privacy flags are stored and read back`() =
         runTest {
             repository.initialize()
@@ -172,6 +191,97 @@ class SettingsRepositoryTest {
             assertEquals(Weight.Range.start, stored.weightKg)
             assertEquals(StepLength.Range.endInclusive, stored.stepLengthCm)
             assertEquals(Sensitivity.Range.first, stored.sensitivity)
+        }
+
+    @Test
+    fun `trash retention defaults to seven days and clamps the stored range`() =
+        runTest {
+            repository.initialize()
+            assertEquals(TrashSpec.DEFAULT_RETENTION_DAYS, repository.current().trashRetentionDays)
+
+            assertTrue(repository.setTrashRetentionDays(3).isSuccess)
+            assertEquals(3, storedFile().trashRetentionDays)
+            assertEquals(3, repository.trashRetentionDays.first { it == 3 })
+
+            assertTrue(repository.setTrashRetentionDays(99).isSuccess)
+            assertEquals(TrashSpec.MAX_RETENTION_DAYS, repository.current().trashRetentionDays)
+
+            assertTrue(repository.setTrashRetentionDays(0).isSuccess)
+            assertEquals(TrashSpec.MIN_RETENTION_DAYS, repository.current().trashRetentionDays)
+        }
+
+    @Test
+    fun `workout plan choices are stored and read back`() =
+        runTest {
+            repository.initialize()
+            val defaults = repository.current()
+            assertEquals(WorkoutKind.FREE, defaults.workoutKind)
+            assertTrue(defaults.workoutAutoLap)
+            assertEquals(10, defaults.workoutGoalLaps)
+            assertFalse(defaults.workoutRecordRoute)
+            assertFalse(defaults.workoutUseGpsDistance)
+
+            assertTrue(
+                repository
+                    .setWorkoutPlan(
+                        kind = WorkoutKind.LAPS,
+                        autoLap = false,
+                        goalLaps = 7,
+                        recordRoute = true,
+                        useGpsDistance = false,
+                    ).isSuccess,
+            )
+
+            val stored = storedFile()
+            assertEquals(WorkoutKindVariant.WORKOUT_KIND_VARIANT_LAPS, stored.workoutKind)
+            assertTrue(stored.workoutAutoLapDisabled)
+            assertEquals(7, stored.workoutGoalLaps)
+            assertTrue(stored.workoutRecordRoute)
+            val current = repository.current()
+            assertEquals(WorkoutKind.LAPS, current.workoutKind)
+            assertFalse(current.workoutAutoLap)
+            assertEquals(7, current.workoutGoalLaps)
+            assertTrue(current.workoutRecordRoute)
+        }
+
+    @Test
+    fun `a cleared goal laps is stored as minus one and read back as null`() =
+        runTest {
+            repository.initialize()
+
+            assertTrue(
+                repository
+                    .setWorkoutPlan(
+                        kind = WorkoutKind.FREE,
+                        autoLap = true,
+                        goalLaps = null,
+                        recordRoute = true,
+                        useGpsDistance = true,
+                    ).isSuccess,
+            )
+
+            assertEquals(-1, storedFile().workoutGoalLaps)
+            assertNull(repository.current().workoutGoalLaps)
+            assertTrue(repository.current().workoutUseGpsDistance)
+        }
+
+    @Test
+    fun `out of range goal laps is clamped before it is stored`() =
+        runTest {
+            repository.initialize()
+
+            assertTrue(
+                repository
+                    .setWorkoutPlan(
+                        kind = WorkoutKind.LAPS,
+                        autoLap = true,
+                        goalLaps = 9999,
+                        recordRoute = false,
+                        useGpsDistance = false,
+                    ).isSuccess,
+            )
+
+            assertEquals(999, repository.current().workoutGoalLaps)
         }
 
     @Test

@@ -2,13 +2,17 @@ package com.stopokhod.app.core.data.settings
 
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.TrashSpec
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutKind
+import com.stopokhod.app.core.model.WorkoutPlanSpec
 
 /**
  * Maps the persisted proto to and from [UserSettings].
@@ -36,6 +40,25 @@ internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage
         onboardingCompleted = onboardingCompleted,
         showEmptyDays = showEmptyDays,
         healthConnectEnabled = healthConnectEnabled,
+        routeCorrectionEnabled = !routeCorrectionDisabled,
+        trashRetentionDays =
+            if (trashRetentionDays == 0) {
+                TrashSpec.DEFAULT_RETENTION_DAYS
+            } else {
+                TrashSpec.clampRetentionDays(trashRetentionDays)
+            },
+        lapLengthMeters =
+            if (lapLengthM > 0f) {
+                WorkoutPlanSpec.clampLapLength(lapLengthM)
+            } else {
+                WorkoutPlanSpec.DEFAULT_LAP_LENGTH_METERS
+            },
+        distanceUnit = distanceUnit.toDomain(),
+        workoutKind = workoutKind.toDomain(),
+        workoutAutoLap = !workoutAutoLapDisabled,
+        workoutGoalLaps = parseWorkoutGoalLaps(workoutGoalLaps),
+        workoutRecordRoute = workoutRecordRoute,
+        workoutUseGpsDistance = workoutUseGpsDistance,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -58,7 +81,28 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setOnboardingCompleted(onboardingCompleted)
         .setShowEmptyDays(showEmptyDays)
         .setHealthConnectEnabled(healthConnectEnabled)
+        .setRouteCorrectionDisabled(!routeCorrectionEnabled)
+        .setTrashRetentionDays(TrashSpec.clampRetentionDays(trashRetentionDays))
+        .setLapLengthM(WorkoutPlanSpec.clampLapLength(lapLengthMeters))
+        .setDistanceUnit(distanceUnit.toProtoVariant())
+        .setWorkoutKind(workoutKind.toProtoVariant())
+        .setWorkoutAutoLapDisabled(!workoutAutoLap)
+        .setWorkoutGoalLaps(workoutGoalLapsToProto(workoutGoalLaps))
+        .setWorkoutRecordRoute(workoutRecordRoute)
+        .setWorkoutUseGpsDistance(workoutUseGpsDistance)
         .build()
+
+internal fun DistanceUnit.toProtoVariant(): DistanceUnitVariant =
+    when (this) {
+        DistanceUnit.KM -> DistanceUnitVariant.DISTANCE_UNIT_VARIANT_KM
+        DistanceUnit.METERS -> DistanceUnitVariant.DISTANCE_UNIT_VARIANT_METERS
+    }
+
+private fun DistanceUnitVariant.toDomain(): DistanceUnit =
+    when (this) {
+        DistanceUnitVariant.DISTANCE_UNIT_VARIANT_METERS -> DistanceUnit.METERS
+        else -> DistanceUnit.KM
+    }
 
 internal fun AppLanguage.toProtoVariant(): AppLanguageVariant =
     when (this) {
@@ -125,4 +169,31 @@ private fun RouteDetailVariant.toDomain(): RouteDetail =
         RouteDetailVariant.ROUTE_DETAIL_VARIANT_ECONOMY -> RouteDetail.ECONOMY
         RouteDetailVariant.ROUTE_DETAIL_VARIANT_DETAILED -> RouteDetail.DETAILED
         else -> RouteDetail.NORMAL
+    }
+
+internal fun WorkoutKind.toProtoVariant(): WorkoutKindVariant =
+    when (this) {
+        WorkoutKind.FREE -> WorkoutKindVariant.WORKOUT_KIND_VARIANT_FREE
+        WorkoutKind.LAPS -> WorkoutKindVariant.WORKOUT_KIND_VARIANT_LAPS
+    }
+
+private fun WorkoutKindVariant.toDomain(): WorkoutKind =
+    when (this) {
+        WorkoutKindVariant.WORKOUT_KIND_VARIANT_LAPS -> WorkoutKind.LAPS
+        else -> WorkoutKind.FREE
+    }
+
+/** `0` means "not set yet" (default 10), `-1` means the user cleared the goal. */
+private fun parseWorkoutGoalLaps(raw: Int): Int? =
+    when {
+        raw == 0 -> WorkoutPlanSpec.DEFAULT_GOAL_LAPS
+        raw < 0 -> null
+        else -> raw.coerceIn(WorkoutPlanSpec.GoalLapsRange)
+    }
+
+private fun workoutGoalLapsToProto(goalLaps: Int?): Int =
+    if (goalLaps == null) {
+        -1
+    } else {
+        goalLaps.coerceIn(WorkoutPlanSpec.GoalLapsRange)
     }

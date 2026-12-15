@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.data.local.StopokhodDatabase
 import com.stopokhod.app.core.data.local.WorkoutDao
+import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.WorkoutKind
@@ -11,6 +12,7 @@ import com.stopokhod.app.core.model.WorkoutLap
 import com.stopokhod.app.core.model.WorkoutSample
 import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,8 +22,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
 
-/** Real SQLite through Room: session storage with laps and chart samples, and the history wipe. */
+/** Real SQLite through Room: session storage with laps/samples, soft delete, trash restore and purge. */
 @RunWith(RobolectricTestRunner::class)
 @Config(
     sdk = [34],
@@ -30,6 +36,7 @@ import org.robolectric.annotation.Config
 class WorkoutRepositoryTest {
     private lateinit var database: StopokhodDatabase
     private lateinit var dao: WorkoutDao
+    private val clock = FixedClock()
 
     @Before
     fun setUp() {
@@ -48,10 +55,12 @@ class WorkoutRepositoryTest {
         database.close()
     }
 
+    private fun TestScope.repository() = RoomWorkoutRepository(dao, database, clock, backgroundScope)
+
     @Test
     fun `a saved session is observed with laps and samples`() =
         runTest {
-            val repository = RoomWorkoutRepository(dao, database, backgroundScope)
+            val repository = repository()
             val session = sampleSession()
 
             val id = repository.save(session).getOrThrow()
@@ -67,6 +76,7 @@ class WorkoutRepositoryTest {
             assertEquals(55.75, observed.route[0].latitude, 0.0001)
             assertEquals(60_000L, observed.route[1].elapsedMs)
             assertTrue(observed.usesGpsDistance)
+            assertEquals(null, observed.deletedAtEpochMs)
             assertEquals(listOf(1, 2), observed.laps.map { it.index })
             assertEquals(listOf(0L, 5_000L), observed.samples.map { it.elapsedMs })
         }
@@ -74,7 +84,7 @@ class WorkoutRepositoryTest {
     @Test
     fun `sessions are ordered newest first`() =
         runTest {
-            val repository = RoomWorkoutRepository(dao, database, backgroundScope)
+            val repository = repository()
             repository.save(sampleSession(startedAt = 1_000L))
             repository.save(sampleSession(startedAt = 5_000L))
 
@@ -84,36 +94,203 @@ class WorkoutRepositoryTest {
         }
 
     @Test
-    fun `delete removes only the selected session and its details`() =
+    fun `moving a session to trash keeps its details and removes it from history`() =
         runTest {
-            val repository = RoomWorkoutRepository(dao, database, backgroundScope)
+            val repository = repository()
             val firstId = repository.save(sampleSession(startedAt = 1_000L)).getOrThrow()
             val secondId = repository.save(sampleSession(startedAt = 5_000L)).getOrThrow()
             repository.sessions.first { it.size == 2 }
 
-            val result = repository.delete(firstId)
+            val result = repository.moveToTrash(firstId)
 
             assertTrue(result.isSuccess)
             val remaining = repository.sessions.first { it.size == 1 }.single()
             assertEquals(secondId, remaining.id)
-            assertEquals(5_000L, remaining.startedAtEpochMs)
-            assertEquals(2, remaining.laps.size)
-            assertEquals(2, remaining.samples.size)
-            assertEquals(2, remaining.route.size)
+            val trashed = repository.trash.first { it.size == 1 }.single()
+            assertEquals(firstId, trashed.id)
+            assertEquals(clock.nowMs, trashed.deletedAtEpochMs)
+            assertEquals(2, trashed.laps.size)
+            assertEquals(2, trashed.samples.size)
+            assertEquals(2, trashed.route.size)
+            assertEquals(listOf(secondId), repository.snapshot().getOrThrow().map { it.id })
         }
 
     @Test
-    fun `deleteAll removes sessions laps and samples`() =
+    fun `a trashed session can be restored`() =
         runTest {
-            val repository = RoomWorkoutRepository(dao, database, backgroundScope)
-            repository.save(sampleSession())
-            repository.sessions.first { it.isNotEmpty() }
+            val repository = repository()
+            val id = repository.save(sampleSession()).getOrThrow()
+            repository.moveToTrash(id)
+            repository.trash.first { it.size == 1 }
+
+            val result = repository.restore(id)
+
+            assertTrue(result.isSuccess)
+            val active = repository.sessions.first { it.isNotEmpty() }.single()
+            assertEquals(id, active.id)
+            assertEquals(null, active.deletedAtEpochMs)
+            assertTrue(repository.trash.first { it.isEmpty() }.isEmpty())
+        }
+
+    @Test
+    fun `moveAllToTrash keeps existing trash timestamps and moves only active sessions`() =
+        runTest {
+            val repository = repository()
+            val oldId = repository.save(sampleSession(startedAt = 1_000L)).getOrThrow()
+            val newId = repository.save(sampleSession(startedAt = 5_000L)).getOrThrow()
+            val firstDeleteAt = clock.nowMs
+            repository.moveToTrash(oldId)
+            repository.trash.first { it.size == 1 }
+            clock.nowMs = firstDeleteAt + 100_000L
+
+            val result = repository.moveAllToTrash()
+
+            assertTrue(result.isSuccess)
+            assertTrue(repository.sessions.first { it.isEmpty() }.isEmpty())
+            val trash = repository.trash.first { it.size == 2 }
+            assertEquals(firstDeleteAt, trash.first { it.id == oldId }.deletedAtEpochMs)
+            assertEquals(firstDeleteAt + 100_000L, trash.first { it.id == newId }.deletedAtEpochMs)
+        }
+
+    @Test
+    fun `emptyTrash permanently deletes only trashed sessions`() =
+        runTest {
+            val repository = repository()
+            val trashedId = repository.save(sampleSession(startedAt = 1_000L)).getOrThrow()
+            val activeId = repository.save(sampleSession(startedAt = 5_000L)).getOrThrow()
+            repository.moveToTrash(trashedId)
+            repository.trash.first { it.size == 1 }
+
+            val result = repository.emptyTrash()
+
+            assertTrue(result.isSuccess)
+            assertTrue(repository.trash.first { it.isEmpty() }.isEmpty())
+            val active = repository.sessions.first { it.size == 1 }.single()
+            assertEquals(activeId, active.id)
+            assertEquals(listOf(activeId), repository.snapshot().getOrThrow().map { it.id })
+        }
+
+    @Test
+    fun `purgeExpired removes only sessions past the retention window`() =
+        runTest {
+            val repository = repository()
+            val oldId = repository.save(sampleSession(startedAt = 1_000L)).getOrThrow()
+            val freshId = repository.save(sampleSession(startedAt = 5_000L)).getOrThrow()
+            clock.nowMs = BASE_NOW
+            repository.moveToTrash(oldId)
+            clock.nowMs = BASE_NOW + 3 * DAY_MS
+            repository.moveToTrash(freshId)
+            repository.trash.first { it.size == 2 }
+            clock.nowMs = BASE_NOW + 4 * DAY_MS
+
+            val purged = repository.purgeExpired(retentionDays = 3).getOrThrow()
+
+            assertEquals(1, purged)
+            val left = repository.trash.first { it.size == 1 }.single()
+            assertEquals(freshId, left.id)
+            assertEquals(listOf(freshId), repository.trash.value.map { it.id })
+        }
+
+    @Test
+    fun `deleteAll removes sessions laps samples and trash`() =
+        runTest {
+            val repository = repository()
+            val id = repository.save(sampleSession()).getOrThrow()
+            repository.moveToTrash(id)
+            repository.trash.first { it.size == 1 }
 
             val result = repository.deleteAll()
 
             assertTrue(result.isSuccess)
+            assertTrue(repository.trash.first { it.isEmpty() }.isEmpty())
             assertTrue(repository.sessions.first { it.isEmpty() }.isEmpty())
+            assertTrue(repository.snapshot().getOrThrow().isEmpty())
         }
+
+    @Test
+    fun `renaming a session persists the normalized name and clearing removes it`() =
+        runTest {
+            val repository = repository()
+            val id = repository.save(sampleSession()).getOrThrow()
+
+            assertTrue(repository.rename(id, "  Morning loop  ").isSuccess)
+            assertEquals("Morning loop", repository.observeSession(id).first { it != null }?.name)
+
+            assertTrue(repository.rename(id, "   ").isSuccess)
+            assertEquals(null, repository.observeSession(id).first { it?.name == null }?.name)
+        }
+
+    @Test
+    fun `recent sessions are limited while all sessions remain available`() =
+        runTest {
+            val repository = repository()
+            repeat(25) { index ->
+                repository.save(sampleSession(startedAt = 1_000L + index * 100_000L))
+            }
+
+            val recent = repository.recentSessions.first { it.size == 20 }
+            assertEquals(25, repository.sessions.first { it.size == 25 }.size)
+            assertEquals(20, recent.size)
+            assertEquals(1_000L + 24 * 100_000L, recent.first().startedAtEpochMs)
+        }
+
+    @Test
+    fun `workout days group sessions by local calendar date`() =
+        runTest {
+            clock.nowMs = Instant.parse("2024-05-15T12:00:00Z").toEpochMilli()
+            val repository = repository()
+            val dayOne = Instant.parse("2024-05-14T09:00:00Z").toEpochMilli()
+            val dayTwo = Instant.parse("2024-05-15T09:00:00Z").toEpochMilli()
+            repository.save(sampleSession(startedAt = dayOne))
+            repository.save(sampleSession(startedAt = dayOne + 3_600_000L))
+            repository.save(sampleSession(startedAt = dayTwo))
+
+            val days = repository.workoutDays.first { it.isNotEmpty() }
+
+            assertEquals(mapOf(LocalDate.of(2024, 5, 14) to 2, LocalDate.of(2024, 5, 15) to 1), days)
+        }
+
+    @Test
+    fun `sessions on a date return only that day and order newest first`() =
+        runTest {
+            clock.nowMs = Instant.parse("2024-05-15T12:00:00Z").toEpochMilli()
+            val repository = repository()
+            val day = Instant.parse("2024-05-14T09:00:00Z").toEpochMilli()
+            repository.save(sampleSession(startedAt = day))
+            repository.save(sampleSession(startedAt = day + 3_600_000L))
+            repository.save(sampleSession(startedAt = Instant.parse("2024-05-15T09:00:00Z").toEpochMilli()))
+
+            val sessions = repository.sessionsOn(LocalDate.of(2024, 5, 14)).getOrThrow()
+
+            assertEquals(2, sessions.size)
+            assertEquals(day + 3_600_000L, sessions.first().startedAtEpochMs)
+        }
+
+    @Test
+    fun `deleteRange removes only sessions in the range with all details`() =
+        runTest {
+            val repository = repository()
+            val oldId = repository.save(sampleSession(startedAt = 1_000L)).getOrThrow()
+            val newId = repository.save(sampleSession(startedAt = 100_000L)).getOrThrow()
+            repository.sessions.first { it.size == 2 }
+
+            val deleted = repository.deleteRange(0L, 50_000L).getOrThrow()
+
+            assertEquals(1, deleted)
+            val remaining = repository.sessions.first { it.size == 1 }.single()
+            assertEquals(newId, remaining.id)
+            assertTrue(repository.countInRange(0L, 50_000L).getOrThrow() == 0)
+            assertEquals(1, repository.countActive().getOrThrow())
+            assertTrue(repository.observeSession(oldId).first() == null)
+        }
+
+    private class FixedClock : Clock {
+        var nowMs: Long = BASE_NOW
+
+        override fun today(): LocalDate = Instant.ofEpochMilli(nowMs).atZone(ZoneOffset.UTC).toLocalDate()
+
+        override fun now(): Instant = Instant.ofEpochMilli(nowMs)
+    }
 
     private fun sampleSession(startedAt: Long = 1_000L) =
         WorkoutSession(
@@ -146,4 +323,9 @@ class WorkoutRepositoryTest {
                     WorkoutSample(5_000L, 0.75f, 0.54f, 1),
                 ),
         )
+
+    private companion object {
+        const val BASE_NOW = 1_700_000_000_000L
+        const val DAY_MS = 24 * 60 * 60 * 1000L
+    }
 }

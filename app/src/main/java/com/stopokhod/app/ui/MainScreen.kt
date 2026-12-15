@@ -43,6 +43,7 @@ import com.stopokhod.app.feature.info.InfoRoute
 import com.stopokhod.app.feature.profile.CalibrationRoute
 import com.stopokhod.app.feature.profile.ProfileRoute
 import com.stopokhod.app.feature.report.ReportRoute
+import com.stopokhod.app.feature.settings.DataDeletionRoute
 import com.stopokhod.app.feature.settings.HealthConnectRoute
 import com.stopokhod.app.feature.settings.SettingsRoute
 import com.stopokhod.app.feature.today.TodayRoute
@@ -83,6 +84,9 @@ data object ProfileDestination
 data object SettingsDestination
 
 @Serializable
+data object DataDeletionDestination
+
+@Serializable
 data object HealthConnectDestination
 
 @Serializable
@@ -114,6 +118,7 @@ private const val SUPPORT_URL = "https://pay.cloudtips.ru/p/3f1bbf53"
 private val fullScreenDestinations =
     listOf(
         SettingsDestination::class,
+        DataDeletionDestination::class,
         HealthConnectDestination::class,
         InfoDestination::class,
         DebugDestination::class,
@@ -147,8 +152,6 @@ fun MainScreen(
     onOpenTodayHandled: () -> Unit = {},
     openWorkout: Boolean = false,
     onOpenWorkoutHandled: () -> Unit = {},
-    onShareText: (String) -> Unit = {},
-    onCopyText: (String) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
 ) {
     if (onboardingState == OnboardingState.Loading) {
@@ -186,8 +189,6 @@ fun MainScreen(
         onOpenAppSettings = onOpenAppSettings,
         onOpenBatterySettings = onOpenBatterySettings,
         onRequestLocation = onRequestLocation,
-        onShareText = onShareText,
-        onCopyText = onCopyText,
         onOpenUrl = onOpenUrl,
     )
 }
@@ -202,8 +203,6 @@ private fun MainScaffoldContent(
     onOpenAppSettings: () -> Unit,
     onOpenBatterySettings: () -> Unit,
     onRequestLocation: () -> Unit,
-    onShareText: (String) -> Unit,
-    onCopyText: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
     Scaffold(
@@ -236,8 +235,6 @@ private fun MainScaffoldContent(
                         onRequestLocation = onRequestLocation,
                         onOpenLocationSettings = onOpenAppSettings,
                         onOpenBatterySettings = onOpenBatterySettings,
-                        onShareText = onShareText,
-                        onCopyText = onCopyText,
                         onOpenUrl = onOpenUrl,
                     )
                 }
@@ -319,7 +316,13 @@ private fun NavGraphBuilder.secondaryRoutes(
             onOpenHealthConnect = {
                 navController.navigate(HealthConnectDestination) { launchSingleTop = true }
             },
+            onOpenDataDeletion = {
+                navController.navigate(DataDeletionDestination) { launchSingleTop = true }
+            },
         )
+    }
+    composable<DataDeletionDestination> {
+        DataDeletionRoute(onBack = { navController.popBackStack() })
     }
     composable<HealthConnectDestination> {
         HealthConnectRoute(onBack = { navController.popBackStack() })
@@ -343,8 +346,6 @@ private fun AppNavHost(
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
     onOpenBatterySettings: () -> Unit = {},
-    onShareText: (String) -> Unit = {},
-    onCopyText: (String) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
 ) {
     fun openSettings() = navController.navigate(SettingsDestination) { launchSingleTop = true }
@@ -367,7 +368,7 @@ private fun AppNavHost(
         reportDestination(navController)
         workoutDestination(navController, locationGranted, onRequestLocation, onOpenLocationSettings, ::openRouteMap)
         calibrationDestination(navController)
-        routeMapDestination(navController, onShareText, onCopyText, onOpenUrl, ::openSettings)
+        routeMapDestination(navController, ::openSettings)
         profileDestination(navController, ::openInfo, ::openSettings, ::openCalibration)
         secondaryRoutes(navController = navController, onOpenBatterySettings = onOpenBatterySettings)
     }
@@ -436,9 +437,6 @@ private fun NavGraphBuilder.profileDestination(
 
 private fun NavGraphBuilder.routeMapDestination(
     navController: NavHostController,
-    onShareText: (String) -> Unit,
-    onCopyText: (String) -> Unit,
-    onOpenUrl: (String) -> Unit,
     openSettings: () -> Unit,
 ) {
     composable<RouteMapDestination> { entry ->
@@ -446,9 +444,6 @@ private fun NavGraphBuilder.routeMapDestination(
         RouteMapRoute(
             sessionId = destination.sessionId,
             onBack = { navController.popBackStack() },
-            onShareRoute = onShareText,
-            onCopyRoute = onCopyText,
-            onOpenUrl = onOpenUrl,
             onOpenSettings = openSettings,
         )
     }

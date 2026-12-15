@@ -73,6 +73,39 @@ message Settings {
   // True only when the user explicitly opted in to Health Connect import/export by granting the
   // Health Connect permissions from the app (docs/REFACTOR_PLAN.md R6.6). Off by default.
   bool health_connect_enabled = 17;
+
+  // Inverted flag: GPS route correction is enabled by default, so proto3's scalar default false
+  // must mean "enabled" for existing installs. True disables outlier filtering and smoothing.
+  bool route_correction_disabled = 18;
+
+  // Days a deleted workout stays in the trash before automatic purging (1..7). Zero means the
+  // product default (7 days); readers clamp older or newer files into the supported range.
+  int32 trash_retention_days = 19;
+
+  // Corrected lap length of the user's circle in meters, pre-filled into the Laps workout plan.
+  // Zero means the product default (400 m); readers clamp it into WorkoutPlanSpec.LapLengthRange.
+  float lap_length_m = 20;
+
+  // Preferred unit for workout distances and route lengths. 0 means the default (kilometres).
+  DistanceUnitVariant distance_unit = 21;
+
+  // Last workout plan choices (docs/WORKOUT_UI_AUDIT.md W14). Additive fields: older files read
+  // zero/false and fall back to the product defaults in SettingsMappers.
+  WorkoutKindVariant workout_kind = 22;
+
+  // Inverted flag: automatic lap counting is on by default, so proto3's scalar default false
+  // must mean "enabled" for existing installs. True disables automatic laps.
+  bool workout_auto_lap_disabled = 23;
+
+  // Goal laps of the Laps plan: 0 means "not set yet" (product default 10), -1 means the user
+  // explicitly cleared the goal (no goal), positive values are clamped to WorkoutPlanSpec.
+  int32 workout_goal_laps = 24;
+
+  // True when the route recording switch was enabled in the last workout plan.
+  bool workout_record_route = 25;
+
+  // True when the GPS distance/speed switch was enabled in the last Free workout plan.
+  bool workout_use_gps_distance = 26;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the
@@ -98,6 +131,18 @@ enum RouteDetailVariant {
   ROUTE_DETAIL_VARIANT_ECONOMY = 1;
   ROUTE_DETAIL_VARIANT_NORMAL = 2;
   ROUTE_DETAIL_VARIANT_DETAILED = 3;
+}
+
+enum DistanceUnitVariant {
+  DISTANCE_UNIT_VARIANT_UNSPECIFIED = 0;
+  DISTANCE_UNIT_VARIANT_KM = 1;
+  DISTANCE_UNIT_VARIANT_METERS = 2;
+}
+
+enum WorkoutKindVariant {
+  WORKOUT_KIND_VARIANT_UNSPECIFIED = 0;
+  WORKOUT_KIND_VARIANT_FREE = 1;
+  WORKOUT_KIND_VARIANT_LAPS = 2;
 }
 
 enum AppIconVariant {

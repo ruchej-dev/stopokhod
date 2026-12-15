@@ -10,9 +10,6 @@
 <string name="widget_compact_label">Шаги компактно</string>
 <string name="widget_compact_description">Шаги за сегодня и процент от цели компактными числами</string>
 <string name="widget_a11y">%1$s шагов сегодня, %2$d%% от цели %3$s шагов</string>
-<string name="route_share_chooser">Поделиться маршрутом</string>
-<string name="route_clip_label">Маршрут тренировки</string>
-<string name="route_copied">Ссылка на маршрут скопирована</string>
 <string name="route_open_error">Нет приложения, которое может открыть ссылку на карту</string>
     <string name="onboarding_title">Добро пожаловать в «Стопоход»</string>
     <string name="onboarding_intro">«Стопоход» считает шаги только на этом телефоне. Вот зачем нужны разрешения.</string>

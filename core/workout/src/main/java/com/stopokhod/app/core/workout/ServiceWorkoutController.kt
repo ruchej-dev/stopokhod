@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.stopokhod.app.core.model.CalibrationRunState
+import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.TrackingFailure
 import com.stopokhod.app.core.model.WorkoutPlan
 import com.stopokhod.app.core.model.WorkoutState
@@ -18,6 +19,7 @@ import javax.inject.Inject
  * Permission and sensor checks happen before the foreground service is requested, so a missing
  * permission surfaces as [WorkoutState.Failed] instead of a refused service start.
  */
+@Suppress("TooManyFunctions")
 internal class ServiceWorkoutController
     @Inject
     constructor(
@@ -73,6 +75,38 @@ internal class ServiceWorkoutController
             if (store.workout.value is WorkoutState.Failed) store.setWorkout(WorkoutState.Idle)
         }
 
+        override fun startLapMeasurement() {
+            if (!WorkoutPermissions.hasLocation(context)) {
+                store.setLapMeasure(LapMeasureState.Failed(TrackingFailure.MISSING_PERMISSION))
+                return
+            }
+            if (store.lapMeasure.value is LapMeasureState.Failed) {
+                store.setLapMeasure(LapMeasureState.Idle)
+            }
+            startForegroundService(
+                Intent(context, WorkoutService::class.java).setAction(WorkoutIntents.ACTION_START_LAP_MEASURE),
+                failure = { store.setLapMeasure(LapMeasureState.Failed(it)) },
+            )
+        }
+
+        override fun pauseLapMeasurement() = sendCommand(WorkoutIntents.ACTION_PAUSE_LAP_MEASURE)
+
+        override fun resumeLapMeasurement() = sendCommand(WorkoutIntents.ACTION_RESUME_LAP_MEASURE)
+
+        override fun finishLapMeasurement() = sendCommand(WorkoutIntents.ACTION_FINISH_LAP_MEASURE)
+
+        override fun cancelLapMeasurement() {
+            sendCommand(WorkoutIntents.ACTION_CANCEL_LAP_MEASURE)
+            store.setLapMeasure(LapMeasureState.Idle)
+        }
+
+        override fun acknowledgeLapMeasurement() {
+            val current = store.lapMeasure.value
+            if (current is LapMeasureState.Finished || current is LapMeasureState.Failed) {
+                store.setLapMeasure(LapMeasureState.Idle)
+            }
+        }
+
         private fun canStart(): Boolean {
             if (!WorkoutPermissions.hasActivityRecognition(context)) {
                 store.setWorkout(WorkoutState.Failed(TrackingFailure.MISSING_PERMISSION))
@@ -85,15 +119,18 @@ internal class ServiceWorkoutController
             return true
         }
 
-        private fun startForegroundService(intent: Intent) {
+        private fun startForegroundService(
+            intent: Intent,
+            failure: (TrackingFailure) -> Unit = { store.setWorkout(WorkoutState.Failed(it)) },
+        ) {
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Cannot start the workout service", e)
-                store.setWorkout(WorkoutState.Failed(TrackingFailure.START_REJECTED))
+                failure(TrackingFailure.START_REJECTED)
             } catch (e: SecurityException) {
                 Log.w(TAG, "Missing permission to start the workout service", e)
-                store.setWorkout(WorkoutState.Failed(TrackingFailure.MISSING_PERMISSION))
+                failure(TrackingFailure.MISSING_PERMISSION)
             }
         }
 

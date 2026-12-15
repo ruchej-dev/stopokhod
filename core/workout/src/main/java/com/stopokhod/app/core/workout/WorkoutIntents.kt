@@ -10,6 +10,11 @@ object WorkoutIntents {
     const val ACTION_START_CALIBRATION = "com.stopokhod.app.action.START_CALIBRATION"
     const val ACTION_STOP_CALIBRATION = "com.stopokhod.app.action.STOP_CALIBRATION"
     const val ACTION_CANCEL_CALIBRATION = "com.stopokhod.app.action.CANCEL_CALIBRATION"
+    const val ACTION_START_LAP_MEASURE = "com.stopokhod.app.action.START_LAP_MEASURE"
+    const val ACTION_PAUSE_LAP_MEASURE = "com.stopokhod.app.action.PAUSE_LAP_MEASURE"
+    const val ACTION_RESUME_LAP_MEASURE = "com.stopokhod.app.action.RESUME_LAP_MEASURE"
+    const val ACTION_FINISH_LAP_MEASURE = "com.stopokhod.app.action.FINISH_LAP_MEASURE"
+    const val ACTION_CANCEL_LAP_MEASURE = "com.stopokhod.app.action.CANCEL_LAP_MEASURE"
 
     /** Workout kind name (`WorkoutKind`); missing or unknown means FREE. */
     const val EXTRA_KIND = "com.stopokhod.app.extra.WORKOUT_KIND"

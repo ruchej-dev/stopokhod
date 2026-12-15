@@ -6,6 +6,8 @@
     <string name="workout_notification_paused">Пауза</string>
     <string name="workout_notification_calibration_title">Подсчёт шагов</string>
     <string name="workout_notification_text">%1$s · %2$s · %3$s км</string>
+    <string name="workout_notification_measure_title">Замер круга</string>
+    <string name="workout_notification_measure_text">%1$s · %2$s м</string>
     <string name="workout_notification_action_finish">Завершить</string>
     <plurals name="workout_notification_steps">
         <item quantity="one">%1$s шаг</item>

@@ -16,6 +16,8 @@ import androidx.room.Relation
 @Entity(tableName = "workout_session")
 internal data class WorkoutSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Optional user-given name; null means the UI shows the date and workout type. */
+    val name: String? = null,
     @ColumnInfo(name = "started_at_ms") val startedAtMs: Long,
     @ColumnInfo(name = "ended_at_ms") val endedAtMs: Long,
     @ColumnInfo(name = "active_duration_ms") val activeDurationMs: Long,
@@ -29,6 +31,8 @@ internal data class WorkoutSessionEntity(
     @ColumnInfo(name = "lap_length_m") val lapLengthMeters: Float? = null,
     @ColumnInfo(name = "goal_laps") val goalLaps: Int? = null,
     @ColumnInfo(name = "uses_gps_distance") val usesGpsDistance: Boolean? = null,
+    /** Null while visible in history; set while the session sits in the trash. */
+    @ColumnInfo(name = "deleted_at_ms") val deletedAtMs: Long? = null,
 )
 
 /** One lap of a workout session; [lapIndex] is 1-based. */

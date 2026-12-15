@@ -2,6 +2,7 @@ package com.stopokhod.app.feature.workout
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.MapTileRef
 import kotlinx.collections.immutable.ImmutableList
@@ -33,13 +34,14 @@ data class RouteMapUiState(
     val routePoints: ImmutableList<MapPointUi> = persistentListOf(),
     val provider: MapProvider = MapProvider.OPEN_STREET_MAP,
     val routeLengthKm: Float = 0f,
+    val routeLengthMeters: Float = routeLengthKm * 1000f,
     val durationMs: Long = 0L,
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val loadingTiles: Boolean = false,
     val offline: Boolean = false,
     val missingApiKey: Boolean = false,
     val routeSavedName: String? = null,
     val routeSaveFailed: Boolean = false,
-    val googleMapsUrl: String? = null,
-    val yandexMapsUrl: String? = null,
-    val openStreetMapUrl: String? = null,
+    val showOriginalRoute: Boolean = false,
+    val originalRouteAvailable: Boolean = false,
 )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -32,9 +33,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDistance
+import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.theme.extendedColors
+import com.stopokhod.app.core.model.DistanceUnit
 import java.util.Locale
 
 /**
@@ -47,6 +51,7 @@ fun WorkoutChart(
     chart: WorkoutChartUi,
     modifier: Modifier = Modifier,
     speedUnit: SpeedUnit = SpeedUnit.KMH,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
 ) {
     val locale = currentLocale()
     Column(modifier = modifier.fillMaxWidth()) {
@@ -59,7 +64,9 @@ fun WorkoutChart(
             )
             return@Column
         }
-        val description = stringResource(R.string.workout_chart_a11y)
+        val distanceText = formatDistance(chart.maxDistanceMeters, distanceUnit, locale)
+        val speedText = speedValueText(chart = chart, speedUnit = speedUnit, locale = locale)
+        val description = stringResource(R.string.workout_chart_a11y_summary, distanceText, speedText)
         val distanceColor = MaterialTheme.extendedColors.chartDistance
         val speedColor = MaterialTheme.extendedColors.chartSpeed
         Column(
@@ -72,11 +79,7 @@ fun WorkoutChart(
             Sparkline(
                 fractions = chart.points.map { it.distanceFraction },
                 color = distanceColor,
-                label =
-                    stringResource(
-                        R.string.workout_chart_legend_distance,
-                        formatDecimal(chart.maxDistanceKm, locale),
-                    ),
+                label = stringResource(R.string.workout_chart_legend_distance, distanceText),
             )
             Spacer(Modifier.height(Spacing.md))
             Sparkline(
@@ -84,6 +87,23 @@ fun WorkoutChart(
                 color = speedColor,
                 label = speedLegendText(chart = chart, speedUnit = speedUnit, locale = locale),
             )
+            if (chart.maxElapsedMs > 0L) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs).testTag("workout_chart_time_axis"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = formatDuration(0L),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatDuration(chart.maxElapsedMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -94,19 +114,31 @@ private fun speedLegendText(
     speedUnit: SpeedUnit,
     locale: Locale,
 ): String =
+    stringResource(
+        if (speedUnit == SpeedUnit.KMH) {
+            R.string.workout_chart_legend_speed
+        } else {
+            R.string.workout_chart_legend_speed_spm
+        },
+        when (speedUnit) {
+            SpeedUnit.KMH -> formatDecimal(chart.maxSpeedKmh, locale, decimals = 1)
+            SpeedUnit.SPM -> formatInt(chart.maxCadenceSpm, locale)
+        },
+    )
+
+@Composable
+private fun speedValueText(
+    chart: WorkoutChartUi,
+    speedUnit: SpeedUnit,
+    locale: Locale,
+): String =
     when (speedUnit) {
         SpeedUnit.KMH -> {
-            stringResource(
-                R.string.workout_chart_legend_speed,
-                formatDecimal(chart.maxSpeedKmh, locale, decimals = 1),
-            )
+            stringResource(R.string.workout_unit_kmh, formatDecimal(chart.maxSpeedKmh, locale, decimals = 1))
         }
 
         SpeedUnit.SPM -> {
-            stringResource(
-                R.string.workout_chart_legend_speed_spm,
-                formatInt(chart.maxCadenceSpm, locale),
-            )
+            stringResource(R.string.workout_unit_spm, formatInt(chart.maxCadenceSpm, locale))
         }
     }
 

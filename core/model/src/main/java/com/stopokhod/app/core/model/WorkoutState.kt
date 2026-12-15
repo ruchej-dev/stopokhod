@@ -38,6 +38,35 @@ sealed interface WorkoutState {
     ) : WorkoutState
 }
 
+/**
+ * Live state of a standalone GPS lap measurement.
+ *
+ * The measurement records a route without counting steps or saving a workout session, so the
+ * user can walk one circle, optionally pause and resume it, and then apply the measured length
+ * as the corrected lap length (docs/AGENTS.md §4 rule 18).
+ */
+sealed interface LapMeasureState {
+    data object Idle : LapMeasureState
+
+    data class Active(
+        val elapsedMs: Long,
+        val distanceMeters: Float,
+        val speedKmh: Float,
+        val paused: Boolean,
+        val pointCount: Int,
+    ) : LapMeasureState
+
+    data class Finished(
+        val distanceMeters: Float,
+        val durationMs: Long,
+        val route: List<RoutePoint> = emptyList(),
+    ) : LapMeasureState
+
+    data class Failed(
+        val reason: TrackingFailure,
+    ) : LapMeasureState
+}
+
 /** Live state of the step-counting run used by the step length calibration screen. */
 sealed interface CalibrationRunState {
     data object Idle : CalibrationRunState

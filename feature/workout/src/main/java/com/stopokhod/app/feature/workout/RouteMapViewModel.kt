@@ -13,8 +13,9 @@ import com.stopokhod.app.core.model.MapCamera
 import com.stopokhod.app.core.model.MapProjection
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.MapTileRef
+import com.stopokhod.app.core.model.RouteCorrection
 import com.stopokhod.app.core.model.RouteGpx
-import com.stopokhod.app.core.model.RouteLinks
+import com.stopokhod.app.core.model.RouteKml
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,7 +25,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -55,16 +59,23 @@ class RouteMapViewModel
         private val local = MutableStateFlow(LocalState())
         private var tileSource = settings.settings.value.let { it.mapProvider to apiKeyFor(it) }
 
+        private val session: StateFlow<WorkoutSession?> =
+            local
+                .map { it.sessionId }
+                .distinctUntilChanged()
+                .flatMapLatest { id -> if (id == 0L) flowOf(null) else workouts.observeSession(id) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
         val uiState: StateFlow<RouteMapUiState> =
-            combine(workouts.sessions, settings.settings, local) { sessions, userSettings, state ->
-                buildUiState(sessions, userSettings, state)
+            combine(session, settings.settings, local) { current, userSettings, state ->
+                buildUiState(current, userSettings, state)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RouteMapUiState())
 
         init {
             viewModelScope.launch {
-                // Sessions are loaded asynchronously from Room: fit the camera when the route arrives,
+                // The session is loaded asynchronously from Room: fit the camera when the route arrives,
                 // not only on the first layout pass (otherwise the map stays at the world fallback).
-                workouts.sessions.collect {
+                session.collect {
                     ensureCamera()
                     refreshTiles()
                 }
@@ -144,7 +155,10 @@ class RouteMapViewModel
 
         fun onFitRoute() {
             val state = local.value
-            val route = currentSession()?.route ?: return
+            val route =
+                currentSession()?.let {
+                    routeFor(it, settings.settings.value, showOriginal = state.showOriginalRoute)
+                } ?: return
             if (route.isEmpty() || state.widthPx <= 0 || state.heightPx <= 0) return
             val camera =
                 clampZoom(MapProjection.fitRoute(route, state.widthPx, state.heightPx), settings.mapProvider.value)
@@ -157,7 +171,21 @@ class RouteMapViewModel
             refreshTiles()
         }
 
+        /**
+         * Switches between the corrected route and the raw recorded route without moving the
+         * camera: the user can still pan/zoom or tap "Fit route" after comparing the shapes.
+         */
+        fun onToggleOriginalRoute() {
+            val state = local.value
+            val session = currentSession() ?: return
+            val userSettings = settings.settings.value
+            if (!userSettings.routeCorrectionEnabled || session.route.size <= 1) return
+            local.update { it.copy(showOriginalRoute = !state.showOriginalRoute) }
+        }
+
         fun suggestedRouteFileName(name: String): String = RouteGpx.fileName(name)
+
+        fun suggestedKmlFileName(name: String): String = RouteKml.fileName(name)
 
         /** Saves the current route as a named GPX file into the URI the user picked. */
         fun saveRoute(
@@ -165,13 +193,39 @@ class RouteMapViewModel
             documentUri: String,
         ) {
             val session = currentSession() ?: return
+            val route = routeFor(session, settings.settings.value, showOriginal = false)
             val trimmed = name.trim().ifEmpty { RouteGpx.DEFAULT_NAME }
             viewModelScope.launch {
                 val result =
                     dataManagement.exportRouteGpx(
                         documentUri = documentUri,
                         name = trimmed,
-                        route = session.route,
+                        route = route,
+                        startedAtEpochMs = session.startedAtEpochMs,
+                    )
+                local.update {
+                    it.copy(
+                        routeSavedName = if (result.isSuccess) trimmed else null,
+                        routeSaveFailed = result.isFailure,
+                    )
+                }
+            }
+        }
+
+        /** Saves the current route as a named KML file into the URI the user picked. */
+        fun saveKml(
+            name: String,
+            documentUri: String,
+        ) {
+            val session = currentSession() ?: return
+            val route = routeFor(session, settings.settings.value, showOriginal = false)
+            val trimmed = name.trim().ifEmpty { RouteKml.DEFAULT_NAME }
+            viewModelScope.launch {
+                val result =
+                    dataManagement.exportRouteKml(
+                        documentUri = documentUri,
+                        name = trimmed,
+                        route = route,
                         startedAtEpochMs = session.startedAtEpochMs,
                     )
                 local.update {
@@ -187,13 +241,13 @@ class RouteMapViewModel
             local.update { it.copy(routeSavedName = null, routeSaveFailed = false) }
         }
 
-        private fun currentSession(): WorkoutSession? =
-            workouts.sessions.value.firstOrNull { it.id == local.value.sessionId }
+        private fun currentSession(): WorkoutSession? = session.value
 
         private fun ensureCamera() {
             val state = local.value
             if (state.camera != null || state.widthPx <= 0 || state.heightPx <= 0) return
-            val route = currentSession()?.route.orEmpty()
+            val session = currentSession() ?: return
+            val route = routeFor(session, settings.settings.value, showOriginal = state.showOriginalRoute)
             if (route.size <= 1) return
             val camera = MapProjection.fitRoute(route, state.widthPx, state.heightPx)
             local.update { it.copy(camera = clampZoom(camera, settings.mapProvider.value)) }
@@ -206,7 +260,8 @@ class RouteMapViewModel
             val userSettings = settings.settings.value
             if (!canLoadTiles(state, session, userSettings)) return
             val provider = userSettings.mapProvider
-            val placements = MapProjection.viewport(camera, session.route, state.widthPx, state.heightPx).tiles
+            val route = routeFor(session, userSettings, showOriginal = state.showOriginalRoute)
+            val placements = MapProjection.viewport(camera, route, state.widthPx, state.heightPx).tiles
             val keys =
                 placements
                     .map { placement -> TileKey(provider, placement.tile) }
@@ -254,14 +309,13 @@ class RouteMapViewModel
         ): MapCamera = camera.copy(zoom = camera.zoom.coerceAtMost(provider.maxZoom))
 
         private fun buildUiState(
-            sessions: List<WorkoutSession>,
+            session: WorkoutSession?,
             userSettings: UserSettings,
             state: LocalState,
         ): RouteMapUiState {
             val provider = userSettings.mapProvider
             val missingApiKey = provider.requiresApiKey && apiKeyFor(userSettings).isBlank()
-            val session = sessions.firstOrNull { it.id == state.sessionId }
-            val route = session?.route.orEmpty()
+            val route = session?.let { routeFor(it, userSettings, showOriginal = state.showOriginalRoute) }.orEmpty()
             val camera = state.camera
             val viewport =
                 if (camera != null && state.widthPx > 0 && state.heightPx > 0) {
@@ -302,17 +356,29 @@ class RouteMapViewModel
                         .toImmutableList(),
                 provider = provider,
                 routeLengthKm = MapProjection.routeLengthMeters(route) / METERS_PER_KM,
+                routeLengthMeters = MapProjection.routeLengthMeters(route),
                 durationMs = session?.activeDurationMs ?: 0L,
+                distanceUnit = userSettings.distanceUnit,
                 loadingTiles = loading,
                 offline = offline,
                 missingApiKey = missingApiKey,
                 routeSavedName = state.routeSavedName,
                 routeSaveFailed = state.routeSaveFailed,
-                googleMapsUrl = RouteLinks.googleMapsUrl(route),
-                yandexMapsUrl = RouteLinks.yandexMapsUrl(route),
-                openStreetMapUrl = RouteLinks.openStreetMapUrl(route),
+                showOriginalRoute = state.showOriginalRoute,
+                originalRouteAvailable = userSettings.routeCorrectionEnabled && (session?.route?.size ?: 0) > 1,
             )
         }
+
+        private fun routeFor(
+            session: WorkoutSession,
+            userSettings: UserSettings,
+            showOriginal: Boolean,
+        ): List<com.stopokhod.app.core.model.RoutePoint> =
+            if (!showOriginal && userSettings.routeCorrectionEnabled && session.route.size > 1) {
+                RouteCorrection.correctRoute(session.route)
+            } else {
+                session.route
+            }
 
         private fun apiKeyFor(userSettings: UserSettings): String =
             when (userSettings.mapProvider) {
@@ -330,6 +396,7 @@ class RouteMapViewModel
             val failed: Set<TileKey> = emptySet(),
             val routeSavedName: String? = null,
             val routeSaveFailed: Boolean = false,
+            val showOriginalRoute: Boolean = false,
         )
 
         private companion object {

@@ -142,6 +142,46 @@ object MapProjection {
         return total.toFloat()
     }
 
+    /**
+     * Normalizes a route to viewport fractions (0..1) for compact previews such as history cards.
+     *
+     * Longitude is scaled by the cosine of the mean latitude so local route shapes stay
+     * undistorted, both axes share one scale to preserve the aspect ratio, and the result is
+     * centered with a margin. Returns an empty list for degenerate routes (fewer than two
+     * distinct points), so callers can hide the preview instead of drawing a dot.
+     */
+    fun routeThumbnail(
+        route: List<RoutePoint>,
+        maxPoints: Int = 64,
+        margin: Float = 0.12f,
+    ): List<MapPointFraction> {
+        if (route.size < 2 || maxPoints < 2) return emptyList()
+        val sampled =
+            if (route.size <= maxPoints) {
+                route
+            } else {
+                List(maxPoints) { index -> route[index * (route.size - 1) / (maxPoints - 1)] }
+            }
+        val meanLat = sampled.sumOf { it.latitude } / sampled.size
+        val lonScale = cos(Math.toRadians(meanLat))
+        val xs = sampled.map { it.longitude * lonScale }
+        val ys = sampled.map { it.latitude }
+        val minX = xs.min()
+        val maxX = xs.max()
+        val minY = ys.min()
+        val maxY = ys.max()
+        val span = maxOf(maxX - minX, maxY - minY)
+        if (span <= 1e-12) return emptyList()
+        val centerX = (minX + maxX) / 2.0
+        val centerY = (minY + maxY) / 2.0
+        val usable = (1f - 2f * margin.coerceIn(0f, 0.45f)).toDouble()
+        return sampled.indices.map { index ->
+            val x = 0.5 + (xs[index] - centerX) / span * usable
+            val y = 0.5 - (ys[index] - centerY) / span * usable
+            MapPointFraction(x.toFloat().coerceIn(0f, 1f), y.toFloat().coerceIn(0f, 1f))
+        }
+    }
+
     /** Fits the whole route into the viewport with a small margin. */
     fun fitRoute(
         route: List<RoutePoint>,

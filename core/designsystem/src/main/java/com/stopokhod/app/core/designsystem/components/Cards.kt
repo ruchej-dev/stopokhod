@@ -263,6 +263,7 @@ fun ScreenHeader(
     onInfo: (() -> Unit)? = null,
     onInfoLongClick: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -281,6 +282,7 @@ fun ScreenHeader(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f),
         )
+        if (trailing != null) trailing()
         if (onInfo != null) {
             val description = stringResource(R.string.action_info)
             if (onInfoLongClick != null) {

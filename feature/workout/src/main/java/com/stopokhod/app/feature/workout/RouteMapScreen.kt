@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +59,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +72,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.currentLocale
-import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDistance
 import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
@@ -86,31 +90,34 @@ data class RouteMapActions(
     val onZoomOut: () -> Unit = {},
     val onFitRoute: () -> Unit = {},
     val onRetryTiles: () -> Unit = {},
-    val onShareRoute: (String) -> Unit = {},
-    val onCopyRoute: (String) -> Unit = {},
-    val onOpenUrl: (String) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onSaveRoute: (String) -> Unit = {},
+    val onSaveKml: (String) -> Unit = {},
+    val onToggleOriginalRoute: () -> Unit = {},
 )
 
 @Composable
 fun RouteMapRoute(
     sessionId: Long,
     onBack: () -> Unit,
-    onShareRoute: (String) -> Unit,
-    onCopyRoute: (String) -> Unit,
-    onOpenUrl: (String) -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: RouteMapViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(sessionId) { viewModel.load(sessionId) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
-    val saveLauncher =
+    var pendingGpxName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingKmlName by rememberSaveable { mutableStateOf<String?>(null) }
+    val gpxLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME_TYPE)) { uri ->
-            val name = pendingName
-            pendingName = null
+            val name = pendingGpxName
+            pendingGpxName = null
             if (uri != null && name != null) viewModel.saveRoute(name, uri.toString())
+        }
+    val kmlLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(KML_MIME_TYPE)) { uri ->
+            val name = pendingKmlName
+            pendingKmlName = null
+            if (uri != null && name != null) viewModel.saveKml(name, uri.toString())
         }
     RouteMapScreen(
         state = state,
@@ -124,14 +131,16 @@ fun RouteMapRoute(
                 onZoomOut = viewModel::onZoomOut,
                 onFitRoute = viewModel::onFitRoute,
                 onRetryTiles = viewModel::onRetryTiles,
-                onShareRoute = onShareRoute,
-                onCopyRoute = onCopyRoute,
-                onOpenUrl = onOpenUrl,
                 onOpenSettings = onOpenSettings,
                 onSaveRoute = { name ->
-                    pendingName = name
-                    saveLauncher.launch(viewModel.suggestedRouteFileName(name))
+                    pendingGpxName = name
+                    gpxLauncher.launch(viewModel.suggestedRouteFileName(name))
                 },
+                onSaveKml = { name ->
+                    pendingKmlName = name
+                    kmlLauncher.launch(viewModel.suggestedKmlFileName(name))
+                },
+                onToggleOriginalRoute = viewModel::onToggleOriginalRoute,
             ),
     )
 }
@@ -157,14 +166,35 @@ fun RouteMapScreen(
             )
             return@Column
         }
-        Text(
-            text =
-                stringResource(R.string.route_map_route_length, formatDecimal(state.routeLengthKm, locale)) +
-                    " · " + stringResource(R.string.route_map_duration, formatDuration(state.durationMs)),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.route_map_stats,
+                        stringResource(
+                            R.string.route_map_route_length,
+                            formatDistance(state.routeLengthMeters, state.distanceUnit, locale),
+                        ),
+                        stringResource(R.string.route_map_duration, formatDuration(state.durationMs)),
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.originalRouteAvailable) {
+                MapOriginalToggle(
+                    state = state,
+                    onClick = actions.onToggleOriginalRoute,
+                )
+            }
+        }
         RouteMapViewport(
             state = state,
             actions = actions,
@@ -173,100 +203,63 @@ fun RouteMapScreen(
         )
         RouteMapSharingBar(
             state = state,
-            locale = locale,
             actions = actions,
         )
     }
 }
 
+private enum class RouteExportFormat { GPX, KML }
+
 @Composable
 private fun RouteMapSharingBar(
     state: RouteMapUiState,
-    locale: java.util.Locale,
     actions: RouteMapActions,
 ) {
-    val shareText =
-        stringResource(
-            R.string.route_share_body,
-            formatDecimal(state.routeLengthKm, locale),
-            state.googleMapsUrl.orEmpty(),
-            state.yandexMapsUrl.orEmpty(),
-            state.openStreetMapUrl.orEmpty(),
-        )
     val defaultName = stringResource(R.string.route_save_name_default)
-    var showSaveDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingFormat by rememberSaveable { mutableStateOf<RouteExportFormat?>(null) }
     var routeName by rememberSaveable { mutableStateOf(defaultName) }
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        RouteShareButtons(
-            state = state,
-            actions = actions,
-            shareText = shareText,
-            onSaveClick = {
-                routeName = defaultName
-                showSaveDialog = true
-            },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RouteLabeledButton(
+                text = stringResource(R.string.route_map_save_gpx),
+                iconRes = R.drawable.ic_route_save,
+                tag = "route_map_save_button",
+                onClick = {
+                    routeName = defaultName
+                    pendingFormat = RouteExportFormat.GPX
+                },
+            )
+            RouteLabeledButton(
+                text = stringResource(R.string.route_map_save_kml),
+                iconRes = R.drawable.ic_route_save,
+                tag = "route_map_save_kml_button",
+                onClick = {
+                    routeName = defaultName
+                    pendingFormat = RouteExportFormat.KML
+                },
+            )
+        }
         RouteSaveMessage(state = state)
     }
-    if (showSaveDialog) {
+    val format = pendingFormat
+    if (format != null) {
         RouteSaveDialog(
             name = routeName,
             onNameChange = { routeName = it.take(MAX_ROUTE_NAME_LENGTH) },
-            onDismiss = { showSaveDialog = false },
+            onDismiss = { pendingFormat = null },
             onConfirm = {
-                showSaveDialog = false
-                actions.onSaveRoute(routeName.trim().ifEmpty { defaultName })
+                pendingFormat = null
+                val name = routeName.trim().ifEmpty { defaultName }
+                if (format == RouteExportFormat.GPX) actions.onSaveRoute(name) else actions.onSaveKml(name)
             },
         )
-    }
-}
-
-@Composable
-private fun RouteShareButtons(
-    state: RouteMapUiState,
-    actions: RouteMapActions,
-    shareText: String,
-    onSaveClick: () -> Unit,
-) {
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RouteLabeledButton(
-            text = stringResource(R.string.route_map_share),
-            iconRes = R.drawable.ic_route_share,
-            tag = "route_map_share_button",
-            onClick = { actions.onShareRoute(shareText) },
-        )
-        RouteLabeledButton(
-            text = stringResource(R.string.route_map_save),
-            iconRes = R.drawable.ic_route_save,
-            tag = "route_map_save_button",
-            onClick = onSaveClick,
-        )
-        Box {
-            IconButton(
-                onClick = { menuOpen = true },
-                modifier = Modifier.testTag("route_map_more_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.route_map_more),
-                )
-            }
-            RouteOverflowMenu(
-                expanded = menuOpen,
-                onDismiss = { menuOpen = false },
-                state = state,
-                actions = actions,
-                shareText = shareText,
-            )
-        }
     }
 }
 
@@ -289,44 +282,6 @@ private fun androidx.compose.foundation.layout.RowScope.RouteLabeledButton(
         )
         Spacer(Modifier.width(Spacing.xs))
         Text(text, maxLines = 1)
-    }
-}
-
-@Composable
-private fun RouteOverflowMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    state: RouteMapUiState,
-    actions: RouteMapActions,
-    shareText: String,
-) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.route_map_copy)) },
-            onClick = {
-                onDismiss()
-                actions.onCopyRoute(shareText)
-            },
-            modifier = Modifier.testTag("route_map_copy_button"),
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.route_map_open_google)) },
-            onClick = {
-                onDismiss()
-                state.googleMapsUrl?.let(actions.onOpenUrl)
-            },
-            enabled = state.googleMapsUrl != null,
-            modifier = Modifier.testTag("route_map_google_button"),
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.route_map_open_yandex)) },
-            onClick = {
-                onDismiss()
-                state.yandexMapsUrl?.let(actions.onOpenUrl)
-            },
-            enabled = state.yandexMapsUrl != null,
-            modifier = Modifier.testTag("route_map_yandex_button"),
-        )
     }
 }
 
@@ -409,28 +364,7 @@ private fun RouteMapViewport(
                 },
     ) {
         MapCanvas(state = state, description = mapDescription)
-        if (state.missingApiKey) {
-            MapNoticeCard(
-                text = stringResource(R.string.route_map_api_key_needed),
-                textTag = "route_map_api_key_notice_text",
-                cardTag = "route_map_api_key_notice",
-                buttonText = stringResource(R.string.route_map_open_settings),
-                buttonTag = "route_map_open_settings_button",
-                onClick = actions.onOpenSettings,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
-        if (state.offline) {
-            MapNoticeCard(
-                text = stringResource(R.string.route_map_offline),
-                textTag = "route_map_offline_text",
-                cardTag = null,
-                buttonText = stringResource(R.string.route_map_retry),
-                buttonTag = "route_map_retry_button",
-                onClick = actions.onRetryTiles,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
+        MapNotices(state = state, actions = actions)
         MapControls(
             state = state,
             actions = actions,
@@ -444,11 +378,70 @@ private fun RouteMapViewport(
 }
 
 @Composable
+private fun BoxScope.MapNotices(
+    state: RouteMapUiState,
+    actions: RouteMapActions,
+) {
+    if (state.missingApiKey) {
+        MapNoticeCard(
+            text = stringResource(R.string.route_map_api_key_needed),
+            textTag = "route_map_api_key_notice_text",
+            cardTag = "route_map_api_key_notice",
+            buttonText = stringResource(R.string.route_map_open_settings),
+            buttonTag = "route_map_open_settings_button",
+            onClick = actions.onOpenSettings,
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+    if (state.offline) {
+        MapNoticeCard(
+            text = stringResource(R.string.route_map_offline),
+            textTag = "route_map_offline_text",
+            cardTag = null,
+            buttonText = stringResource(R.string.route_map_retry),
+            buttonTag = "route_map_retry_button",
+            onClick = actions.onRetryTiles,
+            modifier = Modifier.align(Alignment.Center),
+        )
+    }
+}
+
+@Composable
+private fun MapOriginalToggle(
+    state: RouteMapUiState,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.route_map_original_toggle)
+    val description = stringResource(R.string.route_map_original_toggle_a11y)
+    Row(
+        modifier =
+            Modifier
+                .heightIn(min = 48.dp)
+                .toggleable(
+                    value = state.showOriginalRoute,
+                    role = Role.Switch,
+                    onValueChange = { onClick() },
+                ).semantics { contentDescription = description }
+                .testTag("route_map_original_toggle"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.width(Spacing.xs))
+        Switch(checked = state.showOriginalRoute, onCheckedChange = null)
+    }
+}
+
+@Composable
 private fun MapCanvas(
     state: RouteMapUiState,
     description: String,
 ) {
-    val routeColor = MaterialTheme.colorScheme.primary
+    val routeColor =
+        if (state.showOriginalRoute) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
     val startColor = MaterialTheme.extendedColors.markerStart
     val finishColor = MaterialTheme.extendedColors.markerFinish
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
@@ -696,9 +689,8 @@ private fun routeMapPreviewState(offline: Boolean) =
         routeLengthKm = 1.25f,
         durationMs = 900_000L,
         offline = offline,
-        googleMapsUrl = "https://www.google.com/maps/dir/?api=1",
-        yandexMapsUrl = "https://yandex.ru/maps/?rtext=55.75,37.60~55.76,37.63",
-        openStreetMapUrl = "https://www.openstreetmap.org/directions",
+        showOriginalRoute = offline,
+        originalRouteAvailable = true,
     )
 
 @Preview(name = "Route map · light", showBackground = true, widthDp = 360, heightDp = 640)
@@ -720,6 +712,7 @@ private fun RouteMapScreenPreview(
 }
 
 private const val GPX_MIME_TYPE = "application/gpx+xml"
+private const val KML_MIME_TYPE = "application/vnd.google-earth.kml+xml"
 private const val MAX_ROUTE_NAME_LENGTH = 60
 
 private const val FOOTER_ALPHA = 0.88f

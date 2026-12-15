@@ -38,6 +38,7 @@ import com.stopokhod.app.core.model.WorkoutPlanSpec
 internal fun WorkoutPlanSection(
     state: WorkoutUiState,
     planActions: WorkoutPlanActions,
+    onMeasure: () -> Unit = {},
 ) {
     Text(
         text = stringResource(R.string.workout_kind_title),
@@ -60,12 +61,24 @@ internal fun WorkoutPlanSection(
     }
     Spacer(Modifier.height(Spacing.sm))
     if (state.kind == WorkoutKind.LAPS) {
-        LapsPlanFields(state = state, planActions = planActions)
+        LapsPlanFields(
+            state = state,
+            planActions = planActions,
+            onMeasure = onMeasure,
+        )
     } else {
         Text(
             text = stringResource(R.string.workout_kind_free_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (state.planSaveFailed) {
+        Text(
+            text = stringResource(R.string.workout_plan_save_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp).testTag("workout_plan_save_error"),
         )
     }
 }
@@ -74,6 +87,7 @@ internal fun WorkoutPlanSection(
 private fun LapsPlanFields(
     state: WorkoutUiState,
     planActions: WorkoutPlanActions,
+    onMeasure: () -> Unit,
 ) {
     Text(
         text = stringResource(R.string.workout_kind_laps_hint),
@@ -105,6 +119,29 @@ private fun LapsPlanFields(
     }
     Spacer(Modifier.height(Spacing.sm))
     AutoLapRow(checked = state.autoLap, onAutoLapChange = planActions.onAutoLapChange)
+    Spacer(Modifier.height(Spacing.sm))
+    MeasureLapSection(state = state, onMeasure = onMeasure)
+}
+
+@Composable
+private fun MeasureLapSection(
+    state: WorkoutUiState,
+    onMeasure: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onMeasure,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("workout_measure_lap_button"),
+    ) {
+        Text(stringResource(R.string.workout_measure_button))
+    }
+    if (state.lapLengthSaveFailed) {
+        Text(
+            text = stringResource(R.string.workout_measure_save_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp).testTag("workout_lap_length_save_error"),
+        )
+    }
 }
 
 @Composable
@@ -191,9 +228,6 @@ private fun GoalLapsField(
 internal fun RouteOptions(
     state: WorkoutUiState,
     planActions: WorkoutPlanActions,
-    locationGranted: Boolean,
-    onRequestLocation: () -> Unit,
-    onOpenLocationSettings: () -> Unit,
 ) {
     SwitchRow(
         title = stringResource(R.string.workout_route_label),
@@ -207,12 +241,6 @@ internal fun RouteOptions(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (!locationGranted) {
-        LocationPermissionNotice(
-            onRequestLocation = onRequestLocation,
-            onOpenLocationSettings = onOpenLocationSettings,
-        )
-    }
     if (state.kind == WorkoutKind.FREE) {
         GpsDistanceSwitch(state = state, onUseGpsDistanceChange = planActions.onUseGpsDistanceChange)
     } else {
@@ -225,7 +253,7 @@ internal fun RouteOptions(
 }
 
 @Composable
-private fun LocationPermissionNotice(
+internal fun LocationPermissionNotice(
     onRequestLocation: () -> Unit,
     onOpenLocationSettings: () -> Unit,
 ) {

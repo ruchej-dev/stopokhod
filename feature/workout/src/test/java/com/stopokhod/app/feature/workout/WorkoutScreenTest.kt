@@ -1,6 +1,10 @@
 package com.stopokhod.app.feature.workout
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -11,8 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.TrackingFailure
 import com.stopokhod.app.core.model.WorkoutKind
@@ -20,12 +28,15 @@ import com.stopokhod.app.core.model.WorkoutLap
 import com.stopokhod.app.core.model.WorkoutSample
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.YearMonth
 
 /** State coverage of the Workout tab and session detail screen. */
 @RunWith(RobolectricTestRunner::class)
@@ -55,8 +66,14 @@ class WorkoutScreenTest {
     private var locationRequested = 0
     private var locationSettingsOpened = 0
     private var openedRoute: Long? = null
-    private val deletedIds = mutableListOf<Long>()
-    private var clearedHistory = 0
+    private var measureStarted = 0
+    private var measurePaused = 0
+    private var measureResumed = 0
+    private var measureFinished = 0
+    private var measureCancelled = 0
+    private var measureApplied = 0
+    private var measureDiscarded = 0
+    private var historyOpened = 0
 
     private fun actions() =
         WorkoutActions(
@@ -66,8 +83,7 @@ class WorkoutScreenTest {
             onLap = { lapped++ },
             onFinish = { finished++ },
             onOpenSession = { opened = it },
-            onDeleteSession = { deletedIds += it },
-            onDeleteAll = { clearedHistory++ },
+            onOpenHistory = { historyOpened++ },
         )
 
     private fun planActions() =
@@ -80,6 +96,17 @@ class WorkoutScreenTest {
             onUseGpsDistanceChange = { gpsDistanceChanges += it },
         )
 
+    private fun measureActions() =
+        LapMeasureActions(
+            onStart = { measureStarted++ },
+            onPause = { measurePaused++ },
+            onResume = { measureResumed++ },
+            onFinish = { measureFinished++ },
+            onCancel = { measureCancelled++ },
+            onApply = { measureApplied++ },
+            onDiscard = { measureDiscarded++ },
+        )
+
     private fun setState(
         state: WorkoutUiState,
         locationGranted: Boolean = true,
@@ -90,6 +117,7 @@ class WorkoutScreenTest {
                     state = state,
                     actions = actions(),
                     planActions = planActions(),
+                    measureActions = measureActions(),
                     locationGranted = locationGranted,
                     onRequestLocation = { locationRequested++ },
                     onOpenLocationSettings = { locationSettingsOpened++ },
@@ -112,50 +140,23 @@ class WorkoutScreenTest {
         assertEquals(1, started)
 
         rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
+        rule.onNodeWithTag("workout_history_route_1", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("workout_history_1").performClick()
         assertEquals(1L, opened)
     }
 
     @Test
-    fun `clearing the history asks for confirmation before deleting everything`() {
+    fun `history cards and the header expose no quick delete actions`() {
         setState(
             WorkoutUiState(
                 history = persistentListOf(sampleSession(1).toHistoryUi()),
             ),
         )
 
-        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_clear"))
-        rule.onNodeWithTag("workout_history_clear").performClick()
-        rule.onNodeWithTag("workout_history_clear_confirm").performClick()
-
-        assertEquals(1, clearedHistory)
-    }
-
-    @Test
-    fun `deleting one history item asks for confirmation and reports its id`() {
-        setState(
-            WorkoutUiState(
-                history =
-                    persistentListOf(
-                        sampleSession(1).toHistoryUi(),
-                        sampleSession(2).toHistoryUi(),
-                    ),
-            ),
-        )
-
-        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_delete_2"))
-        rule.onNodeWithTag("workout_history_delete_2").performClick()
-        rule.onNodeWithTag("workout_delete_confirm").performClick()
-
-        assertEquals(listOf(2L), deletedIds)
-    }
-
-    @Test
-    fun `the history delete button is hidden while the history is empty`() {
-        setState(WorkoutUiState(history = persistentListOf()))
-
-        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_empty"))
         rule.onNodeWithTag("workout_history_clear").assertDoesNotExist()
+        rule.onNodeWithTag("workout_history_delete_1").assertDoesNotExist()
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
+        rule.onNodeWithTag("workout_history_1").assertIsDisplayed()
     }
 
     @Test
@@ -232,9 +233,9 @@ class WorkoutScreenTest {
                 route =
                     listOf(
                         com.stopokhod.app.core.model
-                            .RoutePoint(55.75, 37.60, 0L),
+                            .RoutePoint(55.75, 37.60, 0L, 5f),
                         com.stopokhod.app.core.model
-                            .RoutePoint(55.76, 37.63, 60_000L),
+                            .RoutePoint(55.7503, 37.6005, 60_000L, 5f),
                     ),
             )
         rule.setContent {
@@ -253,7 +254,7 @@ class WorkoutScreenTest {
     }
 
     @Test
-    fun `the detail screen deletes the session after confirmation`() {
+    fun `the detail screen moves the session to trash only from its overflow menu`() {
         var deleted = 0
         rule.setContent {
             StopokhodTheme {
@@ -265,11 +266,137 @@ class WorkoutScreenTest {
             }
         }
 
-        rule.onNodeWithTag("workout_detail").performScrollToNode(hasTestTag("workout_detail_delete"))
-        rule.onNodeWithTag("workout_detail_delete").performClick()
-        rule.onNodeWithTag("workout_detail_delete_confirm").performClick()
+        rule.onNodeWithTag("workout_detail_delete").assertDoesNotExist()
+        rule.onNodeWithTag("workout_detail_menu").performClick()
+        assertEquals(0, deleted)
+        rule.onNodeWithTag("workout_detail_trash").performClick()
+        rule.onNodeWithTag("workout_detail_trash_confirm").performClick()
 
         assertEquals(1, deleted)
+    }
+
+    @Test
+    fun `the laps plan offers lap measurement from the plan card`() {
+        setState(WorkoutUiState(kind = WorkoutKind.LAPS, autoLap = true, goalLapsInput = "10"))
+
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_measure_lap_button"))
+        rule.onNodeWithTag("workout_measure_lap_button").performClick()
+
+        assertEquals(1, measureStarted)
+    }
+
+    @Test
+    fun `an active lap measurement shows distance pause and finish controls`() {
+        setState(
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                measure =
+                    LapMeasureUi(
+                        active = true,
+                        paused = false,
+                        elapsedMs = 185_000L,
+                        distanceMeters = 384.6f,
+                        speedKmh = 5.2f,
+                        pointCount = 42,
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_measure_card").assertIsDisplayed()
+        rule.onNodeWithTag("workout_measure_time").assertTextEquals("03:05")
+        rule.onNodeWithText("GPS points").assertIsDisplayed()
+        rule.onNodeWithTag("workout_measure_finish_button").assertIsDisplayed()
+        rule.onNodeWithTag("workout_measure_pause_button").performClick()
+        rule.onNodeWithTag("workout_measure_finish_button").performClick()
+        rule.onNodeWithTag("workout_measure_cancel_button").performClick()
+        assertEquals(0, measureCancelled)
+        rule.onNodeWithTag("workout_measure_cancel_confirm").performClick()
+
+        assertEquals(1, measurePaused)
+        assertEquals(1, measureFinished)
+        assertEquals(1, measureCancelled)
+    }
+
+    @Test
+    fun `a paused lap measurement offers resume and shows the paused badge`() {
+        setState(
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                measure =
+                    LapMeasureUi(
+                        active = true,
+                        paused = true,
+                        elapsedMs = 60_000L,
+                        distanceMeters = 120f,
+                        pointCount = 12,
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_measure_paused").assertIsDisplayed()
+        rule.onNodeWithTag("workout_measure_pause_button").performClick()
+
+        assertEquals(1, measureResumed)
+        assertEquals(0, measurePaused)
+    }
+
+    @Test
+    fun `a finished measurement applies or discards the corrected lap length`() {
+        setState(
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                lapLengthInput = "400",
+                measure =
+                    LapMeasureUi(
+                        resultDistanceMeters = 384.6f,
+                        resultDurationMs = 185_000L,
+                        canApply = true,
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_measure_result_dialog").assertIsDisplayed()
+        rule.onNodeWithTag("workout_measure_apply").performClick()
+
+        assertEquals(1, measureApplied)
+        assertEquals(0, measureDiscarded)
+    }
+
+    @Test
+    fun `an out-of-range measurement can only be dismissed`() {
+        setState(
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                lapLengthInput = "400",
+                measure =
+                    LapMeasureUi(
+                        resultDistanceMeters = 12f,
+                        resultDurationMs = 10_000L,
+                        canApply = false,
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_measure_out_of_range").assertIsDisplayed()
+        rule.onNodeWithTag("workout_measure_apply").performClick()
+
+        assertEquals(0, measureApplied)
+        assertEquals(1, measureDiscarded)
+    }
+
+    @Test
+    fun `a measurement failure is shown with the reason`() {
+        setState(
+            WorkoutUiState(
+                kind = WorkoutKind.LAPS,
+                measure = LapMeasureUi(failure = TrackingFailure.MISSING_PERMISSION),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_measure_failure").assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.workout_measure_failed_permission))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -322,6 +449,63 @@ class WorkoutScreenTest {
         rule
             .onNodeWithText(context.getString(R.string.workout_failed_permission))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `swiping the detail screen moves to the next and previous sessions`() {
+        var previous = 0
+        var next = 0
+        var detail by
+            mutableStateOf(
+                sampleSession(2)
+                    .toDetailUi()
+                    .copy(hasPrevious = true, hasNext = true),
+            )
+        rule.setContent {
+            StopokhodTheme {
+                WorkoutDetailScreen(
+                    detail = detail,
+                    onBack = {},
+                    onPrevious = {
+                        previous++
+                        detail = detail.copy(id = 3)
+                    },
+                    onNext = {
+                        next++
+                        detail = detail.copy(id = 1)
+                    },
+                )
+            }
+        }
+
+        rule.onNodeWithTag("workout_detail").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(1, next)
+        rule.onNodeWithTag("workout_detail").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertEquals(1, previous)
+    }
+
+    @Test
+    fun `swiping the detail screen at the edges does nothing`() {
+        var previous = 0
+        var next = 0
+        rule.setContent {
+            StopokhodTheme {
+                WorkoutDetailScreen(
+                    detail = sampleSession(2).toDetailUi(),
+                    onBack = {},
+                    onPrevious = { previous++ },
+                    onNext = { next++ },
+                )
+            }
+        }
+
+        rule.onNodeWithTag("workout_detail").performTouchInput { swipeLeft() }
+        rule.onNodeWithTag("workout_detail").performTouchInput { swipeRight() }
+
+        assertEquals(0, previous)
+        assertEquals(0, next)
     }
 
     @Test

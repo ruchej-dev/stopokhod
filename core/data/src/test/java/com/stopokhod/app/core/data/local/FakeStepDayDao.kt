@@ -63,6 +63,24 @@ internal class FakeStepDayDao : StepDayDao {
         return toRemove.size
     }
 
+    override suspend fun countAll(): Int = rows.value.size
+
+    override suspend fun oldestDate(): String? = rows.value.keys.minOrNull()
+
+    override suspend fun countRange(
+        from: String,
+        to: String,
+    ): Int = rows.value.keys.count { it in from..to }
+
+    override suspend fun deleteRange(
+        from: String,
+        to: String,
+    ): Int {
+        val toRemove = rows.value.keys.filter { it in from..to }
+        rows.update { current -> current - toRemove.toSet() }
+        return toRemove.size
+    }
+
     override suspend fun deleteAll() {
         rows.value = emptyMap()
     }

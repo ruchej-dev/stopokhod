@@ -7,6 +7,7 @@ import com.stopokhod.app.core.data.RoomWorkoutRepository
 import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.local.StopokhodDatabase
 import com.stopokhod.app.core.data.local.WorkoutDao
+import com.stopokhod.app.core.model.Clock
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,11 +34,13 @@ internal object WorkoutModule {
     internal fun workoutRepository(
         dao: WorkoutDao,
         database: StopokhodDatabase,
+        clock: Clock,
         @ApplicationScope scope: CoroutineScope,
     ): WorkoutRepository =
         RoomWorkoutRepository(
             dao = dao,
             database = database,
+            clock = clock,
             scope = scope,
         )
 }

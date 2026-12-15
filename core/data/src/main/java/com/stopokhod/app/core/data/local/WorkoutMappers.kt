@@ -11,6 +11,7 @@ import com.stopokhod.app.core.model.WorkoutSession
 internal fun WorkoutSessionWithDetails.toDomain(): WorkoutSession =
     WorkoutSession(
         id = session.id,
+        name = session.name,
         startedAtEpochMs = session.startedAtMs,
         endedAtEpochMs = session.endedAtMs,
         activeDurationMs = session.activeDurationMs,
@@ -27,11 +28,13 @@ internal fun WorkoutSessionWithDetails.toDomain(): WorkoutSession =
         route = trackPoints.sortedBy { it.pointIndex }.map { it.toDomain() },
         laps = laps.sortedBy { it.lapIndex }.map { it.toDomain() },
         samples = samples.sortedBy { it.elapsedMs }.map { it.toDomain() },
+        deletedAtEpochMs = session.deletedAtMs,
     )
 
 internal fun WorkoutSession.toEntity(): WorkoutSessionEntity =
     WorkoutSessionEntity(
         id = id,
+        name = name,
         startedAtMs = startedAtEpochMs,
         endedAtMs = endedAtEpochMs,
         activeDurationMs = activeDurationMs,
@@ -45,6 +48,7 @@ internal fun WorkoutSession.toEntity(): WorkoutSessionEntity =
         lapLengthMeters = lapLengthMeters,
         goalLaps = goalLaps,
         usesGpsDistance = usesGpsDistance,
+        deletedAtMs = deletedAtEpochMs,
     )
 
 internal fun WorkoutLap.toEntity(sessionId: Long): WorkoutLapEntity =

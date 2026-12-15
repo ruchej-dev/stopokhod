@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.workout
 
 import com.stopokhod.app.core.model.CalibrationRunState
+import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.WorkoutState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,9 @@ class WorkoutStateStore
         private val _calibration = MutableStateFlow<CalibrationRunState>(CalibrationRunState.Idle)
         val calibration: StateFlow<CalibrationRunState> = _calibration.asStateFlow()
 
+        private val _lapMeasure = MutableStateFlow<LapMeasureState>(LapMeasureState.Idle)
+        val lapMeasure: StateFlow<LapMeasureState> = _lapMeasure.asStateFlow()
+
         private val _finishedSessionId = MutableStateFlow<Long?>(null)
 
         /** Id of the session just persisted; the Workout screen opens its details once and clears it. */
@@ -33,6 +37,10 @@ class WorkoutStateStore
 
         fun setCalibration(state: CalibrationRunState) {
             _calibration.value = state
+        }
+
+        fun setLapMeasure(state: LapMeasureState) {
+            _lapMeasure.value = state
         }
 
         fun setFinishedSessionId(id: Long?) {

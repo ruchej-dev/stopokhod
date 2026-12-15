@@ -8,6 +8,7 @@ import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.StepDay
@@ -88,9 +89,13 @@ class SettingsViewModel
 
         fun setAnalyticsOptIn(optIn: Boolean) = save { settings.setAnalyticsOptIn(optIn) }
 
+        fun setDistanceUnit(unit: DistanceUnit) = save { settings.setDistanceUnit(unit) }
+
         fun setMapProvider(provider: MapProvider) = save { settings.setMapProvider(provider) }
 
         fun setRouteDetail(detail: RouteDetail) = save { settings.setRouteDetail(detail) }
+
+        fun setRouteCorrectionEnabled(enabled: Boolean) = save { settings.setRouteCorrectionEnabled(enabled) }
 
         fun setCartoApiKey(key: String) = save { settings.setCartoApiKey(key) }
 
@@ -111,6 +116,42 @@ class SettingsViewModel
                             DataActionState(
                                 exportFailed = result.isFailure,
                                 exportedDays = result.getOrNull(),
+                            ),
+                    )
+                }
+            }
+        }
+
+        fun suggestedDataExportFileName(): String = dataManagement.suggestedDataExportFileName()
+
+        fun suggestedAllRoutesFileName(): String = dataManagement.suggestedAllRoutesFileName()
+
+        /** Writes the complete protocol v1 JSON export (settings, steps, workouts, routes). */
+        fun exportDataJson(documentUri: String) {
+            viewModelScope.launch {
+                val result = dataManagement.exportDataJson(documentUri)
+                local.update {
+                    it.copy(
+                        dataAction =
+                            DataActionState(
+                                exportedWorkouts = result.getOrNull()?.workouts,
+                                dataExportFailed = result.isFailure,
+                            ),
+                    )
+                }
+            }
+        }
+
+        /** Writes all routes as tracks of one GPX file. */
+        fun exportAllRoutesGpx(documentUri: String) {
+            viewModelScope.launch {
+                val result = dataManagement.exportAllRoutesGpx(documentUri)
+                local.update {
+                    it.copy(
+                        dataAction =
+                            DataActionState(
+                                exportedRoutes = result.getOrNull(),
+                                routesExportFailed = result.isFailure,
                             ),
                     )
                 }
@@ -159,22 +200,6 @@ class SettingsViewModel
         /** Closes the import confirmation without writing anything. */
         fun cancelImport() {
             local.update { it.copy(pendingImport = null) }
-        }
-
-        /** Deletes all user data; the screen asks for confirmation before calling this. */
-        fun deleteAllData() {
-            viewModelScope.launch {
-                val result = dataManagement.deleteAllData()
-                local.update {
-                    it.copy(
-                        dataAction =
-                            DataActionState(
-                                dataDeleted = result.isSuccess,
-                                deleteFailed = result.isFailure,
-                            ),
-                    )
-                }
-            }
         }
 
         /** Writes a setting off the main thread and reports failures through [SettingsUiState.saveFailed]. */

@@ -134,4 +134,42 @@ class MapProjectionTest {
             )
         assertEquals(MapProjection.MAX_ZOOM, clamped.zoom, 0.001)
     }
+
+    @Test
+    fun `route thumbnail fits a route into the unit square preserving aspect ratio`() {
+        val route =
+            listOf(
+                RoutePoint(50.6500, 36.1800, 0L),
+                RoutePoint(50.6500, 36.18156, 10_000L),
+                RoutePoint(50.6510, 36.18156, 20_000L),
+                RoutePoint(50.6510, 36.1800, 30_000L),
+            )
+
+        val thumbnail = MapProjection.routeThumbnail(route)
+
+        assertEquals(4, thumbnail.size)
+        thumbnail.forEach { point ->
+            assertTrue(point.x in 0f..1f)
+            assertTrue(point.y in 0f..1f)
+        }
+        val xs = thumbnail.map { it.x }
+        val ys = thumbnail.map { it.y }
+        assertEquals(0.76f, xs.max() - xs.min(), 0.02f)
+        assertEquals(0.76f, ys.max() - ys.min(), 0.02f)
+        assertEquals(0.5f, (xs.max() + xs.min()) / 2f, 0.01f)
+        assertEquals(0.5f, (ys.max() + ys.min()) / 2f, 0.01f)
+        assertTrue("North must point up", thumbnail[0].y > thumbnail[2].y)
+    }
+
+    @Test
+    fun `route thumbnail is empty for degenerate and short routes`() {
+        assertTrue(MapProjection.routeThumbnail(emptyList()).isEmpty())
+        assertTrue(MapProjection.routeThumbnail(listOf(RoutePoint(50.65, 36.18, 0L))).isEmpty())
+        assertTrue(
+            MapProjection
+                .routeThumbnail(
+                    listOf(RoutePoint(50.65, 36.18, 0L), RoutePoint(50.65, 36.18, 10_000L)),
+                ).isEmpty(),
+        )
+    }
 }

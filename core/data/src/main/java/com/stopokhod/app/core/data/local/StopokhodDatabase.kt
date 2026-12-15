@@ -23,7 +23,7 @@ internal abstract class StopokhodDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 6
         const val NAME = "stopokhod.db"
     }
 }

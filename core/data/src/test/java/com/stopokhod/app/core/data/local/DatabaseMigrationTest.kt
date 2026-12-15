@@ -105,6 +105,50 @@ class DatabaseMigrationTest {
         migrated.close()
     }
 
+    @Test
+    fun `migration from version 4 keeps sessions and adds a null trash timestamp`() {
+        val v4 = helper.createDatabase(TEST_DB, 4)
+        v4.execSQL(
+            "INSERT INTO workout_session " +
+                "(started_at_ms, ended_at_ms, active_duration_ms, steps, distance_m, " +
+                "average_speed_kmh, max_speed_kmh, step_length_cm, sensor_source, uses_gps_distance) " +
+                "VALUES (1000, 2000, 1000, 10, 7.5, 27.0, 30.0, 75.0, 'STEP_COUNTER', 1)",
+        )
+        v4.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
+
+        migrated.query("SELECT steps, deleted_at_ms FROM workout_session").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(10, cursor.getInt(0))
+            assertTrue(cursor.isNull(1))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun `migration from version 5 keeps sessions and adds null names`() {
+        val v5 = helper.createDatabase(TEST_DB, 5)
+        v5.execSQL(
+            "INSERT INTO workout_session " +
+                "(started_at_ms, ended_at_ms, active_duration_ms, steps, distance_m, " +
+                "average_speed_kmh, max_speed_kmh, step_length_cm, sensor_source, deleted_at_ms) " +
+                "VALUES (1000, 2000, 1000, 10, 7.5, 27.0, 30.0, 75.0, 'STEP_COUNTER', NULL)",
+        )
+        v5.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
+
+        migrated.query("SELECT steps, name FROM workout_session").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(10, cursor.getInt(0))
+            assertTrue(cursor.isNull(1))
+        }
+        migrated.close()
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
     }

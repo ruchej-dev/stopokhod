@@ -2,8 +2,6 @@ package com.stopokhod.app.ui
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -124,8 +122,6 @@ class MainActivity : AppCompatActivity() {
                     onOpenTodayHandled = { openToday = false },
                     openWorkout = openWorkout,
                     onOpenWorkoutHandled = { openWorkout = false },
-                    onShareText = ::shareText,
-                    onCopyText = ::copyText,
                     onOpenUrl = ::openUrl,
                 )
             }
@@ -232,23 +228,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun startTrackingIfAllowed() {
         lifecycleScope.launch { trackingController.startIfAllowed() }
-    }
-
-    private fun shareText(text: String) {
-        val send =
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-            }
-        startActivity(Intent.createChooser(send, getString(R.string.route_share_chooser)))
-    }
-
-    private fun copyText(text: String) {
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.route_clip_label), text))
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, R.string.route_copied, Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun openUrl(url: String) {

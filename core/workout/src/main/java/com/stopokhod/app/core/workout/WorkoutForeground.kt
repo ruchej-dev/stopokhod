@@ -17,14 +17,14 @@ import com.stopokhod.app.core.model.TrackingFailure
 internal fun Service.startWorkoutForeground(
     notification: Notification,
     withLocation: Boolean,
+    withHealth: Boolean = true,
 ): TrackingFailure? {
     val type =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            if (withLocation) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            } else {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
-            }
+            var flags = 0
+            if (withHealth) flags = flags or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
+            if (withLocation) flags = flags or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            flags
         } else {
             0
         }
@@ -32,7 +32,7 @@ internal fun Service.startWorkoutForeground(
         ServiceCompat.startForeground(this, WorkoutNotification.NOTIFICATION_ID, notification, type)
         null
     } catch (e: SecurityException) {
-        Log.e(TAG, "Missing permission to start a health foreground service for a workout", e)
+        Log.e(TAG, "Missing permission to start the workout foreground service", e)
         TrackingFailure.MISSING_PERMISSION
     } catch (e: IllegalStateException) {
         Log.e(TAG, "The system rejected the workout foreground service start", e)

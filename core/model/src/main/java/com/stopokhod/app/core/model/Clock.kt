@@ -16,6 +16,9 @@ interface Clock {
 
     /** Wall-clock instant, used for storage timestamps (never for measuring intervals). */
     fun now(): Instant
+
+    /** Time zone used to map stored epoch timestamps back to calendar days. */
+    fun zone(): ZoneId = ZoneId.systemDefault()
 }
 
 /** Production clock: the device time zone at the moment of the call. */
@@ -25,4 +28,6 @@ class SystemClock(
     override fun today(): LocalDate = LocalDate.now(zoneId)
 
     override fun now(): Instant = Instant.now()
+
+    override fun zone(): ZoneId = zoneId
 }

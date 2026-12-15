@@ -1,6 +1,7 @@
 package com.stopokhod.app.feature.settings
 
 import app.cash.turbine.test
+import com.stopokhod.app.core.data.DataExportSummary
 import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
@@ -168,6 +169,61 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `route correction toggle is on by default and is stored`() =
+        runTest {
+            viewModel.uiState.test {
+                assertTrue(awaitItem().routeCorrectionEnabled)
+
+                viewModel.setRouteCorrectionEnabled(false)
+                assertFalse(awaitItem().routeCorrectionEnabled)
+
+                viewModel.setRouteCorrectionEnabled(true)
+                assertTrue(awaitItem().routeCorrectionEnabled)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `full data and routes exports update the action state`() =
+        runTest {
+            data.exportWorkouts = 4
+            data.exportRoutes = 3
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.exportDataJson("content://test/all.json")
+                val jsonState = awaitItem()
+                assertEquals(4, jsonState.dataAction.exportedWorkouts)
+                assertFalse(jsonState.dataAction.dataExportFailed)
+
+                viewModel.exportAllRoutesGpx("content://test/routes.gpx")
+                val routesState = awaitItem()
+                assertEquals(3, routesState.dataAction.exportedRoutes)
+                assertFalse(routesState.dataAction.routesExportFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `failed full exports are reported in the action state`() =
+        runTest {
+            data.failDataExport = true
+            data.failRoutesExport = true
+
+            viewModel.uiState.test {
+                awaitItem()
+
+                viewModel.exportDataJson("content://test/all.json")
+                assertTrue(awaitItem().dataAction.dataExportFailed)
+
+                viewModel.exportAllRoutesGpx("content://test/routes.gpx")
+                assertTrue(awaitItem().dataAction.routesExportFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `clearing the crash report removes it from the state`() =
         runTest {
             crashReporting.reportFlow.value = sampleCrash
@@ -300,42 +356,6 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `deleting all data reports success and clears previous export messages`() =
-        runTest {
-            data.exportDays = 3
-
-            viewModel.uiState.test {
-                awaitItem()
-                viewModel.exportCsv("content://test/history.csv")
-                assertEquals(3, awaitItem().dataAction.exportedDays)
-
-                viewModel.deleteAllData()
-                val state = awaitItem()
-                assertTrue(state.dataAction.dataDeleted)
-                assertFalse(state.dataAction.deleteFailed)
-                assertEquals(null, state.dataAction.exportedDays)
-                assertEquals(1, data.deletes)
-
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `a failed delete is visible`() =
-        runTest {
-            data.failDelete = true
-
-            viewModel.uiState.test {
-                awaitItem()
-
-                viewModel.deleteAllData()
-                assertTrue(awaitItem().dataAction.deleteFailed)
-
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
     fun `a successful language switch is stored and shown`() =
         runTest {
             viewModel.uiState.test {
@@ -386,6 +406,32 @@ class SettingsViewModelTest {
             route: List<RoutePoint>,
             startedAtEpochMs: Long,
         ): Result<Unit> = Result.success(Unit)
+
+        var exportWorkouts = 0
+        var exportRoutes = 0
+        var failDataExport = false
+        var failRoutesExport = false
+
+        override fun suggestedDataExportFileName(): String = "stopokhod-export-2024-05-15.json"
+
+        override fun suggestedAllRoutesFileName(): String = "stopokhod-routes-2024-05-15.gpx"
+
+        override suspend fun exportDataJson(
+            documentUri: String,
+            selection: com.stopokhod.app.core.data.DataSelection,
+        ): Result<DataExportSummary> =
+            if (failDataExport) {
+                Result.failure(IOException("no space"))
+            } else {
+                Result.success(DataExportSummary(days = 0, workouts = exportWorkouts, routes = exportRoutes))
+            }
+
+        override suspend fun exportAllRoutesGpx(documentUri: String): Result<Int> =
+            if (failRoutesExport) {
+                Result.failure(IOException("no space"))
+            } else {
+                Result.success(exportRoutes)
+            }
 
         var csvDays: List<StepDay>? = null
         var failRead = false
@@ -475,6 +521,9 @@ class SettingsViewModelTest {
         override suspend fun setMapProvider(provider: MapProvider) = write { it.copy(mapProvider = provider) }
 
         override suspend fun setRouteDetail(detail: RouteDetail) = write { it.copy(routeDetail = detail) }
+
+        override suspend fun setRouteCorrectionEnabled(enabled: Boolean) =
+            write { it.copy(routeCorrectionEnabled = enabled) }
 
         override suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
             if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))

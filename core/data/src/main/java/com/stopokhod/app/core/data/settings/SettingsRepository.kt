@@ -2,13 +2,16 @@ package com.stopokhod.app.core.data.settings
 
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.TrashSpec
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutKind
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -44,6 +47,14 @@ interface SettingsRepository {
     /** True only when the user explicitly enabled Health Connect import/export. */
     val healthConnectEnabled: StateFlow<Boolean>
 
+    /** True while GPS route outlier filtering and smoothing are enabled (default). */
+    val routeCorrectionEnabled: StateFlow<Boolean>
+        get() = DEFAULT_ROUTE_CORRECTION_ENABLED
+
+    /** Days a deleted workout stays in the trash before automatic purging (1..7). */
+    val trashRetentionDays: StateFlow<Int>
+        get() = DEFAULT_TRASH_RETENTION_DAYS
+
     val mapProvider: StateFlow<MapProvider>
 
     val routeDetail: StateFlow<RouteDetail>
@@ -53,6 +64,10 @@ interface SettingsRepository {
 
     /** User-provided Google Maps Platform API key; empty when not configured. */
     val googleApiKey: StateFlow<String>
+
+    /** Preferred unit for workout distances and route lengths. */
+    val distanceUnit: StateFlow<DistanceUnit>
+        get() = DEFAULT_DISTANCE_UNIT
 
     /** Imports legacy settings and restores the stored launcher icon; call once per process. */
     suspend fun initialize()
@@ -91,6 +106,27 @@ interface SettingsRepository {
     /** Remembers the user's explicit opt-in to Health Connect import/export. */
     suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit>
 
+    /** Enables or disables GPS route correction. */
+    suspend fun setRouteCorrectionEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
+
+    /** Stores the trash retention window, clamped to 1..7 days. */
+    suspend fun setTrashRetentionDays(days: Int): Result<Unit> = Result.success(Unit)
+
+    /** Stores the corrected lap length of the user's circle, clamped to the supported range. */
+    suspend fun setLapLengthMeters(meters: Float): Result<Unit> = Result.success(Unit)
+
+    /** Stores the preferred workout distance unit. */
+    suspend fun setDistanceUnit(unit: DistanceUnit): Result<Unit> = Result.success(Unit)
+
+    /** Remembers the last workout plan choices so they survive a process restart (W14). */
+    suspend fun setWorkoutPlan(
+        kind: WorkoutKind,
+        autoLap: Boolean,
+        goalLaps: Int?,
+        recordRoute: Boolean,
+        useGpsDistance: Boolean,
+    ): Result<Unit> = Result.success(Unit)
+
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>
 
@@ -108,3 +144,9 @@ interface SettingsRepository {
         const val SCHEMA_VERSION = 1
     }
 }
+
+private val DEFAULT_ROUTE_CORRECTION_ENABLED: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
+private val DEFAULT_TRASH_RETENTION_DAYS: StateFlow<Int> =
+    kotlinx.coroutines.flow.MutableStateFlow(TrashSpec.DEFAULT_RETENTION_DAYS)
+private val DEFAULT_DISTANCE_UNIT: StateFlow<DistanceUnit> =
+    kotlinx.coroutines.flow.MutableStateFlow(DistanceUnit.KM)

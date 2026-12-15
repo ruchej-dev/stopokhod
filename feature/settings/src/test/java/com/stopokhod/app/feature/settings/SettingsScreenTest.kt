@@ -43,7 +43,7 @@ class SettingsScreenTest {
     private var analyticsOptIn: Boolean? = null
     private var clearedCrashes = 0
     private var exports = 0
-    private var deletes = 0
+    private var openedDataDeletion = 0
     private var selectedLanguage: AppLanguage? = null
     private var selectedMapProvider: MapProvider? = null
     private var savedCartoKey: String? = null
@@ -52,6 +52,9 @@ class SettingsScreenTest {
     private var confirmedImports = 0
     private var cancelledImports = 0
     private var openedHealthConnect = 0
+    private var routeCorrection: Boolean? = null
+    private var dataJsonExports = 0
+    private var routeExports = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -66,13 +69,16 @@ class SettingsScreenTest {
                     onAnalyticsOptInChange = { analyticsOptIn = it },
                     onClearCrashReport = { clearedCrashes++ },
                     onExportCsv = { exports++ },
-                    onDeleteAllData = { deletes++ },
+                    onOpenDataDeletion = { openedDataDeletion++ },
                     onImportCsv = { imports++ },
                     onConfirmImport = { confirmedImports++ },
                     onCancelImport = { cancelledImports++ },
                     onOpenHealthConnect = { openedHealthConnect++ },
                     onCartoApiKeyChange = { savedCartoKey = it },
                     onGoogleApiKeyChange = { savedGoogleKey = it },
+                    onRouteCorrectionEnabledChange = { routeCorrection = it },
+                    onExportDataJson = { dataJsonExports++ },
+                    onExportAllRoutes = { routeExports++ },
                 )
             }
         }
@@ -133,6 +139,25 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `route correction switch is on by default and reaches the callback`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_map_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_route_correction").performScrollTo().performClick()
+        assertEquals(false, routeCorrection)
+    }
+
+    @Test
+    fun `data section offers full json and routes exports`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_export_json").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_export_routes").performScrollTo().performClick()
+        assertEquals(1, dataJsonExports)
+        assertEquals(1, routeExports)
+    }
+
+    @Test
     fun `language chips use native names and report the choice`() {
         setState(SettingsUiState(appLanguage = AppLanguage.ENGLISH))
 
@@ -168,33 +193,21 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `export and delete all data require the data section and a confirmation`() {
+    fun `export and the data deletion row are reached from the data section`() {
         setState(SettingsUiState())
 
         rule.onNodeWithTag("settings_export_csv").performScrollTo().performClick()
         assertEquals(1, exports)
 
-        rule.onNodeWithTag("settings_delete_all").performScrollTo().performClick()
-        assertEquals("Delete must wait for confirmation", 0, deletes)
-        rule.onNodeWithTag("settings_delete_confirm").performClick()
-        assertEquals(1, deletes)
+        rule.onNodeWithTag("settings_data_deletion").performScrollTo().performClick()
+        assertEquals(1, openedDataDeletion)
     }
 
     @Test
-    fun `a cancelled confirmation does not delete anything`() {
-        setState(SettingsUiState())
-
-        rule.onNodeWithTag("settings_delete_all").performScrollTo().performClick()
-        rule.onNodeWithTag("settings_delete_cancel").performClick()
-        assertEquals(0, deletes)
-        rule.onNodeWithTag("settings_delete_confirm").assertDoesNotExist()
-    }
-
-    @Test
-    fun `export and delete outcomes are visible`() {
+    fun `export outcomes are visible`() {
         setState(
             SettingsUiState(
-                dataAction = DataActionState(exportedDays = 12, deleteFailed = true),
+                dataAction = DataActionState(exportedDays = 12),
             ),
         )
 
@@ -202,7 +215,6 @@ class SettingsScreenTest {
             .onNodeWithText(context.getString(R.string.settings_export_success, 12))
             .performScrollTo()
             .assertIsDisplayed()
-        rule.onNodeWithTag("settings_delete_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -212,7 +224,10 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.action_export_csv)).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.action_import_csv)).assertIsDisplayed()
-        rule.onNodeWithText(context.getString(R.string.action_delete_all_data)).performScrollTo().assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.settings_data_deletion_title))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test

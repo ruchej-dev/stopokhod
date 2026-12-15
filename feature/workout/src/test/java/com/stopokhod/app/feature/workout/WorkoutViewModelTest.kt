@@ -1,8 +1,12 @@
 package com.stopokhod.app.feature.workout
 
 import app.cash.turbine.test
+import com.stopokhod.app.core.model.Clock
+import com.stopokhod.app.core.model.DistanceUnit
+import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.TrackingFailure
+import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutPlan
 import com.stopokhod.app.core.model.WorkoutPlanSpec
@@ -24,13 +28,18 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutViewModelTest {
     private val store = WorkoutStateStore()
-    private val controller = FakeWorkoutController()
+    private val controller = FakeWorkoutController(store)
     private val workouts = FakeWorkoutRepository()
     private val settings = FakeWorkoutSettings()
+    private val clock = FixedWorkoutClock()
 
     @Before
     fun setUp() {
@@ -42,7 +51,7 @@ class WorkoutViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = WorkoutViewModel(store, controller, workouts, settings, DebugRouteControls { })
+    private fun viewModel() = WorkoutViewModel(store, controller, workouts, settings, DebugRouteControls { }, clock)
 
     /** `uiState` is a WhileSubscribed flow: keep a collector alive so `.value` reflects updates. */
     private fun TestScope.active(viewModel: WorkoutViewModel): WorkoutViewModel {
@@ -312,7 +321,7 @@ class WorkoutViewModelTest {
         }
 
     @Test
-    fun `deleting a session removes it and closes its detail`() =
+    fun `moving a session to trash removes it from history and closes its detail`() =
         runTest {
             workouts.sessionsFlow.value = listOf(sampleSession(id = 7), sampleSession(id = 8))
             val viewModel = active(viewModel())
@@ -325,36 +334,19 @@ class WorkoutViewModelTest {
 
             viewModel.deleteSession(7)
 
-            assertEquals(listOf(7L), workouts.deletedIds)
+            assertEquals(listOf(7L), workouts.movedIds)
             assertEquals(
                 listOf(8L),
                 viewModel.uiState.value.history
                     .map { it.id },
             )
             assertNull(viewModel.uiState.value.detail)
-            assertFalse(viewModel.uiState.value.deleteFailed)
+            assertFalse(viewModel.uiState.value.trashFailed)
+            assertEquals(listOf(7L), workouts.trashFlow.value.map { it.id })
         }
 
     @Test
-    fun `deleting the whole history clears sessions and closes the detail`() =
-        runTest {
-            workouts.sessionsFlow.value = listOf(sampleSession(id = 7), sampleSession(id = 8))
-            val viewModel = active(viewModel())
-            viewModel.openSession(7)
-
-            viewModel.deleteAllSessions()
-
-            assertEquals(1, workouts.deletes)
-            assertTrue(
-                viewModel.uiState.value.history
-                    .isEmpty(),
-            )
-            assertNull(viewModel.uiState.value.detail)
-            assertFalse(viewModel.uiState.value.deleteFailed)
-        }
-
-    @Test
-    fun `a failed delete keeps the session open and reports the failure`() =
+    fun `a failed move to trash keeps the session open and reports the failure`() =
         runTest {
             workouts.sessionsFlow.value = listOf(sampleSession(id = 7))
             workouts.failDelete = true
@@ -363,7 +355,7 @@ class WorkoutViewModelTest {
 
             viewModel.deleteSession(7)
 
-            assertTrue(viewModel.uiState.value.deleteFailed)
+            assertTrue(viewModel.uiState.value.trashFailed)
             assertEquals(
                 7L,
                 viewModel.uiState.value.detail
@@ -372,6 +364,234 @@ class WorkoutViewModelTest {
             assertEquals(
                 listOf(7L),
                 viewModel.uiState.value.history
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun `the saved corrected lap length pre-fills the plan input`() =
+        runTest {
+            settings.setLapLengthMeters(385f)
+            val viewModel = viewModel()
+
+            viewModel.uiState.test {
+                assertEquals("385", awaitItem().lapLengthInput)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `lap measurement controls reach the controller`() {
+        val viewModel = viewModel()
+
+        viewModel.startLapMeasurement()
+        viewModel.pauseLapMeasurement()
+        viewModel.resumeLapMeasurement()
+        viewModel.finishLapMeasurement()
+        viewModel.cancelLapMeasurement()
+
+        assertEquals(1, controller.measureStarts)
+        assertEquals(1, controller.measurePauses)
+        assertEquals(1, controller.measureResumes)
+        assertEquals(1, controller.measureFinishes)
+        assertEquals(1, controller.measureCancels)
+    }
+
+    @Test
+    fun `an active measurement flows into the state with pause and distance`() =
+        runTest {
+            val viewModel = active(viewModel())
+            store.setLapMeasure(
+                LapMeasureState.Active(
+                    elapsedMs = 90_000L,
+                    distanceMeters = 384.6f,
+                    speedKmh = 5.2f,
+                    paused = true,
+                    pointCount = 42,
+                ),
+            )
+
+            val measure = viewModel.uiState.value.measure
+            assertEquals(true, measure?.active)
+            assertEquals(true, measure?.paused)
+            assertEquals(384.6f, measure?.distanceMeters ?: 0f, 0.001f)
+            assertEquals(42, measure?.pointCount)
+        }
+
+    @Test
+    fun `applying a measured lap length rounds it saves the setting and closes the result`() =
+        runTest {
+            val viewModel = active(viewModel())
+            viewModel.selectKind(WorkoutKind.LAPS)
+            store.setLapMeasure(
+                LapMeasureState.Finished(
+                    distanceMeters = 384.6f,
+                    durationMs = 185_000L,
+                    route = emptyList(),
+                ),
+            )
+
+            viewModel.applyMeasuredLapLength()
+
+            assertEquals("385", viewModel.uiState.value.lapLengthInput)
+            assertEquals(listOf(385f), settings.lapLengthChanges)
+            assertEquals(1, controller.measureAcknowledges)
+            assertNull(viewModel.uiState.value.measure)
+        }
+
+    @Test
+    fun `an out-of-range measurement is not applied`() =
+        runTest {
+            val viewModel = active(viewModel())
+            viewModel.selectKind(WorkoutKind.LAPS)
+            viewModel.onLapLengthChange("400")
+            store.setLapMeasure(
+                LapMeasureState.Finished(
+                    distanceMeters = 12f,
+                    durationMs = 10_000L,
+                ),
+            )
+
+            viewModel.applyMeasuredLapLength()
+
+            assertEquals("400", viewModel.uiState.value.lapLengthInput)
+            assertEquals(listOf(400f), settings.lapLengthChanges)
+            assertEquals(0, controller.measureAcknowledges)
+            assertEquals(
+                false,
+                viewModel.uiState.value.measure
+                    ?.canApply,
+            )
+        }
+
+    @Test
+    fun `a failed measurement is exposed as a failure reason`() =
+        runTest {
+            val viewModel = viewModel()
+            store.setLapMeasure(LapMeasureState.Failed(TrackingFailure.MISSING_PERMISSION))
+
+            viewModel.uiState.test {
+                assertEquals(TrackingFailure.MISSING_PERMISSION, awaitItem().measure?.failure)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed lap length save keeps the applied input and reports the failure`() =
+        runTest {
+            settings.failLapLength = true
+            val viewModel = active(viewModel())
+            viewModel.selectKind(WorkoutKind.LAPS)
+            store.setLapMeasure(
+                LapMeasureState.Finished(
+                    distanceMeters = 384.4f,
+                    durationMs = 180_000L,
+                ),
+            )
+
+            viewModel.applyMeasuredLapLength()
+
+            assertEquals("384", viewModel.uiState.value.lapLengthInput)
+            assertTrue(viewModel.uiState.value.lapLengthSaveFailed)
+        }
+
+    @Test
+    fun `distance unit changes are persisted and reflected in the state`() =
+        runTest {
+            val vm = active(viewModel())
+
+            vm.setDistanceUnit(DistanceUnit.METERS)
+
+            assertEquals(listOf(DistanceUnit.METERS), settings.distanceUnitChanges)
+            assertEquals(DistanceUnit.METERS, vm.uiState.value.distanceUnit)
+            assertFalse(vm.uiState.value.distanceUnitSaveFailed)
+
+            settings.failDistanceUnit = true
+            vm.setDistanceUnit(DistanceUnit.KM)
+            assertTrue(vm.uiState.value.distanceUnitSaveFailed)
+        }
+
+    @Test
+    fun `renaming a session reaches the repository and failures are exposed`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(sampleSession(id = 3))
+            val vm = active(viewModel())
+            vm.openSession(3)
+
+            vm.renameSession(3, "  Evening loop  ")
+
+            assertEquals(listOf(3L to "Evening loop"), workouts.renamed)
+            assertEquals(
+                "Evening loop",
+                vm.uiState.value.detail
+                    ?.summary
+                    ?.name,
+            )
+
+            workouts.failRename = true
+            vm.renameSession(3, "Another")
+            assertTrue(vm.uiState.value.renameFailed)
+        }
+
+    @Test
+    fun `history opens on the latest workout month and loads its latest day`() =
+        runTest {
+            val may10 = LocalDate.of(2024, 5, 10)
+            val april20 = LocalDate.of(2024, 4, 20)
+            workouts.workoutDaysFlow.value = mapOf(april20 to 1, may10 to 2)
+            workouts.sessionsByDate[may10] = listOf(sampleSession(id = 8), sampleSession(id = 9))
+            val vm = active(viewModel())
+
+            vm.openHistory()
+
+            val history = vm.uiState.value.historyScreen!!
+            assertEquals(YearMonth.of(2024, 5), history.month)
+            assertEquals(may10, history.selectedDate)
+            assertEquals(listOf(8L, 9L), history.selectedSessions.map { it.id })
+            assertEquals(3, history.totalCount)
+            assertFalse(history.canGoNextMonth)
+        }
+
+    @Test
+    fun `history month navigation is bounded by the current month and loads selected day`() =
+        runTest {
+            val may10 = LocalDate.of(2024, 5, 10)
+            val april20 = LocalDate.of(2024, 4, 20)
+            workouts.workoutDaysFlow.value = mapOf(april20 to 1, may10 to 1)
+            workouts.sessionsByDate[april20] = listOf(sampleSession(id = 4))
+            val vm = active(viewModel())
+            vm.openHistory()
+
+            vm.showNextHistoryMonth()
+            assertEquals(
+                YearMonth.of(2024, 5),
+                vm.uiState.value.historyScreen
+                    ?.month,
+            )
+
+            vm.showPreviousHistoryMonth()
+            val april = vm.uiState.value.historyScreen!!
+            assertEquals(YearMonth.of(2024, 4), april.month)
+            assertEquals(april20, april.selectedDate)
+            assertEquals(listOf(4L), april.selectedSessions.map { it.id })
+            assertTrue(april.canGoNextMonth)
+
+            vm.closeHistory()
+            assertNull(vm.uiState.value.historyScreen)
+        }
+
+    @Test
+    fun `history total comes from all workout days and recent history from recent sessions`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(sampleSession(id = 3))
+            workouts.workoutDaysFlow.value =
+                mapOf(LocalDate.of(2024, 4, 20) to 1, LocalDate.of(2024, 5, 10) to 2)
+            val vm = active(viewModel())
+
+            assertEquals(3, vm.uiState.value.historyTotal)
+            assertEquals(
+                listOf(3L),
+                vm.uiState.value.history
                     .map { it.id },
             )
         }
@@ -418,4 +638,12 @@ class WorkoutViewModelTest {
         stepLengthCm = 75f,
         source = StepSourceType.STEP_DETECTOR,
     )
+
+    private class FixedWorkoutClock : Clock {
+        override fun today(): LocalDate = LocalDate.of(2024, 5, 15)
+
+        override fun now(): Instant = Instant.parse("2024-05-15T12:00:00Z")
+
+        override fun zone(): java.time.ZoneId = ZoneOffset.UTC
+    }
 }

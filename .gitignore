@@ -19,3 +19,16 @@ keystore.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Local device dumps and generated route review artifacts
+tools/route_analysis/device_dump/
+tools/route_analysis/device_dump_backup_*/
+tools/route_analysis/corrected/
+tools/route_analysis/route_map.html
+tools/route_analysis/route_edits.json
+tools/route_analysis/osm_context.xml
+tools/route_analysis/osm_context.json
+
+# Python caches
+__pycache__/
+*.pyc

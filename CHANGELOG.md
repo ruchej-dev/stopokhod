@@ -4,6 +4,67 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-16
+
+### Added
+
+- **Workout history screen**: the Workout tab shows the last 20 sessions with a button to open the
+  full history, where a month calendar highlights only days that have workouts; selecting a day
+  lists its sessions, and Room queries are split into recent sessions, calendar dates and one
+  session by id.
+- **Workout names**: optional names up to 60 characters can be set from session details
+  (`⋮ → Rename`), shown as the history card title and included in JSON export; Room schema v6
+  adds the `name` column with an explicit 5→6 migration.
+- **Distance units**: a `km | m` preference in Settings and session details; one formatter is
+  shared by the active session, history, details, charts, routes and trash (stored as
+  `distance_unit = 21` in settings proto).
+- **Workout trash** (ADR 0003): moving a session to trash is a soft delete; the trash screen in
+  Settings → Delete data shows deleted sessions with their remaining lifetime, allows restoring
+  them or emptying the trash, and automatically purges entries after 1–7 days (default 7).
+  Destructive controls live only in the overflow menu and the data screen.
+- **GPS route correction** (ADR 0002): filtering of inaccurate/impossible points and a
+  Kalman/RTS smoother clean recorded routes, GPS distance and speed; enabled by default and
+  switchable in Settings → Map; raw and corrected routes plus rejection counters are included in
+  JSON export.
+- **GPS lap measurement** (ADR 0004): a dedicated measurement mode records one circle without
+  saving a workout, supports pause/resume and suggests the measured length as the corrected lap
+  length for future Laps workouts.
+- **Storage summary and period cleanup** (ADR 0005): the data screen shows database size, counts
+  and the oldest workout, recommends archiving after 3 years/500 workouts/100 MB, and deletes
+  steps and workouts (including trash) by year, month or “older than N years” with a confirmation
+  preview; no health history is deleted silently.
+- **JSON data protocol v1** (`docs/PROTOCOL.md`): Settings → Data can export all or selected data
+  as a versioned JSON bundle (settings, steps, workouts with laps, samples, raw/corrected routes
+  and correction stats), plus PC tooling (`tools/stopokhod_pc.py`) for pulling device data for
+  review and building the route analysis map.
+- **Smooth swipe between workout details**: the fixed header stays in place while the content
+  follows the finger with a next/previous hint, threshold/velocity commit and slide-in/out
+  animation; navigation follows the list the detail was opened from (day history or recent
+  sessions) and TalkBack custom actions are provided.
+- **Remembered workout plan** (W14): kind, lap length, automatic laps, goal laps, route recording
+  and GPS distance switches are persisted in Proto DataStore and survive process restarts.
+
+### Changed
+
+- **Data deletion screen** replaces the inline destructive actions in Settings: storage summary,
+  archive export, cleanup by period, trash management, retention selector, “move all workouts to
+  trash” and full app-data reset, all with confirmation and result feedback.
+- **Workout details**: units are grouped in one block, laps are rendered lazily with `contentType`,
+  the chart has time labels and an accessibility summary, Russian cadence strings are fixed, and
+  the delete error is shown as a snackbar instead of an inline row.
+- **Workout start form**: options come before the start button and location permission is
+  explained once; the plan survives restarts.
+- **Active workout UI**: lap rows are cached between sensor ticks on long interval series.
+- Room schema migrations 4→5 (`deleted_at_ms`) and 5→6 (`name`) with explicit migration paths.
+
+### Fixed
+
+- Workout history no longer recomputes on every sensor tick and no longer loads all routes,
+  laps and samples at once; recent sessions, workout days and one session by id are separate
+  queries.
+- Step history older than 365 days is pruned as documented, while workout history is never
+  silently deleted; expired trash entries are purged on startup and when the trash opens.
+
 ## [1.4.0] - 2026-12-15
 
 ### Fixed

@@ -6,7 +6,10 @@ import android.util.Log
 import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.CalibrationRunState
+import com.stopokhod.app.core.model.LapMeasureEngine
+import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.MapProjection
+import com.stopokhod.app.core.model.RouteCorrection
 import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepAccumulator
@@ -41,7 +44,7 @@ internal class WorkoutSession(
     private val nowMs: () -> Long = SystemClock::elapsedRealtime,
     private val wallNowMs: () -> Long = System::currentTimeMillis,
 ) {
-    private enum class Mode { NONE, WORKOUT, CALIBRATION }
+    private enum class Mode { NONE, WORKOUT, CALIBRATION, MEASURE }
 
     private val output =
         object : StepOutput {
@@ -63,20 +66,25 @@ internal class WorkoutSession(
     private var source: StepSource? = null
     private var engine: WorkoutEngine? = null
     private var config: WorkoutEngine.Config? = null
+    private var measureEngine: LapMeasureEngine? = null
     private var accumulator = StepAccumulator()
     private var calibrationSteps = 0
     private var calibrationStartMs = 0L
     private var lastNotifyMs = 0L
-    private val routePoints = mutableListOf<RoutePoint>()
+    private val routeSegments = mutableListOf<MutableList<RoutePoint>>()
+    private var routeSegment: MutableList<RoutePoint>? = null
     private var lastLocation: RoutePoint? = null
     private var lastLocationAtMs = 0L
     private var routeRequested = false
     private var routeRecording = false
     private var useGpsDistance = false
+    private var routeCorrectionEnabled = true
 
     val isActive: Boolean get() = mode != Mode.NONE
 
     val isWorkout: Boolean get() = mode == Mode.WORKOUT
+
+    val isMeasure: Boolean get() = mode == Mode.MEASURE
 
     fun startWorkout(plan: WorkoutPlan): Boolean {
         if (mode != Mode.NONE) return false
@@ -102,11 +110,35 @@ internal class WorkoutSession(
         engine = WorkoutEngine(engineConfig, startedAtEpochMs = wallNowMs(), nowMs = nowMs())
         mode = Mode.WORKOUT
         lastNotifyMs = 0L
-        routePoints.clear()
+        routeSegments.clear()
+        routeSegment = null
         lastLocation = null
+        routeCorrectionEnabled = settings.settings.value.routeCorrectionEnabled
         routeRequested = plan.recordRoute && hasLocationPermission()
         if (routeRequested) startLocationUpdates()
         publishWorkout(forceNotify = true)
+        scheduleTick()
+        return true
+    }
+
+    /** Starts a standalone GPS lap measurement (no step sensor, no workout history entry). */
+    fun startLapMeasurement(): Boolean {
+        if (mode != Mode.NONE) return false
+        if (!hasLocationPermission()) {
+            Log.w(TAG, "Location permission is missing for the lap measurement")
+            store.setLapMeasure(LapMeasureState.Failed(TrackingFailure.MISSING_PERMISSION))
+            return false
+        }
+        routeCorrectionEnabled = settings.settings.value.routeCorrectionEnabled
+        startLocationUpdates()
+        if (!routeRecording) {
+            store.setLapMeasure(LapMeasureState.Failed(TrackingFailure.START_REJECTED))
+            return false
+        }
+        measureEngine = LapMeasureEngine(nowMs(), correctionEnabled = routeCorrectionEnabled)
+        mode = Mode.MEASURE
+        lastNotifyMs = 0L
+        publishLapMeasure(forceNotify = true)
         scheduleTick()
         return true
     }
@@ -136,6 +168,10 @@ internal class WorkoutSession(
         current.pause(nowMs())
         stopSource()
         stopLocationUpdates()
+        // Close the route segment so movement during the pause is neither measured nor treated
+        // as a jump by the correction filter when the workout resumes.
+        routeSegment = null
+        lastLocation = null
         publishWorkout(forceNotify = true)
     }
 
@@ -160,18 +196,74 @@ internal class WorkoutSession(
         publishWorkout(forceNotify = true)
     }
 
+    fun pauseLapMeasurement() {
+        if (mode != Mode.MEASURE) return
+        val current = measureEngine ?: return
+        current.pause(nowMs())
+        stopLocationUpdates()
+        publishLapMeasure(forceNotify = true)
+    }
+
+    fun resumeLapMeasurement() {
+        if (mode != Mode.MEASURE) return
+        val current = measureEngine ?: return
+        if (!current.snapshot(nowMs()).paused) return
+        startLocationUpdates()
+        if (!routeRecording) {
+            Log.w(TAG, "Location updates are unavailable; the lap measurement stays paused")
+            return
+        }
+        current.resume(nowMs())
+        publishLapMeasure(forceNotify = true)
+    }
+
+    fun finishLapMeasurement() {
+        if (mode != Mode.MEASURE) return
+        val current = measureEngine ?: return
+        val result = current.finish(nowMs())
+        stopSensors()
+        mode = Mode.NONE
+        measureEngine = null
+        store.setLapMeasure(
+            LapMeasureState.Finished(
+                distanceMeters = result.distanceMeters,
+                durationMs = result.durationMs,
+                route = result.route,
+            ),
+        )
+    }
+
+    /** Stops the measurement without publishing a result. */
+    fun discardLapMeasurement() {
+        if (mode == Mode.MEASURE) {
+            stopSensors()
+            mode = Mode.NONE
+            measureEngine = null
+        }
+        store.setLapMeasure(LapMeasureState.Idle)
+    }
+
     fun finish() {
         if (mode != Mode.WORKOUT) return
         val current = engine ?: return
         val finished = current.finish(nowMs(), wallNowMs())
         stopSensors()
-        val session = finished.copy(route = routePoints.toList())
-        val hasRoute = routePoints.size > 1
+        val route =
+            routeSegments.flatMap { segment ->
+                if (routeCorrectionEnabled && segment.size > 1) {
+                    RouteCorrection.correctRoute(segment)
+                } else {
+                    segment
+                }
+            }
+        val session = finished.copy(route = route)
+        val hasRoute = route.size > 1
         mode = Mode.NONE
         engine = null
         config = null
         routeRequested = false
-        routePoints.clear()
+        routeSegments.clear()
+        routeSegment = null
         lastLocation = null
         store.setWorkout(WorkoutState.Idle)
         if (session.steps <= 0 && !hasRoute) return
@@ -204,18 +296,22 @@ internal class WorkoutSession(
     fun stop() {
         val wasWorkout = mode == Mode.WORKOUT
         val wasCalibration = mode == Mode.CALIBRATION
+        val wasMeasure = mode == Mode.MEASURE
         stopSensors()
         routeRequested = false
-        routePoints.clear()
+        routeSegments.clear()
+        routeSegment = null
         lastLocation = null
         if (wasWorkout) {
             Log.w(TAG, "The workout service stopped while a session was active")
             store.setWorkout(WorkoutState.Idle)
         }
         if (wasCalibration) store.setCalibration(CalibrationRunState.Idle)
+        if (wasMeasure) store.setLapMeasure(LapMeasureState.Idle)
         mode = Mode.NONE
         engine = null
         config = null
+        measureEngine = null
     }
 
     private fun handleRaw(raw: Float) {
@@ -230,7 +326,7 @@ internal class WorkoutSession(
                 addCalibrationSteps(accumulator.onRaw(raw, maxDelta))
             }
 
-            Mode.NONE -> {
+            Mode.NONE, Mode.MEASURE -> {
                 Unit
             }
         }
@@ -248,7 +344,7 @@ internal class WorkoutSession(
                 addCalibrationSteps(accumulator.onDelta(delta, maxDelta))
             }
 
-            Mode.NONE -> {
+            Mode.NONE, Mode.MEASURE -> {
                 Unit
             }
         }
@@ -271,10 +367,30 @@ internal class WorkoutSession(
                 publishCalibration(forceNotify = false)
             }
 
+            Mode.MEASURE -> {
+                measureEngine?.tick(nowMs())
+                publishLapMeasure(forceNotify = false)
+            }
+
             Mode.NONE -> {
                 Unit
             }
         }
+    }
+
+    private fun publishLapMeasure(forceNotify: Boolean) {
+        val current = measureEngine ?: return
+        val snap = current.snapshot(nowMs())
+        val active =
+            LapMeasureState.Active(
+                elapsedMs = snap.elapsedMs,
+                distanceMeters = snap.distanceMeters,
+                speedKmh = snap.speedKmh,
+                paused = snap.paused,
+                pointCount = snap.pointCount,
+            )
+        store.setLapMeasure(active)
+        if (shouldNotify(forceNotify)) notification.notifyLapMeasure(active)
     }
 
     private fun publishWorkout(forceNotify: Boolean) {
@@ -347,11 +463,27 @@ internal class WorkoutSession(
     }
 
     private fun handleLocation(fix: LocationFix) {
-        if (mode != Mode.WORKOUT || !routeRecording) return
-        if (fix.accuracyMeters > MAX_GPS_ACCURACY_METERS) return
+        when (mode) {
+            Mode.WORKOUT -> handleWorkoutLocation(fix)
+            Mode.MEASURE -> handleMeasureLocation(fix)
+            Mode.NONE, Mode.CALIBRATION -> Unit
+        }
+    }
+
+    private fun handleMeasureLocation(fix: LocationFix) {
+        if (!routeRecording) return
+        val current = measureEngine ?: return
+        current.addLocation(fix.latitude, fix.longitude, fix.accuracyMeters, nowMs())
+        publishLapMeasure(forceNotify = false)
+    }
+
+    private fun handleWorkoutLocation(fix: LocationFix) {
+        if (!routeRecording) return
         val now = nowMs()
         val elapsed = engine?.snapshot(now)?.elapsedMs ?: return
+        val candidate = RoutePoint(fix.latitude, fix.longitude, elapsed, fix.accuracyMeters)
         val previous = lastLocation
+        if (!acceptLocation(fix, candidate, previous)) return
         val deltaMeters =
             if (previous == null) {
                 0f
@@ -360,28 +492,66 @@ internal class WorkoutSession(
                     .distanceMeters(previous.latitude, previous.longitude, fix.latitude, fix.longitude)
                     .toFloat()
             }
-        if (previous != null && deltaMeters < MIN_GPS_POINT_DISTANCE_METERS) return
-        val point = RoutePoint(fix.latitude, fix.longitude, elapsed, fix.accuracyMeters)
-        routePoints.add(point)
-        lastLocation = point
-        val reportedSpeed = fix.speedMps?.takeIf { it.isFinite() && it >= 0f }
-        val speedKmh =
-            when {
-                reportedSpeed != null -> {
-                    reportedSpeed * 3.6f
-                }
-
-                previous != null && now > lastLocationAtMs -> {
-                    deltaMeters / ((now - lastLocationAtMs) / 1000f) * 3.6f
-                }
-
-                else -> {
-                    0f
-                }
+        val segment =
+            routeSegment ?: mutableListOf<RoutePoint>().also {
+                routeSegment = it
+                routeSegments += it
             }
+        segment.add(candidate)
+        lastLocation = candidate
+        val speedKmh = gpsSpeedKmh(fix, previous, elapsed, now, deltaMeters)
         lastLocationAtMs = now
         engine?.onGpsSample(deltaMeters, speedKmh, now)
         publishWorkout(forceNotify = false)
+    }
+
+    private fun acceptLocation(
+        fix: LocationFix,
+        candidate: RoutePoint,
+        previous: RoutePoint?,
+    ): Boolean {
+        if (routeCorrectionEnabled) {
+            if (!RouteCorrection.isPlausible(previous, candidate)) return false
+        } else if (fix.accuracyMeters > MAX_GPS_ACCURACY_METERS) {
+            return false
+        }
+        if (previous == null) return true
+        val distance =
+            MapProjection
+                .distanceMeters(previous.latitude, previous.longitude, fix.latitude, fix.longitude)
+                .toFloat()
+        return distance >= MIN_GPS_POINT_DISTANCE_METERS
+    }
+
+    private fun gpsSpeedKmh(
+        fix: LocationFix,
+        previous: RoutePoint?,
+        elapsed: Long,
+        now: Long,
+        deltaMeters: Float,
+    ): Float {
+        if (routeCorrectionEnabled) {
+            // Provider speed also carries jamming spikes; derive it from accepted points.
+            return if (previous != null && elapsed > previous.elapsedMs) {
+                deltaMeters / ((elapsed - previous.elapsedMs) / 1000f) * 3.6f
+            } else {
+                0f
+            }
+        }
+        val reportedSpeed = fix.speedMps?.takeIf { it.isFinite() && it >= 0f }
+        return when {
+            reportedSpeed != null -> {
+                reportedSpeed * 3.6f
+            }
+
+            previous != null && now > lastLocationAtMs -> {
+                deltaMeters / ((now - lastLocationAtMs) / 1000f) * 3.6f
+            }
+
+            else -> {
+                0f
+            }
+        }
     }
 
     private fun stopSensors() {

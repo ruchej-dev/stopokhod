@@ -39,8 +39,9 @@ and the foreground notification uses the turtle-head silhouette in the status ba
   default 400 m, with an optional lap goal; the app counts laps automatically and a manual
   Lap button is always available). Shows time, steps, distance, speed (km/h and m/min),
   cadence (steps/min), a distance/speed chart and a saved history with per-session details.
-  Sensors run only while a session is active and are released on finish. Before starting you
-  can turn on **Record route (GPS)** (optional,
+  In Laps mode **Measure lap length (GPS)** measures the real circle with pause/resume and
+  applies the measured value as the corrected lap length. Sensors run only while a session is
+  active and are released on finish. Before starting you can turn on **Record route (GPS)** (optional,
   needs location permission) and, for a free workout, **Use GPS for distance and speed**;
   the saved session gets a **Show route** button that opens the recorded polyline on a map.
   The map provider (OpenStreetMap, OpenTopoMap, CARTO Light/Dark, Google Maps; CARTO and
@@ -106,6 +107,13 @@ over a sliding window, and the session kind decides where distance comes from:
   length; a manual Lap button corrects a lap at any time. A lap's average speed is
   `lap length / lap time`, independent of step-length calibration; total distance is
   `completed laps × lap length` plus the estimated partial lap.
+- **Lap measurement (GPS)** — if the real circle is shorter or longer than the entered
+  length, **Measure lap length (GPS)** walks one lap and shows the live distance and active
+  time. **Pause** suspends the measurement without finishing it (movement during a pause is
+  excluded from both distance and time); **Resume** continues the same measurement. The
+  result can be applied as the corrected lap length, which is rounded to meters, stored in
+  settings and pre-filled into future Laps workouts. Pausing a workout also closes the route
+  segment so movement during the pause is never counted or corrected as a jump.
 
 Optional route recording (off by default) stores GPS points only while the route switch is on
 and the workout is running; points stay in Room (`workout_track_point`). The route map is
@@ -118,8 +126,8 @@ speed. Help on all of this is in the Info screen.
 
 Finished sessions are stored in Room with kind, lap length, goal, laps, chart samples and,
 when recorded, route points, and are shown in history. The foreground service unregisters the sensors as soon as the
-session is paused or finished. There is no GPS in this version, so free-workout distance
-and instantaneous speed are estimates derived from steps.
+session is paused or finished. Free-workout distance and instantaneous speed are step-based
+estimates unless the GPS switch is on; lap measurement uses GPS only and is not saved to history.
 
 **Step length calibration** asks the user to enter a known distance in meters, walks and
 counts steps, and derives `step length = distance / steps`. At least two rounds are

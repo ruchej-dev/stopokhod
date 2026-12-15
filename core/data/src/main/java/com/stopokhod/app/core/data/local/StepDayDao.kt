@@ -8,6 +8,7 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
+@Suppress("TooManyFunctions")
 internal interface StepDayDao {
     @Query("SELECT * FROM steps_day WHERE date = :date")
     suspend fun get(date: String): StepDayEntity?
@@ -36,6 +37,24 @@ internal interface StepDayDao {
 
     @Query("DELETE FROM steps_day WHERE date < :olderThan")
     suspend fun trim(olderThan: String): Int
+
+    @Query("SELECT COUNT(*) FROM steps_day")
+    suspend fun countAll(): Int
+
+    @Query("SELECT MIN(date) FROM steps_day")
+    suspend fun oldestDate(): String?
+
+    @Query("SELECT COUNT(*) FROM steps_day WHERE date BETWEEN :from AND :to")
+    suspend fun countRange(
+        from: String,
+        to: String,
+    ): Int
+
+    @Query("DELETE FROM steps_day WHERE date BETWEEN :from AND :to")
+    suspend fun deleteRange(
+        from: String,
+        to: String,
+    ): Int
 
     @Query("DELETE FROM steps_day")
     suspend fun deleteAll()

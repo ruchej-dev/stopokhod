@@ -11,7 +11,10 @@ import com.stopokhod.app.core.data.local.StepDayEntity
 import com.stopokhod.app.core.data.settings.LegacySettings
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.CleanupResult
 import com.stopokhod.app.core.model.Clock
+import com.stopokhod.app.core.model.DataProtocolCodec
+import com.stopokhod.app.core.model.DateRange
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.Sensitivity
@@ -19,6 +22,7 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepDebugEvent
 import com.stopokhod.app.core.model.StepDebugState
 import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.StorageSpec
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
 import com.stopokhod.app.core.model.WorkoutSession
@@ -201,6 +205,210 @@ class DataManagementTest {
         }
 
     @Test
+    fun `exportDataJson writes the protocol bundle with steps workouts and corrected routes`() =
+        runTest {
+            dao.upsert(StepDayEntity("2024-05-15", 300, 0))
+            workouts.sessionsFlow.value =
+                listOf(
+                    WorkoutSession(
+                        id = 7L,
+                        startedAtEpochMs = 1_700_000_000_000L,
+                        endedAtEpochMs = 1_700_000_060_000L,
+                        activeDurationMs = 60_000L,
+                        steps = 100,
+                        distanceMeters = 120f,
+                        averageSpeedKmh = 6f,
+                        maxSpeedKmh = 900f,
+                        stepLengthCm = 71f,
+                        source = null,
+                        usesGpsDistance = true,
+                        route =
+                            listOf(
+                                RoutePoint(50.6610, 36.1830, 0L, 3f),
+                                RoutePoint(50.6614, 36.1830, 30_000L, 3f),
+                                RoutePoint(50.6620, 36.1840, 32_000L, 60f),
+                                RoutePoint(50.6618, 36.1830, 60_000L, 3f),
+                            ),
+                    ),
+                )
+            val target = File(tempFolder.root, "export.json")
+
+            val result = management().exportDataJson(Uri.fromFile(target).toString())
+
+            val summary = result.getOrThrow()
+            assertEquals(1, summary.days)
+            assertEquals(1, summary.workouts)
+            val decoded = DataProtocolCodec.decode(target.readText()).getOrThrow()
+            assertEquals("stopokhod.data", decoded.protocol)
+            assertEquals(1, decoded.steps?.size)
+            val route =
+                decoded.workouts
+                    ?.single()
+                    ?.route
+                    .orEmpty()
+            assertEquals(4, route.size)
+            assertEquals(
+                1,
+                decoded.workouts
+                    ?.single()
+                    ?.routeCorrection
+                    ?.rejectedAccuracy,
+            )
+            assertTrue(
+                decoded.workouts
+                    ?.single()
+                    ?.correctedRoute
+                    .orEmpty()
+                    .isNotEmpty(),
+            )
+        }
+
+    @Test
+    fun `exportRouteKml writes a line string for the route`() =
+        runTest {
+            val target = File(tempFolder.root, "route.kml")
+            val route =
+                listOf(
+                    RoutePoint(50.6510, 36.1810, 0L),
+                    RoutePoint(50.6513, 36.1814, 30_000L),
+                )
+
+            val result =
+                management().exportRouteKml(
+                    documentUri = Uri.fromFile(target).toString(),
+                    name = "Stadium loop",
+                    route = route,
+                    startedAtEpochMs = 1_700_000_000_000L,
+                )
+
+            assertTrue(result.isSuccess)
+            val kml = target.readText()
+            assertTrue(kml.contains("<name>Stadium loop</name>"))
+            assertTrue(kml.contains("<LineString>"))
+            assertTrue(kml.contains("36.1810000,50.6510000,0 36.1814000,50.6513000,0"))
+        }
+
+    @Test
+    fun `exportAllRoutesGpx writes a multi-track file and skips empty routes`() =
+        runTest {
+            workouts.sessionsFlow.value =
+                listOf(
+                    WorkoutSession(
+                        id = 1L,
+                        startedAtEpochMs = 1_700_000_000_000L,
+                        endedAtEpochMs = 1_700_000_060_000L,
+                        activeDurationMs = 60_000L,
+                        steps = 10,
+                        distanceMeters = 10f,
+                        averageSpeedKmh = 3f,
+                        maxSpeedKmh = 4f,
+                        stepLengthCm = 71f,
+                        source = null,
+                        route =
+                            listOf(
+                                RoutePoint(50.6610, 36.1830, 0L, 3f),
+                                RoutePoint(50.6613, 36.1830, 30_000L, 3f),
+                            ),
+                    ),
+                    WorkoutSession(
+                        id = 2L,
+                        startedAtEpochMs = 2L,
+                        endedAtEpochMs = 3L,
+                        activeDurationMs = 1L,
+                        steps = 1,
+                        distanceMeters = 1f,
+                        averageSpeedKmh = 1f,
+                        maxSpeedKmh = 1f,
+                        stepLengthCm = 71f,
+                        source = null,
+                        route = emptyList(),
+                    ),
+                )
+            val target = File(tempFolder.root, "routes.gpx")
+
+            val count = management().exportAllRoutesGpx(Uri.fromFile(target).toString()).getOrThrow()
+
+            assertEquals(1, count)
+            val gpx = target.readText()
+            assertTrue(gpx.contains("<name>Stopokhod 1</name>"))
+            assertEquals(1, Regex("<trk>").findAll(gpx).count())
+        }
+
+    @Test
+    fun `storage summary reports counts oldest dates and archive suggestion`() =
+        runTest {
+            dao.upsert(StepDayEntity("2024-01-01", 100, 0))
+            dao.upsert(StepDayEntity("2024-05-15", 200, 0))
+            workouts.sessionsFlow.value =
+                listOf(
+                    sessionAt(1L, "2019-05-01T10:00:00Z"),
+                    sessionAt(2L, "2024-05-10T10:00:00Z"),
+                )
+
+            val summary = management().storageSummary().getOrThrow()
+
+            assertEquals(2, summary.workoutCount)
+            assertEquals(2, summary.stepDayCount)
+            assertEquals(LocalDate.of(2019, 5, 1), summary.oldestWorkout)
+            assertEquals(LocalDate.of(2024, 1, 1), summary.oldestStep)
+            assertTrue(summary.shouldSuggestArchive)
+        }
+
+    @Test
+    fun `cleanup preview counts workouts and step days in the range`() =
+        runTest {
+            dao.upsert(StepDayEntity("2024-05-14", 100, 0))
+            dao.upsert(StepDayEntity("2024-05-15", 200, 0))
+            workouts.sessionsFlow.value =
+                listOf(
+                    sessionAt(1L, "2024-05-14T10:00:00Z"),
+                    sessionAt(2L, "2024-05-15T10:00:00Z"),
+                )
+
+            val preview =
+                management()
+                    .cleanupPreview(DateRange(LocalDate.of(2024, 5, 1), LocalDate.of(2024, 5, 14)))
+                    .getOrThrow()
+
+            assertEquals(1, preview.workoutCount)
+            assertEquals(1, preview.stepDayCount)
+            assertTrue(preview.hasData)
+        }
+
+    @Test
+    fun `deleteRange removes steps and workouts in the range and keeps the rest`() =
+        runTest {
+            dao.upsert(StepDayEntity("2024-05-14", 100, 0))
+            dao.upsert(StepDayEntity("2024-05-15", 200, 0))
+            workouts.sessionsFlow.value =
+                listOf(
+                    sessionAt(1L, "2024-05-14T10:00:00Z"),
+                    sessionAt(2L, "2024-05-15T10:00:00Z"),
+                )
+
+            val result =
+                management()
+                    .deleteRange(DateRange(LocalDate.of(2024, 5, 1), LocalDate.of(2024, 5, 14)))
+                    .getOrThrow()
+
+            assertEquals(CleanupResult(deletedWorkouts = 1, deletedStepDays = 1), result)
+            assertEquals(listOf("2024-05-15"), dao.stored().keys.toList())
+            assertEquals(listOf(2L), workouts.sessionsFlow.value.map { it.id })
+        }
+
+    @Test
+    fun `protocol export includes the workout name and distance unit`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(sessionAt(7L, "2024-05-15T10:00:00Z").copy(name = "Evening run"))
+            settings.update { it.copy(distanceUnit = com.stopokhod.app.core.model.DistanceUnit.METERS) }
+
+            val bundle = management().buildDataBundle().getOrThrow()
+
+            assertEquals("Evening run", bundle.workouts?.single()?.name)
+            assertEquals("METERS", bundle.settings?.distanceUnit)
+        }
+
+    @Test
     fun `deleteAllData wipes steps workouts settings legacy files and the crash report`() =
         runTest {
             val result = management().deleteAllData()
@@ -243,6 +451,25 @@ class DataManagementTest {
             assertFalse(legacySteps.cleared)
             assertEquals(0, crash.calls)
         }
+
+    private fun sessionAt(
+        id: Long,
+        startedIso: String,
+    ): WorkoutSession {
+        val started = Instant.parse(startedIso).toEpochMilli()
+        return WorkoutSession(
+            id = id,
+            startedAtEpochMs = started,
+            endedAtEpochMs = started + 60_000L,
+            activeDurationMs = 60_000L,
+            steps = 100,
+            distanceMeters = 120f,
+            averageSpeedKmh = 6f,
+            maxSpeedKmh = 8f,
+            stepLengthCm = 71f,
+            source = null,
+        )
+    }
 
     private fun csv(vararg lines: String): String = lines.joinToString(separator = CRLF, postfix = CRLF)
 
@@ -292,13 +519,31 @@ class DataManagementTest {
     }
 
     private class FakeManagementWorkouts : WorkoutRepository {
-        override val sessions: StateFlow<List<WorkoutSession>> = MutableStateFlow(emptyList())
+        val sessionsFlow = MutableStateFlow<List<WorkoutSession>>(emptyList())
+        override val sessions: StateFlow<List<WorkoutSession>> = sessionsFlow
         var deletes = 0
         var failDelete = false
 
         override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
 
-        override suspend fun delete(id: Long): Result<Unit> = Result.success(Unit)
+        override suspend fun countActive(): Result<Int> = Result.success(sessionsFlow.value.size)
+
+        override suspend fun countInRange(
+            fromEpochMs: Long,
+            toEpochMs: Long,
+        ): Result<Int> = Result.success(sessionsFlow.value.count { it.startedAtEpochMs in fromEpochMs..toEpochMs })
+
+        override suspend fun oldestActiveStart(): Result<Long?> =
+            Result.success(sessionsFlow.value.minOfOrNull { it.startedAtEpochMs })
+
+        override suspend fun deleteRange(
+            fromEpochMs: Long,
+            toEpochMs: Long,
+        ): Result<Int> {
+            val (removed, kept) = sessionsFlow.value.partition { it.startedAtEpochMs in fromEpochMs..toEpochMs }
+            sessionsFlow.value = kept
+            return Result.success(removed.size)
+        }
 
         override suspend fun deleteAll(): Result<Unit> {
             deletes++
@@ -324,6 +569,11 @@ class DataManagementTest {
     private class FakeManagementSettings : SettingsRepository {
         private val flow = MutableStateFlow(UserSettings())
         override val settings: StateFlow<UserSettings> = flow
+
+        fun update(transform: (UserSettings) -> UserSettings) {
+            flow.value = transform(flow.value)
+        }
+
         override val goal: StateFlow<Goal> = MutableStateFlow(UserSettings().goal)
         override val weight: StateFlow<Weight> = MutableStateFlow(UserSettings().weight)
         override val stepLength: StateFlow<StepLength> = MutableStateFlow(UserSettings().stepLength)

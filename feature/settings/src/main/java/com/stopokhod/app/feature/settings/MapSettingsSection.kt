@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
 import com.stopokhod.app.core.designsystem.components.SectionDescription
+import com.stopokhod.app.core.designsystem.components.SwitchRow
 import com.stopokhod.app.core.designsystem.theme.Dimensions
 import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.MapProvider
@@ -51,6 +52,7 @@ internal fun MapSettingsSection(
     state: SettingsUiState,
     onMapProviderSelect: (MapProvider) -> Unit,
     onRouteDetailSelect: (RouteDetail) -> Unit,
+    onRouteCorrectionEnabledChange: (Boolean) -> Unit = {},
     onCartoApiKeyChange: (String) -> Unit = {},
     onGoogleApiKeyChange: (String) -> Unit = {},
 ) {
@@ -87,27 +89,61 @@ internal fun MapSettingsSection(
         Spacer(Modifier.height(Spacing.lg))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Spacer(Modifier.height(Spacing.md))
-        Column(modifier = Modifier.testTag("settings_route")) {
-            Text(
-                text = stringResource(R.string.settings_section_route),
-                style = MaterialTheme.typography.titleSmall,
+        RouteSettingsSubsection(
+            state = state,
+            onRouteDetailSelect = onRouteDetailSelect,
+            onRouteCorrectionEnabledChange = onRouteCorrectionEnabledChange,
+        )
+    }
+}
+
+@Composable
+private fun RouteSettingsSubsection(
+    state: SettingsUiState,
+    onRouteDetailSelect: (RouteDetail) -> Unit,
+    onRouteCorrectionEnabledChange: (Boolean) -> Unit,
+) {
+    Column(modifier = Modifier.testTag("settings_route")) {
+        Text(
+            text = stringResource(R.string.settings_section_route),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Spacer(Modifier.height(Spacing.xs))
+        SectionDescription(
+            text = stringResource(R.string.settings_route_desc),
+            modifier = Modifier.testTag("settings_route_desc"),
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        RouteDetail.entries.forEach { detail ->
+            ChoiceRow(
+                selected = state.routeDetail == detail,
+                label = stringResource(detail.titleRes()),
+                tag = "settings_route_${detail.name}",
+                onClick = { onRouteDetailSelect(detail) },
             )
-            Spacer(Modifier.height(Spacing.xs))
-            SectionDescription(
-                text = stringResource(R.string.settings_route_desc),
-                modifier = Modifier.testTag("settings_route_desc"),
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            RouteDetail.entries.forEach { detail ->
-                ChoiceRow(
-                    selected = state.routeDetail == detail,
-                    label = stringResource(detail.titleRes()),
-                    tag = "settings_route_${detail.name}",
-                    onClick = { onRouteDetailSelect(detail) },
-                )
-            }
         }
     }
+    Spacer(Modifier.height(Spacing.md))
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Spacer(Modifier.height(Spacing.md))
+    RouteCorrectionSwitch(
+        checked = state.routeCorrectionEnabled,
+        onCheckedChange = onRouteCorrectionEnabledChange,
+    )
+}
+
+@Composable
+private fun RouteCorrectionSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SwitchRow(
+        title = stringResource(R.string.settings_route_correction_title),
+        description = stringResource(R.string.settings_route_correction_desc),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        testTag = "settings_route_correction",
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

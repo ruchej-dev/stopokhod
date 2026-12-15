@@ -46,6 +46,10 @@ object WorkoutPlanSpec {
     const val DEFAULT_GOAL_LAPS = 10
 
     val GoalLapsRange = 1..999
+
+    /** Clamps a measured or entered lap length into [LapLengthRange]. */
+    fun clampLapLength(raw: Float): Float =
+        if (raw.isFinite()) raw.coerceIn(LapLengthRange) else DEFAULT_LAP_LENGTH_METERS
 }
 
 /** What the user chose before starting a session. */
@@ -60,6 +64,14 @@ data class WorkoutPlan(
     val useGpsDistance: Boolean = false,
 )
 
+/** User-editable limits of a saved workout session. */
+object WorkoutSessionSpec {
+    const val NAME_MAX_LENGTH = 60
+
+    /** Trims and truncates a user-entered name; blank input clears the name. */
+    fun normalizeName(raw: String): String? = raw.trim().take(NAME_MAX_LENGTH).ifBlank { null }
+}
+
 /**
  * A finished workout session stored in history.
  *
@@ -69,6 +81,7 @@ data class WorkoutPlan(
  */
 data class WorkoutSession(
     val id: Long = 0,
+    val name: String? = null,
     val startedAtEpochMs: Long,
     val endedAtEpochMs: Long,
     val activeDurationMs: Long,
@@ -85,6 +98,8 @@ data class WorkoutSession(
     val route: List<RoutePoint> = emptyList(),
     val laps: List<WorkoutLap> = emptyList(),
     val samples: List<WorkoutSample> = emptyList(),
+    /** Set when the session was moved to the trash; null for an active history entry. */
+    val deletedAtEpochMs: Long? = null,
 ) {
     val lapsCount: Int get() = laps.size
 }

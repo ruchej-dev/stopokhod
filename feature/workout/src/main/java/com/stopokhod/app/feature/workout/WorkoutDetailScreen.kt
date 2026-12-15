@@ -1,6 +1,19 @@
 package com.stopokhod.app.feature.workout
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,92 +22,388 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
+import com.stopokhod.app.core.designsystem.components.TaggedSnackbarHost
+import com.stopokhod.app.core.designsystem.components.WideInfoRow
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDistance
 import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatShortDateTime
 import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.titleRes
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.WorkoutKind
 import java.util.Locale
+import kotlin.math.abs
 import com.stopokhod.app.core.designsystem.R as DesignR
 
+private const val SWIPE_COMMIT_FRACTION = 0.3f
+private const val SWIPE_COMMIT_VELOCITY_DP = 380f
+private const val SWIPE_EDGE_RESISTANCE = 0.25f
+private const val SWIPE_OUT_MS = 180
+private const val SWIPE_IN_MS = 220
+private const val HINT_MIN_PROGRESS = 0.02f
+private const val HINT_FADE_RANGE = 0.25f
+
+/** Follow-finger horizontal swipe state that slides the current page out and the next one in. */
+private class DetailSwipeState {
+    var offset by mutableFloatStateOf(0f)
+    var widthPx by mutableIntStateOf(0)
+    var animating by mutableStateOf(false)
+    private var pendingDirection by mutableIntStateOf(0)
+
+    val progress: Float
+        get() = if (widthPx > 0) (abs(offset) / widthPx).coerceIn(0f, 1f) else 0f
+
+    val goingNext: Boolean
+        get() = offset < 0f
+
+    fun onDrag(
+        delta: Float,
+        detail: WorkoutDetailUi,
+    ) {
+        if (animating || widthPx == 0) return
+        val allowed = (delta < 0 && detail.hasNext) || (delta > 0 && detail.hasPrevious)
+        val scaled = if (allowed) delta else delta * SWIPE_EDGE_RESISTANCE
+        val max = widthPx.toFloat()
+        offset = (offset + scaled).coerceIn(-max, max)
+    }
+
+    suspend fun settle(
+        detail: WorkoutDetailUi,
+        velocity: Float,
+        commitVelocityPx: Float,
+        onPrevious: () -> Unit,
+        onNext: () -> Unit,
+    ) {
+        if (animating) return
+        val width = widthPx.toFloat()
+        if (width <= 0f) return
+        val threshold = width * SWIPE_COMMIT_FRACTION
+        val intent =
+            when {
+                velocity <= -commitVelocityPx || offset <= -threshold -> 1
+                velocity >= commitVelocityPx || offset >= threshold -> -1
+                else -> 0
+            }
+        val canCommit =
+            (intent == 1 && detail.hasNext) || (intent == -1 && detail.hasPrevious)
+        animating = true
+        if (canCommit) {
+            animate(
+                initialValue = offset,
+                targetValue = -intent * width,
+                animationSpec = tween(SWIPE_OUT_MS, easing = FastOutSlowInEasing),
+            ) { value, _ ->
+                offset = value
+            }
+            pendingDirection = intent
+            if (intent == 1) onNext() else onPrevious()
+        } else {
+            animate(
+                initialValue = offset,
+                targetValue = 0f,
+                animationSpec =
+                    spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+            ) { value, _ ->
+                offset = value
+            }
+            animating = false
+        }
+    }
+
+    suspend fun onDetailChanged() {
+        val direction = pendingDirection
+        if (direction == 0) return
+        pendingDirection = 0
+        offset = direction * widthPx.toFloat()
+        animate(
+            initialValue = offset,
+            targetValue = 0f,
+            animationSpec = tween(SWIPE_IN_MS, easing = FastOutSlowInEasing),
+        ) { value, _ ->
+            offset = value
+        }
+        animating = false
+    }
+}
+
+@Composable
+private fun RevealHint(
+    state: DetailSwipeState,
+    detail: WorkoutDetailUi,
+    previousLabel: String,
+    nextLabel: String,
+) {
+    val progress = state.progress
+    if (progress <= HINT_MIN_PROGRESS) return
+    val next = state.goingNext
+    val available = if (next) detail.hasNext else detail.hasPrevious
+    if (!available) return
+    val alpha = ((progress - HINT_MIN_PROGRESS) / HINT_FADE_RANGE).coerceIn(0f, 1f)
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        contentAlignment = if (next) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.graphicsLayer { this.alpha = alpha },
+        ) {
+            if (!next) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = if (next) nextLabel else previousLabel,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (next) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 /** Saved workout: summary numbers, distance/speed chart and the lap list. */
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 fun WorkoutDetailScreen(
     detail: WorkoutDetailUi,
     onBack: () -> Unit,
     onOpenRoute: (Long) -> Unit = {},
     onDelete: () -> Unit = {},
+    onRename: (String) -> Unit = {},
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
     deleteFailed: Boolean = false,
+    renameFailed: Boolean = false,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
+    onDistanceUnitChange: (DistanceUnit) -> Unit = {},
+    distanceUnitSaveFailed: Boolean = false,
 ) {
     val locale = currentLocale()
     val summary = detail.summary
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var renameOpen by rememberSaveable { mutableStateOf(false) }
     var speedUnit by rememberSaveable { mutableStateOf(SpeedUnit.KMH) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("workout_detail"),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val previousLabel = stringResource(R.string.workout_detail_previous)
+    val nextLabel = stringResource(R.string.workout_detail_next)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val deleteError = stringResource(R.string.workout_trash_error)
+    LaunchedEffect(deleteFailed) {
+        if (deleteFailed) snackbarHostState.showSnackbar(deleteError)
+    }
+    val swipeState = remember { DetailSwipeState() }
+    val currentDetail by rememberUpdatedState(detail)
+    val currentOnPrevious by rememberUpdatedState(onPrevious)
+    val currentOnNext by rememberUpdatedState(onNext)
+    val density = LocalDensity.current
+    val commitVelocity = with(density) { SWIPE_COMMIT_VELOCITY_DP.dp.toPx() }
+    val dragState = rememberDraggableState { delta -> swipeState.onDrag(delta, currentDetail) }
+    LaunchedEffect(detail.id) { swipeState.onDetailChanged() }
+    val listState = rememberLazyListState()
+    LaunchedEffect(detail.id) { listState.scrollToItem(0) }
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .onSizeChanged { swipeState.widthPx = it.width },
     ) {
-        item(key = "header") {
-            ScreenHeader(title = stringResource(R.string.workout_detail_title), onBack = onBack)
-        }
-        if (deleteFailed) {
-            item(key = "delete_error") { DeleteWorkoutError() }
-        }
-        item(key = "date") {
-            Text(
-                text = formatShortDateTime(summary.startedAtEpochMs, locale),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-        item(key = "summary") {
-            DetailSummaryCard(summary = summary, locale = locale, speedUnit = speedUnit)
-        }
-        if (summary.hasRoute) {
-            item(key = "route") { ShowRouteButton(onClick = { onOpenRoute(detail.id) }) }
-        }
-        item(key = "chart") {
-            SectionCard(title = stringResource(R.string.workout_chart_title)) {
-                SpeedUnitToggle(speedUnit = speedUnit, onSelect = { speedUnit = it })
-                Spacer(Modifier.height(Spacing.sm))
-                WorkoutChart(detail.chart, speedUnit = speedUnit)
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                WorkoutDetailHeader(
+                    title = summary.name ?: stringResource(R.string.workout_detail_title),
+                    onBack = onBack,
+                    onRenameClick = { renameOpen = true },
+                    onTrashClick = { confirmDelete = true },
+                )
+            }
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                RevealHint(swipeState, detail, previousLabel, nextLabel)
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { translationX = swipeState.offset },
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .testTag("workout_detail")
+                                .draggable(
+                                    state = dragState,
+                                    orientation = Orientation.Horizontal,
+                                    enabled = detail.hasPrevious || detail.hasNext,
+                                    onDragStopped = { velocity ->
+                                        swipeState.settle(
+                                            detail = currentDetail,
+                                            velocity = velocity,
+                                            commitVelocityPx = commitVelocity,
+                                            onPrevious = { currentOnPrevious() },
+                                            onNext = { currentOnNext() },
+                                        )
+                                    },
+                                ).semantics {
+                                    customActions =
+                                        buildList {
+                                            if (detail.hasPrevious) {
+                                                add(
+                                                    CustomAccessibilityAction(previousLabel) {
+                                                        onPrevious()
+                                                        true
+                                                    },
+                                                )
+                                            }
+                                            if (detail.hasNext) {
+                                                add(
+                                                    CustomAccessibilityAction(nextLabel) {
+                                                        onNext()
+                                                        true
+                                                    },
+                                                )
+                                            }
+                                        }
+                                },
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (renameFailed) {
+                            item(key = "rename_error") {
+                                DetailError(R.string.workout_rename_error, "workout_detail_rename_error")
+                            }
+                        }
+                        if (distanceUnitSaveFailed) {
+                            item(key = "units_error") {
+                                DetailError(
+                                    R.string.workout_units_save_failed,
+                                    "workout_units_error",
+                                )
+                            }
+                        }
+                        item(key = "date") {
+                            Text(
+                                text = formatShortDateTime(summary.startedAtEpochMs, locale),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                        item(key = "summary") {
+                            DetailSummaryCard(
+                                summary = summary,
+                                locale = locale,
+                                speedUnit = speedUnit,
+                                distanceUnit = distanceUnit,
+                                onSpeedUnitChange = { speedUnit = it },
+                                onDistanceUnitChange = onDistanceUnitChange,
+                            )
+                        }
+                        if (summary.hasRoute) {
+                            item(key = "route") {
+                                ShowRouteButton(
+                                    summary = summary,
+                                    distanceUnit = distanceUnit,
+                                    onClick = { onOpenRoute(detail.id) },
+                                )
+                            }
+                        }
+                        item(key = "chart") {
+                            SectionCard(title = stringResource(R.string.workout_chart_title)) {
+                                WorkoutChart(detail.chart, speedUnit = speedUnit, distanceUnit = distanceUnit)
+                            }
+                        }
+                        if (detail.laps.isNotEmpty()) {
+                            item(key = "laps_header") {
+                                Text(
+                                    text = stringResource(R.string.workout_laps_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag("workout_laps"),
+                                )
+                            }
+                            items(
+                                items = detail.laps,
+                                key = { it.index },
+                                contentType = { "workout_lap" },
+                            ) { lap ->
+                                LapCardRow(lap = lap, speedUnit = speedUnit)
+                            }
+                        }
+                    }
+                }
             }
         }
-        if (detail.laps.isNotEmpty()) {
-            item(key = "laps") { LapsCard(laps = detail.laps, speedUnit = speedUnit) }
-        }
-        item(key = "delete") {
-            DeleteWorkoutButton(onClick = { confirmDelete = true })
-        }
+        TaggedSnackbarHost(
+            hostState = snackbarHostState,
+            tag = "workout_delete_error",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+        )
     }
     if (confirmDelete) {
-        DeleteWorkoutDialog(
-            confirmTag = "workout_detail_delete_confirm",
-            cancelTag = "workout_detail_delete_cancel",
+        TrashWorkoutDialog(
+            confirmTag = "workout_detail_trash_confirm",
+            cancelTag = "workout_detail_trash_cancel",
             onConfirm = {
                 confirmDelete = false
                 onDelete()
@@ -102,59 +411,150 @@ fun WorkoutDetailScreen(
             onDismiss = { confirmDelete = false },
         )
     }
-}
-
-@Composable
-private fun DeleteWorkoutError() {
-    Text(
-        text = stringResource(R.string.workout_delete_error),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.padding(horizontal = 4.dp).testTag("workout_delete_error"),
-    )
-}
-
-@Composable
-private fun DeleteWorkoutButton(onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        modifier = Modifier.fillMaxWidth().testTag("workout_detail_delete"),
-    ) {
-        Text(stringResource(R.string.workout_delete_action))
+    if (renameOpen) {
+        RenameWorkoutDialog(
+            initialName = summary.name,
+            onSave = { name ->
+                renameOpen = false
+                onRename(name)
+            },
+            onDismiss = { renameOpen = false },
+        )
     }
 }
 
 @Composable
-private fun SpeedUnitToggle(
-    speedUnit: SpeedUnit,
-    onSelect: (SpeedUnit) -> Unit,
+private fun WorkoutDetailHeader(
+    title: String,
+    onBack: () -> Unit,
+    onRenameClick: () -> Unit,
+    onTrashClick: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    ScreenHeader(
+        title = title,
+        onBack = onBack,
+        trailing = {
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.testTag("workout_detail_menu"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.workout_detail_more),
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.workout_rename_action)) },
+                        onClick = {
+                            menuOpen = false
+                            onRenameClick()
+                        },
+                        modifier = Modifier.testTag("workout_detail_rename"),
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(R.string.workout_trash_action),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onTrashClick()
+                        },
+                        modifier = Modifier.testTag("workout_detail_trash"),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun DetailError(
+    textRes: Int,
+    tag: String,
+) {
+    Text(
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(horizontal = 4.dp).testTag(tag),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UnitControls(
+    distanceUnit: DistanceUnit,
+    speedUnit: SpeedUnit,
+    onDistanceUnitChange: (DistanceUnit) -> Unit,
+    onSpeedUnitChange: (SpeedUnit) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.workout_units_title),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    Spacer(Modifier.height(Spacing.xs))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         FilterChip(
             selected = speedUnit == SpeedUnit.KMH,
-            onClick = { onSelect(SpeedUnit.KMH) },
+            onClick = { onSpeedUnitChange(SpeedUnit.KMH) },
             label = { Text(stringResource(R.string.workout_speed_unit_kmh)) },
             modifier = Modifier.testTag("workout_speed_unit_kmh"),
         )
         FilterChip(
             selected = speedUnit == SpeedUnit.SPM,
-            onClick = { onSelect(SpeedUnit.SPM) },
+            onClick = { onSpeedUnitChange(SpeedUnit.SPM) },
             label = { Text(stringResource(R.string.workout_speed_unit_spm)) },
             modifier = Modifier.testTag("workout_speed_unit_spm"),
         )
+        FilterChip(
+            selected = distanceUnit == DistanceUnit.KM,
+            onClick = { onDistanceUnitChange(DistanceUnit.KM) },
+            label = { Text(stringResource(R.string.workout_distance_unit_km)) },
+            modifier = Modifier.testTag("workout_distance_unit_km"),
+        )
+        FilterChip(
+            selected = distanceUnit == DistanceUnit.METERS,
+            onClick = { onDistanceUnitChange(DistanceUnit.METERS) },
+            label = { Text(stringResource(R.string.workout_distance_unit_m)) },
+            modifier = Modifier.testTag("workout_distance_unit_m"),
+        )
     }
+    Spacer(Modifier.height(Spacing.sm))
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun DetailSummaryCard(
     summary: WorkoutSummaryUi,
     locale: Locale,
     speedUnit: SpeedUnit,
+    distanceUnit: DistanceUnit,
+    onSpeedUnitChange: (SpeedUnit) -> Unit,
+    onDistanceUnitChange: (DistanceUnit) -> Unit,
 ) {
     SectionCard(modifier = Modifier.testTag("workout_detail_summary")) {
+        UnitControls(
+            distanceUnit = distanceUnit,
+            speedUnit = speedUnit,
+            onDistanceUnitChange = onDistanceUnitChange,
+            onSpeedUnitChange = onSpeedUnitChange,
+        )
         DetailMetaRows(summary = summary, locale = locale)
-        DetailResultRows(summary = summary, locale = locale, speedUnit = speedUnit)
+        DetailResultRows(
+            summary = summary,
+            locale = locale,
+            speedUnit = speedUnit,
+            distanceUnit = distanceUnit,
+        )
     }
 }
 
@@ -219,12 +619,22 @@ private fun SpeedInfoRows(
 }
 
 @Composable
-private fun ShowRouteButton(onClick: () -> Unit) {
+private fun ShowRouteButton(
+    summary: WorkoutSummaryUi,
+    distanceUnit: DistanceUnit,
+    onClick: () -> Unit,
+) {
+    val locale = currentLocale()
     OutlinedButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().testTag("workout_show_route_button"),
     ) {
-        Text(stringResource(R.string.workout_route_button))
+        Text(
+            stringResource(
+                R.string.workout_route_button_length,
+                formatDistance(summary.routeLengthMeters, distanceUnit, locale),
+            ),
+        )
     }
 }
 
@@ -242,30 +652,28 @@ private fun speedValue(
 
 @Composable
 private fun distanceSourceText(summary: WorkoutSummaryUi): String =
-    when {
-        summary.kind == WorkoutKind.LAPS -> stringResource(R.string.workout_distance_laps)
-        summary.usesGpsDistance -> stringResource(R.string.workout_distance_gps)
-        else -> stringResource(R.string.workout_distance_steps)
+    if (summary.usesGpsDistance) {
+        stringResource(R.string.workout_distance_gps)
+    } else {
+        stringResource(R.string.workout_distance_steps)
     }
 
+@Suppress("LongParameterList")
 @Composable
 private fun DetailResultRows(
     summary: WorkoutSummaryUi,
     locale: Locale,
     speedUnit: SpeedUnit,
+    distanceUnit: DistanceUnit,
 ) {
     InfoRow(
         title = stringResource(R.string.workout_metric_distance),
-        value = stringResource(DesignR.string.unit_km, formatDecimal(summary.distanceKm, locale)),
+        value = formatDistance(summary.distanceMeters, distanceUnit, locale),
     )
-    InfoRow(
-        title = stringResource(R.string.workout_distance_source),
-        value = distanceSourceText(summary),
-    )
-    if (summary.hasRoute) {
+    if (summary.kind != WorkoutKind.LAPS) {
         InfoRow(
-            title = stringResource(R.string.workout_metric_route),
-            value = stringResource(DesignR.string.unit_km, formatDecimal(summary.routeLengthKm, locale)),
+            title = stringResource(R.string.workout_distance_source),
+            value = distanceSourceText(summary),
         )
     }
     SpeedInfoRows(summary = summary, locale = locale, speedUnit = speedUnit)
@@ -291,7 +699,7 @@ private fun DetailResultRows(
         )
     }
     summary.source?.let { source ->
-        InfoRow(
+        WideInfoRow(
             title = stringResource(R.string.workout_source_title),
             value = stringResource(source.titleRes()),
         )

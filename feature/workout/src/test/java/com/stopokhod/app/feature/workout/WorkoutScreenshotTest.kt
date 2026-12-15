@@ -151,6 +151,48 @@ class WorkoutScreenshotTest {
         }
 
     @Test
+    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
+    fun `workout lap measure ru light font 100`() =
+        capture("workout_lap_measure_ru_light_100") {
+            WorkoutScreen(
+                state =
+                    WorkoutUiState(
+                        kind = WorkoutKind.LAPS,
+                        measure =
+                            LapMeasureUi(
+                                active = true,
+                                elapsedMs = 185_000L,
+                                distanceMeters = 384.6f,
+                                speedKmh = 5.2f,
+                                pointCount = 42,
+                            ),
+                    ),
+                actions = WorkoutActions(),
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
+    fun `workout lap measure ru light font 200`() =
+        capture("workout_lap_measure_ru_light_200", fontScale = 2f) {
+            WorkoutScreen(
+                state =
+                    WorkoutUiState(
+                        kind = WorkoutKind.LAPS,
+                        measure =
+                            LapMeasureUi(
+                                active = true,
+                                elapsedMs = 185_000L,
+                                distanceMeters = 384.6f,
+                                speedKmh = 5.2f,
+                                pointCount = 42,
+                            ),
+                    ),
+                actions = WorkoutActions(),
+            )
+        }
+
+    @Test
     fun `workout detail en light font 100`() =
         capture("workout_detail_en_light_100") {
             WorkoutDetailScreen(detail = sampleSession(1).toDetailUi(), onBack = {})
@@ -184,6 +226,27 @@ class WorkoutScreenshotTest {
         }
 
     @Test
+    fun `workout history en light font 100`() =
+        capture("workout_history_en_light_100") {
+            WorkoutHistoryScreen(
+                state = historyScreenState(),
+                distanceUnit = com.stopokhod.app.core.model.DistanceUnit.KM,
+                onBack = {},
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "ru-w411dp-h891dp-xhdpi")
+    fun `workout history ru light font 100`() =
+        capture("workout_history_ru_light_100") {
+            WorkoutHistoryScreen(
+                state = historyScreenState(),
+                distanceUnit = com.stopokhod.app.core.model.DistanceUnit.KM,
+                onBack = {},
+            )
+        }
+
+    @Test
     fun `route map en light font 100`() =
         capture("route_map_en_light_100") {
             RouteMapScreen(
@@ -208,14 +271,26 @@ class WorkoutScreenshotTest {
                         routeLengthKm = 1.25f,
                         durationMs = 900_000L,
                         offline = false,
-                        googleMapsUrl = "https://www.google.com/maps/dir/?api=1",
-                        yandexMapsUrl = "https://yandex.ru/maps/?rtext=55.75,37.60~55.76,37.63",
-                        openStreetMapUrl = "https://www.openstreetmap.org/directions",
                     ),
                 onBack = {},
             )
         }
 }
+
+private fun historyScreenState(): WorkoutHistoryUi =
+    WorkoutHistoryUi(
+        month = java.time.YearMonth.of(2025, 5),
+        days =
+            kotlinx.collections.immutable.persistentMapOf(
+                java.time.LocalDate.of(2025, 5, 3) to 1,
+                java.time.LocalDate.of(2025, 5, 12) to 2,
+                java.time.LocalDate.of(2025, 5, 19) to 1,
+            ),
+        selectedDate = java.time.LocalDate.of(2025, 5, 12),
+        selectedSessions = persistentListOf(sampleSession(1).toHistoryUi()),
+        totalCount = 12,
+        today = java.time.LocalDate.of(2025, 5, 15),
+    )
 
 @Composable
 private fun WorkoutThemed(

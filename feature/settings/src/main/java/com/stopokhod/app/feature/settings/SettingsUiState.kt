@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.UserSettings
@@ -14,10 +15,12 @@ import java.time.LocalDate
 data class DataActionState(
     val exportFailed: Boolean = false,
     val exportedDays: Int? = null,
-    val deleteFailed: Boolean = false,
-    val dataDeleted: Boolean = false,
     val importedDays: Int? = null,
     val importFailed: Boolean = false,
+    val exportedWorkouts: Int? = null,
+    val dataExportFailed: Boolean = false,
+    val exportedRoutes: Int? = null,
+    val routesExportFailed: Boolean = false,
 )
 
 /** A CSV file that was read and validated, waiting for the user's confirmation. */
@@ -47,10 +50,12 @@ data class SettingsUiState(
     val dataAction: DataActionState = DataActionState(),
     val mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
     val routeDetail: RouteDetail = RouteDetail.NORMAL,
+    val routeCorrectionEnabled: Boolean = true,
     val cartoApiKey: String = "",
     val googleApiKey: String = "",
     /** Parsed CSV waiting for confirmation; null when no import dialog is open. */
     val pendingImport: ImportPreview? = null,
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
 ) {
     companion object {
         fun from(
@@ -76,9 +81,11 @@ data class SettingsUiState(
                 dataAction = dataAction,
                 mapProvider = settings.mapProvider,
                 routeDetail = settings.routeDetail,
+                routeCorrectionEnabled = settings.routeCorrectionEnabled,
                 cartoApiKey = settings.cartoApiKey,
                 googleApiKey = settings.googleApiKey,
                 pendingImport = pendingImport,
+                distanceUnit = settings.distanceUnit,
             )
     }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.model.CalibrationRunState
+import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.TrackingFailure
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutPlan
@@ -187,6 +188,71 @@ class ServiceWorkoutControllerTest {
         controller().dismissFailure()
 
         assertEquals(WorkoutState.Idle, store.workout.value)
+    }
+
+    @Test
+    fun `a lap measurement without location permission fails without starting the service`() {
+        shadowOf(application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(application).denyPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+        controller().startLapMeasurement()
+
+        assertEquals(
+            LapMeasureState.Failed(TrackingFailure.MISSING_PERMISSION),
+            store.lapMeasure.value,
+        )
+        assertNull(shadowOf(application).nextStartedService)
+    }
+
+    @Test
+    fun `a lap measurement with location permission starts the service action`() {
+        shadowOf(application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+
+        controller().startLapMeasurement()
+
+        val intent = shadowOf(application).nextStartedService
+        assertNotNull(intent)
+        assertEquals(WorkoutService::class.java.name, intent.component?.className)
+        assertEquals(WorkoutIntents.ACTION_START_LAP_MEASURE, intent.action)
+    }
+
+    @Test
+    fun `lap measurement commands are sent to the service`() {
+        val controller = controller()
+
+        controller.pauseLapMeasurement()
+        controller.resumeLapMeasurement()
+        controller.finishLapMeasurement()
+        controller.cancelLapMeasurement()
+
+        val actions =
+            generateSequence { shadowOf(application).nextStartedService?.action }.toList()
+        assertEquals(
+            listOf(
+                WorkoutIntents.ACTION_PAUSE_LAP_MEASURE,
+                WorkoutIntents.ACTION_RESUME_LAP_MEASURE,
+                WorkoutIntents.ACTION_FINISH_LAP_MEASURE,
+                WorkoutIntents.ACTION_CANCEL_LAP_MEASURE,
+            ),
+            actions,
+        )
+        assertEquals(LapMeasureState.Idle, store.lapMeasure.value)
+    }
+
+    @Test
+    fun `acknowledgeLapMeasurement clears only a finished or failed result`() {
+        val controller = controller()
+
+        store.setLapMeasure(LapMeasureState.Active(1_000L, 50f, 4f, false, 5))
+        controller.acknowledgeLapMeasurement()
+        assertEquals(
+            LapMeasureState.Active(1_000L, 50f, 4f, false, 5),
+            store.lapMeasure.value,
+        )
+
+        store.setLapMeasure(LapMeasureState.Finished(384f, 180_000L))
+        controller.acknowledgeLapMeasurement()
+        assertEquals(LapMeasureState.Idle, store.lapMeasure.value)
     }
 
     private fun capabilities(sensor: Boolean) =

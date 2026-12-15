@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.WorkoutState
 import java.text.NumberFormat
 import java.util.Locale
@@ -89,6 +90,28 @@ internal class WorkoutNotification(
 
     fun notifyWorkout(state: WorkoutState.Active) {
         manager.notify(NOTIFICATION_ID, buildWorkout(state))
+    }
+
+    fun buildLapMeasure(state: LapMeasureState.Active?): Notification {
+        val title = context.getString(R.string.workout_notification_measure_title)
+        if (state == null) return builder.setContentTitle(title).build()
+        val text =
+            if (state.paused) {
+                context.getString(R.string.workout_notification_paused)
+            } else {
+                val locale = context.resources.configuration.locales[0]
+                val meters = String.format(locale, "%.0f", state.distanceMeters)
+                context.getString(
+                    R.string.workout_notification_measure_text,
+                    formatElapsed(state.elapsedMs),
+                    meters,
+                )
+            }
+        return builder.setContentTitle(title).setContentText(text).build()
+    }
+
+    fun notifyLapMeasure(state: LapMeasureState.Active) {
+        manager.notify(NOTIFICATION_ID, buildLapMeasure(state))
     }
 
     fun buildCalibration(steps: Int): Notification =
