@@ -42,7 +42,7 @@ class WorkoutViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = WorkoutViewModel(store, controller, workouts, settings)
+    private fun viewModel() = WorkoutViewModel(store, controller, workouts, settings, DebugRouteControls { })
 
     /** `uiState` is a WhileSubscribed flow: keep a collector alive so `.value` reflects updates. */
     private fun TestScope.active(viewModel: WorkoutViewModel): WorkoutViewModel {

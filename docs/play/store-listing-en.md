@@ -50,7 +50,8 @@ NOTES
 • Acceleration-based counting is approximate and may react to motion in transport.
 • The app is not a medical device.
 
-Stopokhod is free, open source (Apache-2.0) and has no ads or paid features.
+Stopokhod is free, source-available under a non-commercial license, and has no ads or paid
+features.
 ```
 
 ## Category

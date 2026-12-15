@@ -52,6 +52,14 @@ message Settings {
 
   // Route recording frequency: affects battery use and route smoothness; 0 means NORMAL.
   RouteDetailVariant route_detail = 12;
+
+  // Optional user-provided CARTO Basemaps API key for CARTO Light/Dark tiles. Stored only on
+  // the device and sent only to the CARTO tile endpoint as the `key` query parameter.
+  string carto_api_key = 13;
+
+  // Optional user-provided Google Maps Platform API key (Map Tiles API). Stored only on the
+  // device and sent only to tile.googleapis.com.
+  string google_api_key = 14;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the
@@ -69,6 +77,7 @@ enum MapProviderVariant {
   MAP_PROVIDER_VARIANT_OPEN_TOPO_MAP = 2;
   MAP_PROVIDER_VARIANT_CARTO_LIGHT = 3;
   MAP_PROVIDER_VARIANT_CARTO_DARK = 4;
+  MAP_PROVIDER_VARIANT_GOOGLE_MAPS = 5;
 }
 
 enum RouteDetailVariant {

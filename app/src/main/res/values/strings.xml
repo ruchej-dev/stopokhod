@@ -10,4 +10,8 @@
 <string name="widget_compact_label">Steps compact</string>
 <string name="widget_compact_description">Today\'s steps and goal percent as compact numbers</string>
 <string name="widget_a11y">%1$s steps today, %2$d%% of the %3$s step goal</string>
+<string name="route_share_chooser">Share route</string>
+<string name="route_clip_label">Workout route</string>
+<string name="route_copied">Route link copied</string>
+<string name="route_open_error">No app can open this map link</string>
 </resources>

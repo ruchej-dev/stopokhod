@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_debug_title">Тестовые маршруты карты (только debug)</string>
+    <string name="workout_debug_body">Добавляет в историю две тренировки с GPS-маршрутами: круг 2,5 км и круг 6,2 км. Откройте тренировку → «Показать маршрут», чтобы проверить карту, сохранение, отправку и ссылки на внешние карты.</string>
+    <string name="workout_debug_add_routes">Добавить тестовые маршруты</string>
+    <string name="workout_debug_routes_added">Тестовые маршруты добавлены в историю тренировок.</string>
+    <string name="workout_debug_routes_failed">Не удалось добавить тестовые маршруты.</string>
+</resources>

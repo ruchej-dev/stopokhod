@@ -124,6 +124,9 @@ fun MainScreen(
     onOpenTodayHandled: () -> Unit = {},
     openWorkout: Boolean = false,
     onOpenWorkoutHandled: () -> Unit = {},
+    onShareText: (String) -> Unit = {},
+    onCopyText: (String) -> Unit = {},
+    onOpenUrl: (String) -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -174,6 +177,9 @@ fun MainScreen(
                 locationGranted = permissionState.locationGranted,
                 onRequestLocation = onRequestLocation,
                 onOpenLocationSettings = onOpenAppSettings,
+                onShareText = onShareText,
+                onCopyText = onCopyText,
+                onOpenUrl = onOpenUrl,
             )
         }
     }
@@ -219,6 +225,9 @@ private fun AppNavHost(
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
+    onShareText: (String) -> Unit = {},
+    onCopyText: (String) -> Unit = {},
+    onOpenUrl: (String) -> Unit = {},
 ) {
     fun openSettings() = navController.navigate(SettingsDestination) { launchSingleTop = true }
 
@@ -258,7 +267,14 @@ private fun AppNavHost(
         }
         composable<RouteMapDestination> { entry ->
             val destination = entry.toRoute<RouteMapDestination>()
-            RouteMapRoute(sessionId = destination.sessionId, onBack = { navController.popBackStack() })
+            RouteMapRoute(
+                sessionId = destination.sessionId,
+                onBack = { navController.popBackStack() },
+                onShareRoute = onShareText,
+                onCopyRoute = onCopyText,
+                onOpenUrl = onOpenUrl,
+                onOpenSettings = ::openSettings,
+            )
         }
         composable<ProfileDestination> {
             ProfileRoute(

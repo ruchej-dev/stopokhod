@@ -38,6 +38,8 @@ data class SettingsUiState(
     val todaySteps: Int = 0,
     val mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
     val routeDetail: RouteDetail = RouteDetail.NORMAL,
+    val cartoApiKey: String = "",
+    val googleApiKey: String = "",
 ) {
     companion object {
         fun from(
@@ -64,6 +66,8 @@ data class SettingsUiState(
                 todaySteps = todaySteps,
                 mapProvider = settings.mapProvider,
                 routeDetail = settings.routeDetail,
+                cartoApiKey = settings.cartoApiKey,
+                googleApiKey = settings.googleApiKey,
             )
     }
 }

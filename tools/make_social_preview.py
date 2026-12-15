@@ -137,7 +137,7 @@ def main():
     for label, color in (("Kotlin", ORANGE), ("Jetpack Compose", GREEN), ("Material 3", MUTED)):
         x += chip(draw, x, 462, label, chip_font, color) + 12
 
-    footer = "Apache-2.0 · github.com/ruchej-dev/stopokhod"
+    footer = "Non-commercial license · github.com/ruchej-dev/stopokhod"
     draw.text((COL_X + 4, 558), footer, font=font(FONT_REGULAR, 18), fill=DIM)
 
     # Nothing in the text column may run under the screenshot strip.

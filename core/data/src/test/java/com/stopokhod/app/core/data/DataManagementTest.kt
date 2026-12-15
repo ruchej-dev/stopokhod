@@ -13,6 +13,7 @@ import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepDebugEvent
@@ -117,6 +118,30 @@ class DataManagementTest {
             val result = management().exportHistoryCsv(Uri.fromFile(directory).toString())
 
             assertTrue(result.isFailure)
+        }
+
+    @Test
+    fun `exportRouteGpx writes a named gpx track`() =
+        runTest {
+            val target = File(tempFolder.root, "route.gpx")
+            val route =
+                listOf(
+                    RoutePoint(55.7558, 37.6173, 0L),
+                    RoutePoint(55.7565, 37.6185, 5_000L),
+                )
+
+            val result =
+                management().exportRouteGpx(
+                    documentUri = Uri.fromFile(target).toString(),
+                    name = "Morning loop",
+                    route = route,
+                    startedAtEpochMs = 1_700_000_000_000L,
+                )
+
+            assertTrue(result.isSuccess)
+            val gpx = target.readText()
+            assertTrue(gpx.contains("<name>Morning loop</name>"))
+            assertTrue(gpx.contains("""<trkpt lat="55.7558" lon="37.6173">"""))
         }
 
     @Test
@@ -248,6 +273,9 @@ class DataManagementTest {
             MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
         var resets = 0
 
+        override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+        override val googleApiKey: StateFlow<String> = MutableStateFlow("")
+
         override suspend fun initialize() = Unit
 
         override suspend fun current(): UserSettings = flow.value
@@ -276,6 +304,10 @@ class DataManagementTest {
 
         override suspend fun setAppLanguage(language: com.stopokhod.app.core.model.AppLanguage): Result<Unit> =
             Result.success(Unit)
+
+        override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> {
             resets++

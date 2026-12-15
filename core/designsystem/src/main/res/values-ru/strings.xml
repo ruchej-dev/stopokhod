@@ -39,4 +39,6 @@
 <string name="tracking_permission_required">Нужно разрешение</string>
 <string name="tracking_no_sensor">На этом телефоне нет датчика шагов</string>
 <string name="tracking_failed">Не удалось запустить подсчёт</string>
+<string name="action_show_more">Показать полностью</string>
+<string name="action_show_less">Свернуть</string>
 </resources>

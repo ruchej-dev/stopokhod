@@ -1,6 +1,8 @@
 package com.stopokhod.app.feature.workout
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -12,15 +14,29 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,10 +50,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -61,16 +79,33 @@ data class RouteMapActions(
     val onZoomIn: () -> Unit = {},
     val onZoomOut: () -> Unit = {},
     val onFitRoute: () -> Unit = {},
+    val onRetryTiles: () -> Unit = {},
+    val onShareRoute: (String) -> Unit = {},
+    val onCopyRoute: (String) -> Unit = {},
+    val onOpenUrl: (String) -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
+    val onSaveRoute: (String) -> Unit = {},
 )
 
 @Composable
 fun RouteMapRoute(
     sessionId: Long,
     onBack: () -> Unit,
+    onShareRoute: (String) -> Unit,
+    onCopyRoute: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: RouteMapViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(sessionId) { viewModel.load(sessionId) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
+    val saveLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME_TYPE)) { uri ->
+            val name = pendingName
+            pendingName = null
+            if (uri != null && name != null) viewModel.saveRoute(name, uri.toString())
+        }
     RouteMapScreen(
         state = state,
         onBack = onBack,
@@ -82,6 +117,15 @@ fun RouteMapRoute(
                 onZoomIn = viewModel::onZoomIn,
                 onZoomOut = viewModel::onZoomOut,
                 onFitRoute = viewModel::onFitRoute,
+                onRetryTiles = viewModel::onRetryTiles,
+                onShareRoute = onShareRoute,
+                onCopyRoute = onCopyRoute,
+                onOpenUrl = onOpenUrl,
+                onOpenSettings = onOpenSettings,
+                onSaveRoute = { name ->
+                    pendingName = name
+                    saveLauncher.launch(viewModel.suggestedRouteFileName(name))
+                },
             ),
     )
 }
@@ -121,7 +165,155 @@ fun RouteMapScreen(
             mapDescription = mapDescription,
             modifier = Modifier.weight(1f),
         )
+        RouteMapSharingBar(
+            state = state,
+            locale = locale,
+            actions = actions,
+        )
     }
+}
+
+@Composable
+private fun RouteMapSharingBar(
+    state: RouteMapUiState,
+    locale: java.util.Locale,
+    actions: RouteMapActions,
+) {
+    val shareText =
+        stringResource(
+            R.string.route_share_body,
+            formatDecimal(state.routeLengthKm, locale),
+            state.googleMapsUrl.orEmpty(),
+            state.yandexMapsUrl.orEmpty(),
+            state.openStreetMapUrl.orEmpty(),
+        )
+    val defaultName = stringResource(R.string.route_save_name_default)
+    var showSaveDialog by rememberSaveable { mutableStateOf(false) }
+    var routeName by rememberSaveable { mutableStateOf(defaultName) }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RouteShareButtons(
+            state = state,
+            actions = actions,
+            shareText = shareText,
+            onSaveClick = {
+                routeName = defaultName
+                showSaveDialog = true
+            },
+        )
+        RouteSaveMessage(state = state)
+    }
+    if (showSaveDialog) {
+        RouteSaveDialog(
+            name = routeName,
+            onNameChange = { routeName = it.take(MAX_ROUTE_NAME_LENGTH) },
+            onDismiss = { showSaveDialog = false },
+            onConfirm = {
+                showSaveDialog = false
+                actions.onSaveRoute(routeName.trim().ifEmpty { defaultName })
+            },
+        )
+    }
+}
+
+@Composable
+private fun RouteShareButtons(
+    state: RouteMapUiState,
+    actions: RouteMapActions,
+    shareText: String,
+    onSaveClick: () -> Unit,
+) {
+    Button(
+        onClick = { actions.onShareRoute(shareText) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("route_map_share_button"),
+    ) {
+        MapActionText(stringResource(R.string.route_map_share))
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(
+            onClick = { state.googleMapsUrl?.let(actions.onOpenUrl) },
+            enabled = state.googleMapsUrl != null,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("route_map_google_button"),
+        ) {
+            MapActionText(stringResource(R.string.route_map_open_google))
+        }
+        OutlinedButton(
+            onClick = { state.yandexMapsUrl?.let(actions.onOpenUrl) },
+            enabled = state.yandexMapsUrl != null,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("route_map_yandex_button"),
+        ) {
+            MapActionText(stringResource(R.string.route_map_open_yandex))
+        }
+    }
+    OutlinedButton(
+        onClick = { actions.onCopyRoute(shareText) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("route_map_copy_button"),
+    ) {
+        MapActionText(stringResource(R.string.route_map_copy))
+    }
+    OutlinedButton(
+        onClick = onSaveClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("route_map_save_button"),
+    ) {
+        MapActionText(stringResource(R.string.route_map_save))
+    }
+}
+
+@Composable
+private fun RouteSaveMessage(state: RouteMapUiState) {
+    state.routeSavedName?.let { savedName ->
+        Text(
+            text = stringResource(R.string.route_save_success, savedName),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.testTag("route_map_save_success"),
+        )
+    }
+    if (state.routeSaveFailed) {
+        Text(
+            text = stringResource(R.string.route_save_error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("route_map_save_error"),
+        )
+    }
+}
+
+@Composable
+private fun RouteSaveDialog(
+    name: String,
+    onNameChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.route_save_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = onNameChange,
+                label = { Text(stringResource(R.string.route_save_name_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("route_save_name_input"),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("route_save_confirm")) {
+                Text(stringResource(R.string.route_save_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.workout_cancel))
+            }
+        },
+    )
 }
 
 @Composable
@@ -151,18 +343,32 @@ private fun RouteMapViewport(
                 },
     ) {
         MapCanvas(state = state, description = mapDescription)
+        if (state.missingApiKey) {
+            MapNoticeCard(
+                text = stringResource(R.string.route_map_api_key_needed),
+                textTag = "route_map_api_key_notice_text",
+                cardTag = "route_map_api_key_notice",
+                buttonText = stringResource(R.string.route_map_open_settings),
+                buttonTag = "route_map_open_settings_button",
+                onClick = actions.onOpenSettings,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         if (state.offline) {
-            Text(
+            MapNoticeCard(
                 text = stringResource(R.string.route_map_offline),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                textTag = "route_map_offline_text",
+                cardTag = null,
+                buttonText = stringResource(R.string.route_map_retry),
+                buttonTag = "route_map_retry_button",
+                onClick = actions.onRetryTiles,
+                modifier = Modifier.align(Alignment.Center),
             )
         }
         MapControls(
             state = state,
             actions = actions,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
         )
         MapFooter(
             provider = state.provider,
@@ -218,49 +424,110 @@ private fun MapCanvas(
 }
 
 @Composable
-private fun MapControls(
-    state: RouteMapUiState,
-    actions: RouteMapActions,
+private fun MapActionText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Normal,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun MapNoticeCard(
+    text: String,
+    textTag: String,
+    cardTag: String?,
+    buttonText: String,
+    buttonTag: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
-        MapControlButton(
-            label = "+",
-            description = stringResource(R.string.route_map_zoom_in),
-            onClick = actions.onZoomIn,
-            enabled = state.cameraReady,
+    Column(
+        modifier =
+            modifier
+                .padding(16.dp)
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                .padding(16.dp)
+                .let { base -> if (cardTag != null) base.testTag(cardTag) else base },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag(textTag),
         )
-        Spacer(Modifier.height(6.dp))
-        MapControlButton(
-            label = "−",
-            description = stringResource(R.string.route_map_zoom_out),
-            onClick = actions.onZoomOut,
-            enabled = state.cameraReady,
-        )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         OutlinedButton(
-            onClick = actions.onFitRoute,
-            enabled = state.cameraReady,
-            modifier = Modifier.testTag("route_map_fit_button"),
+            onClick = onClick,
+            modifier = Modifier.heightIn(min = 48.dp).testTag(buttonTag),
         ) {
-            Text(stringResource(R.string.route_map_fit))
+            MapActionText(buttonText)
         }
     }
 }
 
 @Composable
-private fun MapControlButton(
-    label: String,
-    description: String,
-    onClick: () -> Unit,
-    enabled: Boolean,
+private fun MapControls(
+    state: RouteMapUiState,
+    actions: RouteMapActions,
+    modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.semantics { contentDescription = description },
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(label)
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 4.dp,
+        ) {
+            IconButton(
+                onClick = actions.onFitRoute,
+                enabled = state.cameraReady,
+                modifier = Modifier.testTag("route_map_fit_button"),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_map_fit),
+                    contentDescription = stringResource(R.string.route_map_fit),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 4.dp,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(
+                    onClick = actions.onZoomIn,
+                    enabled = state.cameraReady,
+                    modifier = Modifier.testTag("route_map_zoom_in_button"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_map_zoom_in),
+                        contentDescription = stringResource(R.string.route_map_zoom_in),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.width(32.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                IconButton(
+                    onClick = actions.onZoomOut,
+                    enabled = state.cameraReady,
+                    modifier = Modifier.testTag("route_map_zoom_out_button"),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_map_zoom_out),
+                        contentDescription = stringResource(R.string.route_map_zoom_out),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -307,6 +574,10 @@ private fun attributionText(provider: MapProvider): String =
         MapProvider.CARTO_LIGHT, MapProvider.CARTO_DARK -> {
             stringResource(R.string.route_map_attribution_carto)
         }
+
+        MapProvider.GOOGLE_MAPS -> {
+            stringResource(R.string.route_map_attribution_google)
+        }
     }
 
 /** Edge states of the route map for previews and design review (docs/AGENTS.md §4 rule 20). */
@@ -334,6 +605,9 @@ private fun routeMapPreviewState(offline: Boolean) =
         routeLengthKm = 1.25f,
         durationMs = 900_000L,
         offline = offline,
+        googleMapsUrl = "https://www.google.com/maps/dir/?api=1",
+        yandexMapsUrl = "https://yandex.ru/maps/?rtext=55.75,37.60~55.76,37.63",
+        openStreetMapUrl = "https://www.openstreetmap.org/directions",
     )
 
 @Preview(name = "Route map · light", showBackground = true, widthDp = 360, heightDp = 640)
@@ -353,3 +627,6 @@ private fun RouteMapScreenPreview(
 ) {
     StopokhodTheme { RouteMapScreen(state = state, onBack = {}) }
 }
+
+private const val GPX_MIME_TYPE = "application/gpx+xml"
+private const val MAX_ROUTE_NAME_LENGTH = 60

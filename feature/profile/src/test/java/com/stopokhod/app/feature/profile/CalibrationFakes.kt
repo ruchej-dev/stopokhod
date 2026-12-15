@@ -65,6 +65,8 @@ internal class FakeCalibrationSettings(
     override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
     override val mapProvider: StateFlow<MapProvider> = MutableStateFlow(MapProvider.OPEN_STREET_MAP)
     override val routeDetail: StateFlow<RouteDetail> = MutableStateFlow(RouteDetail.NORMAL)
+    override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+    override val googleApiKey: StateFlow<String> = MutableStateFlow("")
     val stepLengthChanges = mutableListOf<Float>()
     var failStepLength = false
 
@@ -98,6 +100,10 @@ internal class FakeCalibrationSettings(
     override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
 
     override suspend fun setAppLanguage(language: AppLanguage): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
     override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
 }

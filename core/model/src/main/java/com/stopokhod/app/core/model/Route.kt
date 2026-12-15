@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sinh
 import kotlin.math.tan
 
-/** Tile map providers available without API keys; attribution is shown in the UI. */
+/** Tile map providers; attribution is shown in the UI and CARTO requires a free API key. */
 enum class MapProvider(
     val maxZoom: Double,
 ) {
@@ -20,6 +20,12 @@ enum class MapProvider(
     OPEN_TOPO_MAP(17.0),
     CARTO_LIGHT(20.0),
     CARTO_DARK(20.0),
+    GOOGLE_MAPS(20.0),
+    ;
+
+    /** True when the tile endpoint rejects requests without a user-provided API key. */
+    val requiresApiKey: Boolean
+        get() = this == CARTO_LIGHT || this == CARTO_DARK || this == GOOGLE_MAPS
 }
 
 /**
@@ -224,14 +230,16 @@ private fun tilePlacements(
     height: Int,
 ): List<MapTilePlacement> {
     val scale = scalePx(camera.zoom)
-    val count = 2.0.pow(camera.zoom)
+    // Tiles exist only on integer zoom levels; fetch the nearest level and place it in the
+    // continuous camera grid so labels stay aligned with the route at fractional zoom.
+    val zoomInt = camera.zoom.roundToInt().coerceIn(MapProjection.MIN_ZOOM.toInt(), MapProjection.MAX_ZOOM.toInt())
+    val count = 2.0.pow(zoomInt)
     val halfWorldW = width / 2.0 / scale
     val halfWorldH = height / 2.0 / scale
     val minTileX = floor((camera.centerX - halfWorldW) * count).toInt().coerceIn(0, count.toInt() - 1)
     val maxTileX = floor((camera.centerX + halfWorldW) * count).toInt().coerceIn(0, count.toInt() - 1)
     val minTileY = floor((camera.centerY - halfWorldH) * count).toInt().coerceIn(0, count.toInt() - 1)
     val maxTileY = floor((camera.centerY + halfWorldH) * count).toInt().coerceIn(0, count.toInt() - 1)
-    val zoomInt = camera.zoom.roundToInt().coerceIn(MapProjection.MIN_ZOOM.toInt(), MapProjection.MAX_ZOOM.toInt())
     val placements = mutableListOf<MapTilePlacement>()
     for (tileY in minTileY..maxTileY) {
         for (tileX in minTileX..maxTileX) {

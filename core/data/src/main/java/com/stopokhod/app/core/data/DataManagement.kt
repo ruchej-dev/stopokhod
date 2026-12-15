@@ -11,6 +11,8 @@ import com.stopokhod.app.core.data.local.toStepDay
 import com.stopokhod.app.core.data.settings.LegacySettings
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.Clock
+import com.stopokhod.app.core.model.RouteGpx
+import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.StepHistoryCsv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +33,14 @@ interface DataManagement {
 
     /** Writes the full history as CSV into the document URI the user picked. Returns exported days. */
     suspend fun exportHistoryCsv(documentUri: String): Result<Int>
+
+    /** Writes a recorded route as a named GPX track into the document URI the user picked. */
+    suspend fun exportRouteGpx(
+        documentUri: String,
+        name: String,
+        route: List<RoutePoint>,
+        startedAtEpochMs: Long,
+    ): Result<Unit>
 
     /** Deletes step history, workout history, map tile cache, settings, legacy files and crash report. */
     suspend fun deleteAllData(): Result<Unit>
@@ -78,6 +88,28 @@ internal class RoomDataManagement(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Cannot export the step history", e)
+            Result.failure(e)
+        }
+
+    override suspend fun exportRouteGpx(
+        documentUri: String,
+        name: String,
+        route: List<RoutePoint>,
+        startedAtEpochMs: Long,
+    ): Result<Unit> =
+        try {
+            withContext(ioDispatcher) {
+                val gpx = RouteGpx.format(route, name, startedAtEpochMs)
+                val stream =
+                    contentResolver.openOutputStream(documentUri.toUri(), "wt")
+                        ?: throw IOException("Cannot open the selected document for writing")
+                stream.bufferedWriter(Charsets.UTF_8).use { writer -> writer.write(gpx) }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot export the route GPX", e)
             Result.failure(e)
         }
 

@@ -71,6 +71,10 @@ class DataStoreSettingsRepository
 
         override val routeDetail: StateFlow<RouteDetail> = derived { it.routeDetail }
 
+        override val cartoApiKey: StateFlow<String> = derived { it.cartoApiKey }
+
+        override val googleApiKey: StateFlow<String> = derived { it.googleApiKey }
+
         /**
          * Imports the legacy `SharedPreferences` values and restores the stored launcher icon.
          *
@@ -138,6 +142,10 @@ class DataStoreSettingsRepository
 
         override suspend fun setRouteDetail(detail: RouteDetail): Result<Unit> =
             update { it.copy(routeDetail = detail) }
+
+        override suspend fun setCartoApiKey(key: String): Result<Unit> = update { it.copy(cartoApiKey = key.trim()) }
+
+        override suspend fun setGoogleApiKey(key: String): Result<Unit> = update { it.copy(googleApiKey = key.trim()) }
 
         /**
          * Switches the launcher icon and remembers the choice.

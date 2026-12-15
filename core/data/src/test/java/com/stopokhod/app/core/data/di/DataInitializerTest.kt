@@ -121,6 +121,9 @@ class DataInitializerTest {
             MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
         var initialized = 0
 
+        override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+        override val googleApiKey: StateFlow<String> = MutableStateFlow("")
+
         override suspend fun initialize() {
             initialized++
         }
@@ -151,6 +154,10 @@ class DataInitializerTest {
 
         override suspend fun setAppLanguage(language: com.stopokhod.app.core.model.AppLanguage): Result<Unit> =
             Result.success(Unit)
+
+        override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }

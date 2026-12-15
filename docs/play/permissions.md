@@ -17,7 +17,7 @@ No camera, contacts, storage or `QUERY_ALL_PACKAGES` permissions. Location is op
 only for the workout route map and the optional GPS distance/speed switch; route points stay on the
 device. `INTERNET` is used for the explicit GitHub update check and for downloading map tiles of
 the visible area from the provider selected in Settings → Map (OpenStreetMap, OpenTopoMap or
-CARTO). CSV export uses the Storage Access Framework document picker, so no storage permission is
+CARTO, Google Maps). CSV export uses the Storage Access Framework document picker, so no storage permission is
 needed.
 
 ## Location declaration (Play Console → App content → Location)

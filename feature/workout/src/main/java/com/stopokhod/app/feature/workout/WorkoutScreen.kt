@@ -125,6 +125,7 @@ fun WorkoutRoute(
         locationGranted = locationGranted,
         onRequestLocation = onRequestLocation,
         onOpenLocationSettings = onOpenLocationSettings,
+        onAddTestRoutes = viewModel::addTestRoutes,
     )
 }
 
@@ -139,6 +140,7 @@ fun WorkoutScreen(
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
+    onAddTestRoutes: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("workout_screen"),
@@ -153,6 +155,7 @@ fun WorkoutScreen(
                 onSettings = onOpenSettings,
             )
         }
+        item(key = "debug_routes") { DebugRouteSection(onAddTestRoutes = onAddTestRoutes) }
         val active = state.active
         if (active != null) {
             activeItems(active, actions)

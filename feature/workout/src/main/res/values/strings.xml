@@ -99,4 +99,20 @@
     <string name="route_map_route_length">Route length: %1$s km</string>
     <string name="route_map_legend_start">Start</string>
     <string name="route_map_legend_finish">Finish</string>
+    <string name="route_map_retry">Retry</string>
+    <string name="route_map_api_key_needed">This map needs an API key. Add your key in Settings → Map.</string>
+    <string name="route_map_open_settings">Open Settings</string>
+    <string name="route_map_share">Share route</string>
+    <string name="route_map_copy">Copy route link</string>
+    <string name="route_map_open_google">Google Maps</string>
+    <string name="route_map_open_yandex">Yandex Maps</string>
+    <string name="route_share_body">Workout route, %1$s km\nGoogle Maps: %2$s\nYandex Maps: %3$s\nOpenStreetMap: %4$s</string>
+    <string name="route_map_attribution_google">Map data © Google</string>
+    <string name="route_map_save">Save route</string>
+    <string name="route_save_title">Save route</string>
+    <string name="route_save_name_label">Route name</string>
+    <string name="route_save_name_default">My route</string>
+    <string name="route_save_confirm">Save</string>
+    <string name="route_save_success">Route saved: %1$s</string>
+    <string name="route_save_error">The route could not be saved. Try again.</string>
 </resources>

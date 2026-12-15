@@ -35,4 +35,6 @@
 <string name="tracking_permission_required">Permission required</string>
 <string name="tracking_no_sensor">No step sensor on this device</string>
 <string name="tracking_failed">Tracking could not be started</string>
+<string name="action_show_more">Show more</string>
+<string name="action_show_less">Show less</string>
 </resources>

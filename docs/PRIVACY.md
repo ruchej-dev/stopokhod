@@ -76,7 +76,7 @@ compared with the installed version and shown on screen; it is not stored.
 
 The app does not request contacts, camera or storage permissions. Route coordinates never leave
 the device. When the route map is opened, the app downloads map tiles from the selected tile
-provider (OpenStreetMap, OpenTopoMap or CARTO — chosen in Settings → Map); those requests contain
+provider (OpenStreetMap, OpenTopoMap or CARTO — chosen in Settings → Map); optional user API keys (CARTO/Google) are stored only on the device and sent only to that provider; shared map links/GPX files leave the app only when the user explicitly shares or saves them. Tile requests contain
 only the tile coordinates of the visible map area plus the usual IP address and User-Agent, and
 no route coordinates, account or identifiers. Without internet the route is drawn without a
 basemap.

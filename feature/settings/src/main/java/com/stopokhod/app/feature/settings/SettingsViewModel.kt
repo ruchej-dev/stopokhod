@@ -88,6 +88,10 @@ class SettingsViewModel
 
         fun setRouteDetail(detail: RouteDetail) = save { settings.setRouteDetail(detail) }
 
+        fun setCartoApiKey(key: String) = save { settings.setCartoApiKey(key) }
+
+        fun setGoogleApiKey(key: String) = save { settings.setGoogleApiKey(key) }
+
         fun clearCrashReport() = crashReporting.clear()
 
         /** Suggested file name for the system document picker. */

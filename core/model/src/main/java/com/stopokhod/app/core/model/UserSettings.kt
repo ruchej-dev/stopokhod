@@ -31,4 +31,8 @@ data class UserSettings(
     val mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
     /** How often the workout route writes a location point. */
     val routeDetail: RouteDetail = RouteDetail.NORMAL,
+    /** Optional user-provided CARTO Basemaps API key; empty when not configured. */
+    val cartoApiKey: String = "",
+    /** Optional user-provided Google Maps Platform API key (Map Tiles API). */
+    val googleApiKey: String = "",
 )

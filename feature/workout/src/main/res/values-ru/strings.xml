@@ -101,4 +101,20 @@
     <string name="route_map_route_length">Длина маршрута: %1$s км</string>
     <string name="route_map_legend_start">Старт</string>
     <string name="route_map_legend_finish">Финиш</string>
+    <string name="route_map_retry">Повторить</string>
+    <string name="route_map_api_key_needed">Для этой карты нужен API-ключ. Добавьте его в «Настройки → Карта».</string>
+    <string name="route_map_open_settings">Открыть настройки</string>
+    <string name="route_map_share">Поделиться маршрутом</string>
+    <string name="route_map_copy">Скопировать ссылку</string>
+    <string name="route_map_open_google">Google Карты</string>
+    <string name="route_map_open_yandex">Яндекс Карты</string>
+    <string name="route_share_body">Маршрут тренировки, %1$s км\nGoogle Карты: %2$s\nЯндекс Карты: %3$s\nOpenStreetMap: %4$s</string>
+    <string name="route_map_attribution_google">Картографические данные © Google</string>
+    <string name="route_map_save">Сохранить маршрут</string>
+    <string name="route_save_title">Сохранить маршрут</string>
+    <string name="route_save_name_label">Название маршрута</string>
+    <string name="route_save_name_default">Мой маршрут</string>
+    <string name="route_save_confirm">Сохранить</string>
+    <string name="route_save_success">Маршрут сохранён: %1$s</string>
+    <string name="route_save_error">Не удалось сохранить маршрут. Попробуйте ещё раз.</string>
 </resources>

@@ -111,6 +111,9 @@ class ProfileViewModelTest {
             MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
         var failNext = false
 
+        override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+        override val googleApiKey: StateFlow<String> = MutableStateFlow("")
+
         override suspend fun initialize() = Unit
 
         override suspend fun current(): UserSettings = settingsFlow.value
@@ -148,6 +151,10 @@ class ProfileViewModelTest {
         override suspend fun setAppIcon(icon: AppIcon) = write { it.copy(appIcon = icon) }
 
         override suspend fun setAppLanguage(language: AppLanguage) = write { it.copy(appLanguage = language) }
+
+        override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> = write { UserSettings() }
     }

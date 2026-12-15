@@ -31,6 +31,8 @@ internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage
         appLanguage = appLanguage.toDomain() ?: fallbackLanguage,
         mapProvider = mapProvider.toDomain(),
         routeDetail = routeDetail.toDomain(),
+        cartoApiKey = cartoApiKey,
+        googleApiKey = googleApiKey,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -48,6 +50,8 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setAppLanguage(appLanguage.toProtoVariant())
         .setMapProvider(mapProvider.toProtoVariant())
         .setRouteDetail(routeDetail.toProtoVariant())
+        .setCartoApiKey(cartoApiKey)
+        .setGoogleApiKey(googleApiKey)
         .build()
 
 internal fun AppLanguage.toProtoVariant(): AppLanguageVariant =
@@ -91,6 +95,7 @@ internal fun MapProvider.toProtoVariant(): MapProviderVariant =
         MapProvider.OPEN_TOPO_MAP -> MapProviderVariant.MAP_PROVIDER_VARIANT_OPEN_TOPO_MAP
         MapProvider.CARTO_LIGHT -> MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_LIGHT
         MapProvider.CARTO_DARK -> MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_DARK
+        MapProvider.GOOGLE_MAPS -> MapProviderVariant.MAP_PROVIDER_VARIANT_GOOGLE_MAPS
     }
 
 private fun MapProviderVariant.toDomain(): MapProvider =
@@ -98,6 +103,7 @@ private fun MapProviderVariant.toDomain(): MapProvider =
         MapProviderVariant.MAP_PROVIDER_VARIANT_OPEN_TOPO_MAP -> MapProvider.OPEN_TOPO_MAP
         MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_LIGHT -> MapProvider.CARTO_LIGHT
         MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_DARK -> MapProvider.CARTO_DARK
+        MapProviderVariant.MAP_PROVIDER_VARIANT_GOOGLE_MAPS -> MapProvider.GOOGLE_MAPS
         else -> MapProvider.OPEN_STREET_MAP
     }
 

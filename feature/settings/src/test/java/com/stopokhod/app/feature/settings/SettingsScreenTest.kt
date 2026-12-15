@@ -15,6 +15,7 @@ import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.MapProvider
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +46,8 @@ class SettingsScreenTest {
     private var exports = 0
     private var deletes = 0
     private var selectedLanguage: AppLanguage? = null
+    private var savedCartoKey: String? = null
+    private var savedGoogleKey: String? = null
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -60,6 +63,8 @@ class SettingsScreenTest {
                     onClearCrashReport = { clearedCrashes++ },
                     onExportCsv = { exports++ },
                     onDeleteAllData = { deletes++ },
+                    onCartoApiKeyChange = { savedCartoKey = it },
+                    onGoogleApiKeyChange = { savedGoogleKey = it },
                 )
             }
         }
@@ -70,7 +75,7 @@ class SettingsScreenTest {
         setState(SettingsUiState())
 
         rule.onNodeWithTag("settings_screen").assertIsDisplayed()
-        rule.onNodeWithTag("settings_language").assertIsDisplayed()
+        rule.onNodeWithTag("settings_language").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_icon_${AppIcon.DEFAULT.name}").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_today_steps").performScrollTo().assertIsDisplayed()
@@ -81,16 +86,35 @@ class SettingsScreenTest {
     fun `language options show the current choice and reach the callback`() {
         setState(SettingsUiState(appLanguage = AppLanguage.ENGLISH))
 
-        rule.onNodeWithTag("settings_language").assertIsDisplayed()
+        rule.onNodeWithTag("settings_language").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_language_RUSSIAN").performClick()
         assertEquals(AppLanguage.RUSSIAN, selectedLanguage)
+    }
+
+    @Test
+    fun `carto provider shows the api key field and saves the entered key`() {
+        setState(SettingsUiState(mapProvider = MapProvider.CARTO_LIGHT))
+
+        rule.onNodeWithTag("settings_map_api_key_missing").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_map_api_key_input").performScrollTo().performTextReplacement("my-key")
+        rule.onNodeWithTag("settings_map_api_key_save").performScrollTo().performClick()
+        assertEquals("my-key", savedCartoKey)
+    }
+
+    @Test
+    fun `google provider shows its own key field and link`() {
+        setState(SettingsUiState(mapProvider = MapProvider.GOOGLE_MAPS))
+
+        rule.onNodeWithTag("settings_map_GOOGLE_MAPS").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_map_api_key_help").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_map_api_key_link").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun `a failed language switch is visible`() {
         setState(SettingsUiState(languageChangeFailed = true))
 
-        rule.onNodeWithTag("settings_language_error").assertIsDisplayed()
+        rule.onNodeWithTag("settings_language_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test

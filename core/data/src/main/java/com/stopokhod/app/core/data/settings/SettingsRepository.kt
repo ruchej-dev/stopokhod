@@ -42,6 +42,12 @@ interface SettingsRepository {
 
     val routeDetail: StateFlow<RouteDetail>
 
+    /** User-provided CARTO Basemaps API key; empty when not configured. */
+    val cartoApiKey: StateFlow<String>
+
+    /** User-provided Google Maps Platform API key; empty when not configured. */
+    val googleApiKey: StateFlow<String>
+
     /** Imports legacy settings and restores the stored launcher icon; call once per process. */
     suspend fun initialize()
 
@@ -65,6 +71,10 @@ interface SettingsRepository {
     suspend fun setMapProvider(provider: MapProvider): Result<Unit>
 
     suspend fun setRouteDetail(detail: RouteDetail): Result<Unit>
+
+    suspend fun setCartoApiKey(key: String): Result<Unit>
+
+    suspend fun setGoogleApiKey(key: String): Result<Unit>
 
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>

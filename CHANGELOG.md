@@ -6,7 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Route map shows Africa / wrong tiles after opening**: the camera now waits for the workout
+  route loaded from the database and fits it instead of falling back to the world center; tiles
+  are fetched on the nearest integer zoom level so labels stay aligned with the route.
+- **Map tiles load reliably**: bounded parallel tile requests, OSM/OpenTopoMap subdomains,
+  automatic one-time retry and a Retry button in the offline notice; cached placeholder tiles
+  are isolated per API key.
+
 ### Added
+
+- **Map providers with user API keys**: CARTO Light/Dark and Google Maps (official Map Tiles
+  API) require your own key, entered in Settings → Map; the screen links to the key page,
+  explains the free tier/billing and stores the key only on the device. Route screen offers
+  Share, Copy link, open in Google Maps / Yandex Maps, and Save route as a named GPX file.
+- **Collapsible long texts** in Info and Settings (`Show more` / `Show less`), keeping the
+  screens compact at 100% and 200% font scale.
+- **Debug build only**: a "Map test routes" panel on the Workout tab adds two sample GPS routes
+  to history for testing the map, saving and sharing.
 
 - **Workout route map**: optional "Record route (GPS)" switch before a workout (needs location
   permission, off by default), a "Show route" button in session details that opens the recorded

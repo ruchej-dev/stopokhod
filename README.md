@@ -43,8 +43,10 @@ and the foreground notification uses the turtle-head silhouette in the status ba
   can turn on **Record route (GPS)** (optional,
   needs location permission) and, for a free workout, **Use GPS for distance and speed**;
   the saved session gets a **Show route** button that opens the recorded polyline on a map.
-  The map provider (OpenStreetMap, OpenTopoMap, CARTO Light/Dark — free tiles, no API keys)
-  and the route point frequency (economical/normal/detailed) are selected in Settings.
+  The map provider (OpenStreetMap, OpenTopoMap, CARTO Light/Dark, Google Maps; CARTO and
+  Google use your own API key entered in Settings → Map) and the route point frequency
+  (economical/normal/detailed) are selected in Settings. The route screen can share links,
+  copy them, open the route in Google Maps or Yandex Maps, and save it as a named GPX file.
 - **Profile** — editable personal parameters: daily step goal, step length, weight
   and sensitivity, set with sliders and saved immediately. Next to the step length slider there
   is a button that opens **step length calibration** (walk a known distance, repeat 2+ rounds,
@@ -402,5 +404,11 @@ feature requests are welcome via Issues regardless of donations.
 
 ## License
 
-Apache-2.0 — [`LICENSE`](LICENSE); attribution notices are in [`NOTICE`](NOTICE).
-Copyright 2026 Alexander Grigoryevich Vinogradov.
+Stopokhod is proprietary, source-available software distributed under the
+[`Stopokhod Non-Commercial License 1.0`](LICENSE). Personal, non-commercial use
+is permitted; commercial use, commercial copying, renaming and republication,
+and publication in any app store or marketplace are prohibited without the prior
+written permission of the copyright holder. Attribution notices are in
+[`NOTICE`](NOTICE).
+
+Copyright 2026 Alexander Grigoryevich Vinogradov. All rights reserved.

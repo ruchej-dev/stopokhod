@@ -46,7 +46,6 @@
     <string name="settings_delete_confirm_title">Delete all data?</string>
     <string name="settings_delete_confirm_body">Step history, settings, the chosen icon and diagnostics will be reset. This cannot be undone.</string>
     <string name="settings_section_map">Map</string>
-    <string name="settings_map_desc">The workout route is drawn on tiles of the selected provider. Tiles are fetched over the internet and cached on the device; no API key is needed. OpenStreetMap, OpenTopoMap and CARTO require attribution, which is shown on the map.</string>
     <string name="map_provider_osm">OpenStreetMap</string>
     <string name="map_provider_opentopo">OpenTopoMap</string>
     <string name="map_provider_carto_light">CARTO Light</string>
@@ -56,4 +55,12 @@
     <string name="route_detail_economy">Economical — every 10 s / 20 m</string>
     <string name="route_detail_normal">Normal — every 5 s / 10 m</string>
     <string name="route_detail_detailed">Detailed — every 2 s / 5 m</string>
+    <string name="settings_map_desc">The route is drawn on tiles of the selected map. Tiles load over the internet and are cached on this device. OpenStreetMap and OpenTopoMap work without a key; CARTO and Google Maps need your own free API key.</string>
+    <string name="map_provider_google">Google Maps</string>
+    <string name="settings_map_api_key_title">API key</string>
+    <string name="settings_map_api_key_label">Paste your API key</string>
+    <string name="settings_map_get_key">Get a key</string>
+    <string name="settings_map_api_key_missing">No key yet — the map will show an API-key notice instead of the map.</string>
+    <string name="settings_map_carto_key_help">CARTO Light and Dark require a free CARTO Basemaps key: no account is needed, the key arrives by email in about a minute, and non-commercial use is free up to 5 million tiles per month. The key is stored only on this device and sent only to CARTO.</string>
+    <string name="settings_map_google_key_help">Google Maps uses the official Google Map Tiles API. Create an API key in Google Cloud, enable billing and the Map Tiles API, then paste the key here. The key is stored only on this device and sent only to Google.</string>
 </resources>

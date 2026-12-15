@@ -12,6 +12,7 @@ import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
+import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
@@ -310,6 +311,13 @@ class SettingsViewModelTest {
                 Result.success(exportDays)
             }
 
+        override suspend fun exportRouteGpx(
+            documentUri: String,
+            name: String,
+            route: List<RoutePoint>,
+            startedAtEpochMs: Long,
+        ): Result<Unit> = Result.success(Unit)
+
         override suspend fun deleteAllData(): Result<Unit> {
             deletes++
             return if (failDelete) Result.failure(IOException("locked")) else Result.success(Unit)
@@ -361,6 +369,9 @@ class SettingsViewModelTest {
             return Result.success(Unit)
         }
 
+        override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+        override val googleApiKey: StateFlow<String> = MutableStateFlow("")
+
         override suspend fun initialize() = Unit
 
         override suspend fun current(): UserSettings = settingsFlow.value
@@ -393,6 +404,10 @@ class SettingsViewModelTest {
             if (failLanguage) return Result.failure(IllegalStateException("locale switch failed"))
             return write { it.copy(appLanguage = language) }
         }
+
+        override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> = write { UserSettings() }
     }

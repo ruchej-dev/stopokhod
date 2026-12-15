@@ -2,6 +2,7 @@ package com.stopokhod.app.feature.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,17 +10,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.stopokhod.app.core.designsystem.components.CollapsibleText
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
+
+private const val CARTO_KEY_URL = "https://carto.com/basemaps/apikey/"
+private const val GOOGLE_KEY_URL = "https://developers.google.com/maps/documentation/tile/get-api-key"
+private const val MAX_API_KEY_LENGTH = 200
 
 /** "Map" and "Route recording" sections of the settings screen. */
 @Composable
@@ -27,15 +42,16 @@ internal fun MapSettingsSection(
     state: SettingsUiState,
     onMapProviderSelect: (MapProvider) -> Unit,
     onRouteDetailSelect: (RouteDetail) -> Unit,
+    onCartoApiKeyChange: (String) -> Unit = {},
+    onGoogleApiKeyChange: (String) -> Unit = {},
 ) {
     SectionCard(
         title = stringResource(R.string.settings_section_map),
         modifier = Modifier.testTag("settings_map"),
     ) {
-        Text(
+        CollapsibleText(
             text = stringResource(R.string.settings_map_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            testTag = "settings_map_desc",
         )
         Spacer(Modifier.height(8.dp))
         MapProvider.entries.forEach { provider ->
@@ -46,16 +62,34 @@ internal fun MapSettingsSection(
                 onClick = { onMapProviderSelect(provider) },
             )
         }
+        if (state.mapProvider.requiresApiKey) {
+            Spacer(Modifier.height(8.dp))
+            MapApiKeyField(
+                provider = state.mapProvider,
+                storedKey =
+                    if (state.mapProvider == MapProvider.GOOGLE_MAPS) {
+                        state.googleApiKey
+                    } else {
+                        state.cartoApiKey
+                    },
+                onSave = {
+                    if (state.mapProvider == MapProvider.GOOGLE_MAPS) {
+                        onGoogleApiKeyChange(it)
+                    } else {
+                        onCartoApiKeyChange(it)
+                    }
+                },
+            )
+        }
     }
     Spacer(Modifier.height(12.dp))
     SectionCard(
         title = stringResource(R.string.settings_section_route),
         modifier = Modifier.testTag("settings_route"),
     ) {
-        Text(
+        CollapsibleText(
             text = stringResource(R.string.settings_route_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            testTag = "settings_route_desc",
         )
         Spacer(Modifier.height(8.dp))
         RouteDetail.entries.forEach { detail ->
@@ -65,6 +99,68 @@ internal fun MapSettingsSection(
                 tag = "settings_route_${detail.name}",
                 onClick = { onRouteDetailSelect(detail) },
             )
+        }
+    }
+}
+
+@Composable
+private fun MapApiKeyField(
+    provider: MapProvider,
+    storedKey: String,
+    onSave: (String) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val isGoogle = provider == MapProvider.GOOGLE_MAPS
+    var draft by rememberSaveable(provider, storedKey) { mutableStateOf(storedKey) }
+    val trimmed = draft.trim()
+    Text(
+        text = stringResource(R.string.settings_map_api_key_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.testTag("settings_map_api_key_title"),
+    )
+    Spacer(Modifier.height(4.dp))
+    CollapsibleText(
+        text =
+            stringResource(
+                if (isGoogle) {
+                    R.string.settings_map_google_key_help
+                } else {
+                    R.string.settings_map_carto_key_help
+                },
+            ),
+        testTag = "settings_map_api_key_help",
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = draft,
+        onValueChange = { draft = it.take(MAX_API_KEY_LENGTH) },
+        label = { Text(stringResource(R.string.settings_map_api_key_label)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("settings_map_api_key_input"),
+    )
+    if (storedKey.isBlank()) {
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_map_api_key_missing),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("settings_map_api_key_missing"),
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    Column(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = { onSave(trimmed) },
+            enabled = trimmed != storedKey,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_map_api_key_save"),
+        ) {
+            Text(stringResource(R.string.action_save), fontWeight = FontWeight.Normal)
+        }
+        TextButton(
+            onClick = { uriHandler.openUri(if (isGoogle) GOOGLE_KEY_URL else CARTO_KEY_URL) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_map_api_key_link"),
+        ) {
+            Text(stringResource(R.string.settings_map_get_key), fontWeight = FontWeight.Normal)
         }
     }
 }
@@ -98,6 +194,7 @@ internal fun MapProvider.titleRes(): Int =
         MapProvider.OPEN_TOPO_MAP -> R.string.map_provider_opentopo
         MapProvider.CARTO_LIGHT -> R.string.map_provider_carto_light
         MapProvider.CARTO_DARK -> R.string.map_provider_carto_dark
+        MapProvider.GOOGLE_MAPS -> R.string.map_provider_google
     }
 
 @StringRes

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.core.designsystem.components.CollapsibleText
 import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
@@ -88,32 +89,26 @@ fun InfoScreen(
 @Composable
 private fun HowItWorksSection(source: StepSourceType?) {
     SectionCard(title = stringResource(R.string.info_section_how_it_works)) {
-        Text(
+        CollapsibleText(
             text =
                 source?.let { stringResource(it.descriptionRes()) }
                     ?: stringResource(R.string.info_tracking_off_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            testTag = "info_source_desc",
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        CollapsibleText(
             text = stringResource(R.string.info_unused_sensors_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            testTag = "info_unused_sensors_note",
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        CollapsibleText(
             text = stringResource(R.string.info_history_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("info_history_note"),
+            testTag = "info_history_note",
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        CollapsibleText(
             text = stringResource(R.string.info_battery_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("info_battery_note"),
+            testTag = "info_battery_note",
         )
     }
 }
@@ -198,10 +193,9 @@ private fun AboutSection(
             modifier = Modifier.testTag("info_about_version"),
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        CollapsibleText(
             text = stringResource(R.string.info_about_update_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            testTag = "info_about_update_desc",
         )
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
@@ -298,10 +292,9 @@ private fun WorkoutHelpSection() {
             R.string.info_workout_map,
         ).forEachIndexed { index, textRes ->
             if (index > 0) Spacer(Modifier.height(8.dp))
-            Text(
+            CollapsibleText(
                 text = stringResource(textRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                testTag = "info_workout_help_$index",
             )
         }
     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_debug_title">Map test routes (debug only)</string>
+    <string name="workout_debug_body">Adds two sample workouts with GPS routes to history: a 2.5 km loop and a 6.2 km loop. Open a workout → Show route to test the map, save, sharing and external map links.</string>
+    <string name="workout_debug_add_routes">Add test routes</string>
+    <string name="workout_debug_routes_added">Test routes added to workout history.</string>
+    <string name="workout_debug_routes_failed">Could not add test routes.</string>
+</resources>

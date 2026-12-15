@@ -37,6 +37,7 @@ class WorkoutViewModel
         private val controller: WorkoutController,
         private val workouts: WorkoutRepository,
         private val settings: SettingsRepository,
+        private val debugRoutes: DebugRouteControls,
     ) : ViewModel() {
         private val local = MutableStateFlow(LocalState())
 
@@ -160,6 +161,9 @@ class WorkoutViewModel
         fun lap() = controller.lap()
 
         fun finishWorkout() = controller.finish()
+
+        /** Debug-only: adds two sample routes to history for testing the map UI. */
+        fun addTestRoutes() = debugRoutes.addTestRoutes()
 
         fun openSession(id: Long) {
             local.update { it.copy(selectedSessionId = id) }

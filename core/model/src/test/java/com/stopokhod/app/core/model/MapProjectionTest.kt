@@ -72,6 +72,31 @@ class MapProjectionTest {
     }
 
     @Test
+    fun `fractional zoom fetches integer zoom tiles aligned with the route`() {
+        val route = listOf(RoutePoint(55.7558, 37.6173, 0L), RoutePoint(55.7580, 37.6200, 10_000L))
+        val camera =
+            MapCamera(
+                centerX = MapProjection.lonToWorldX(37.6173),
+                centerY = MapProjection.latToWorldY(55.7558),
+                zoom = 15.4,
+            )
+
+        val viewport = MapProjection.viewport(camera, route, widthPx = 800, heightPx = 1200)
+
+        val point = viewport.routePoints.first()
+        val covering =
+            viewport.tiles.first { tile ->
+                point.x.toDouble() in tile.leftFraction..tile.rightFraction &&
+                    point.y.toDouble() in tile.topFraction..tile.bottomFraction
+            }
+        assertEquals(15, covering.tile.zoom)
+        val expectedX = (MapProjection.lonToWorldX(37.6173) * (1 shl 15)).toInt()
+        val expectedY = (MapProjection.latToWorldY(55.7558) * (1 shl 15)).toInt()
+        assertEquals(expectedX, covering.tile.x)
+        assertEquals(expectedY, covering.tile.y)
+    }
+
+    @Test
     fun `panning shifts the center in world coordinates`() {
         val camera = MapCamera(centerX = 0.5, centerY = 0.5, zoom = 4.0)
 

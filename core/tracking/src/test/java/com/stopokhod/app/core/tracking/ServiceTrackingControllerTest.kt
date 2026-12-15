@@ -150,6 +150,9 @@ class ServiceTrackingControllerTest {
                 flow.value = flow.value.copy(trackingPaused = value)
             }
 
+        override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+        override val googleApiKey: StateFlow<String> = MutableStateFlow("")
+
         override suspend fun initialize() = Unit
 
         override suspend fun current(): UserSettings = flow.value
@@ -181,6 +184,10 @@ class ServiceTrackingControllerTest {
 
         override suspend fun setAppLanguage(language: com.stopokhod.app.core.model.AppLanguage): Result<Unit> =
             Result.success(Unit)
+
+        override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
     }

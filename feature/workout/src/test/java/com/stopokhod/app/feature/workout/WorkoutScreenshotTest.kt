@@ -203,7 +203,10 @@ class WorkoutScreenshotTest {
                             ),
                         routeLengthKm = 1.25f,
                         durationMs = 900_000L,
-                        offline = true,
+                        offline = false,
+                        googleMapsUrl = "https://www.google.com/maps/dir/?api=1",
+                        yandexMapsUrl = "https://yandex.ru/maps/?rtext=55.75,37.60~55.76,37.63",
+                        openStreetMapUrl = "https://www.openstreetmap.org/directions",
                     ),
                 onBack = {},
             )

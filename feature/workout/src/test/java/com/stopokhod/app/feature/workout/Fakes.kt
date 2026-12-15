@@ -111,6 +111,9 @@ internal class FakeWorkoutSettings(
     val stepLengthChanges = mutableListOf<Float>()
     var failStepLength = false
 
+    override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
+    override val googleApiKey: StateFlow<String> = MutableStateFlow("")
+
     override suspend fun initialize() = Unit
 
     override suspend fun current(): UserSettings = flow.value
@@ -143,6 +146,10 @@ internal class FakeWorkoutSettings(
     override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
 
     override suspend fun setAppLanguage(language: AppLanguage): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
     override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
 }

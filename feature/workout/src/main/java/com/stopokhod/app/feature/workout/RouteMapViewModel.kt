@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.MapTileRepository
 import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
@@ -12,6 +13,9 @@ import com.stopokhod.app.core.model.MapCamera
 import com.stopokhod.app.core.model.MapProjection
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.MapTileRef
+import com.stopokhod.app.core.model.RouteGpx
+import com.stopokhod.app.core.model.RouteLinks
+import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,27 +50,48 @@ class RouteMapViewModel
         private val workouts: WorkoutRepository,
         private val settings: SettingsRepository,
         private val tiles: MapTileRepository,
+        private val dataManagement: DataManagement,
     ) : ViewModel() {
         private val local = MutableStateFlow(LocalState())
+        private var tileSource = settings.settings.value.let { it.mapProvider to apiKeyFor(it) }
 
         val uiState: StateFlow<RouteMapUiState> =
             combine(workouts.sessions, settings.settings, local) { sessions, userSettings, state ->
-                buildUiState(sessions, userSettings.mapProvider, state)
+                buildUiState(sessions, userSettings, state)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RouteMapUiState())
 
         init {
             viewModelScope.launch {
-                settings.mapProvider.drop(1).collect {
-                    local.update { state ->
-                        state.copy(bitmaps = emptyMap(), requested = emptySet(), failed = emptySet())
-                    }
+                // Sessions are loaded asynchronously from Room: fit the camera when the route arrives,
+                // not only on the first layout pass (otherwise the map stays at the world fallback).
+                workouts.sessions.collect {
+                    ensureCamera()
                     refreshTiles()
                 }
+            }
+            viewModelScope.launch {
+                settings.settings
+                    .map { it.mapProvider to apiKeyFor(it) }
+                    .drop(1)
+                    .collect { source ->
+                        if (source != tileSource) {
+                            tileSource = source
+                            local.update { state ->
+                                state.copy(bitmaps = emptyMap(), requested = emptySet(), failed = emptySet())
+                            }
+                            refreshTiles()
+                        }
+                    }
             }
         }
 
         fun load(sessionId: Long) {
-            local.update { it.copy(sessionId = sessionId) }
+            val state = local.value
+            if (state.sessionId != sessionId) {
+                local.update {
+                    LocalState(sessionId = sessionId, widthPx = state.widthPx, heightPx = state.heightPx)
+                }
+            }
             ensureCamera()
             refreshTiles()
         }
@@ -122,8 +148,43 @@ class RouteMapViewModel
             if (route.isEmpty() || state.widthPx <= 0 || state.heightPx <= 0) return
             val camera =
                 clampZoom(MapProjection.fitRoute(route, state.widthPx, state.heightPx), settings.mapProvider.value)
-            local.update { it.copy(camera = camera) }
+            local.update { it.copy(camera = camera, failed = emptySet()) }
             refreshTiles()
+        }
+
+        fun onRetryTiles() {
+            local.update { it.copy(failed = emptySet()) }
+            refreshTiles()
+        }
+
+        fun suggestedRouteFileName(name: String): String = RouteGpx.fileName(name)
+
+        /** Saves the current route as a named GPX file into the URI the user picked. */
+        fun saveRoute(
+            name: String,
+            documentUri: String,
+        ) {
+            val session = currentSession() ?: return
+            val trimmed = name.trim().ifEmpty { RouteGpx.DEFAULT_NAME }
+            viewModelScope.launch {
+                val result =
+                    dataManagement.exportRouteGpx(
+                        documentUri = documentUri,
+                        name = trimmed,
+                        route = session.route,
+                        startedAtEpochMs = session.startedAtEpochMs,
+                    )
+                local.update {
+                    it.copy(
+                        routeSavedName = if (result.isSuccess) trimmed else null,
+                        routeSaveFailed = result.isFailure,
+                    )
+                }
+            }
+        }
+
+        fun clearRouteSaveResult() {
+            local.update { it.copy(routeSavedName = null, routeSaveFailed = false) }
         }
 
         private fun currentSession(): WorkoutSession? =
@@ -133,12 +194,8 @@ class RouteMapViewModel
             val state = local.value
             if (state.camera != null || state.widthPx <= 0 || state.heightPx <= 0) return
             val route = currentSession()?.route.orEmpty()
-            val camera =
-                if (route.size > 1) {
-                    MapProjection.fitRoute(route, state.widthPx, state.heightPx)
-                } else {
-                    MapCamera(0.5, 0.5, 3.0)
-                }
+            if (route.size <= 1) return
+            val camera = MapProjection.fitRoute(route, state.widthPx, state.heightPx)
             local.update { it.copy(camera = clampZoom(camera, settings.mapProvider.value)) }
         }
 
@@ -146,8 +203,9 @@ class RouteMapViewModel
             val state = local.value
             val camera = state.camera ?: return
             val session = currentSession() ?: return
-            if (state.widthPx <= 0 || state.heightPx <= 0 || session.route.isEmpty()) return
-            val provider = settings.mapProvider.value
+            val userSettings = settings.settings.value
+            if (!canLoadTiles(state, session, userSettings)) return
+            val provider = userSettings.mapProvider
             val placements = MapProjection.viewport(camera, session.route, state.widthPx, state.heightPx).tiles
             val keys =
                 placements
@@ -158,22 +216,34 @@ class RouteMapViewModel
                     }
             if (keys.isEmpty()) return
             local.update { it.copy(requested = it.requested + keys) }
-            keys.forEach { key ->
-                viewModelScope.launch {
-                    val bytes = tiles.tile(key.provider, key.ref.zoom, key.ref.x, key.ref.y).getOrNull()
-                    val bitmap =
-                        bytes?.let { data ->
-                            withContext(Dispatchers.Default) {
-                                BitmapFactory.decodeByteArray(data, 0, data.size)?.asImageBitmap()
-                            }
+            keys.forEach(::loadTile)
+        }
+
+        private fun canLoadTiles(
+            state: LocalState,
+            session: WorkoutSession,
+            userSettings: UserSettings,
+        ): Boolean {
+            if (state.widthPx <= 0 || state.heightPx <= 0 || session.route.isEmpty()) return false
+            val provider = userSettings.mapProvider
+            return !provider.requiresApiKey || apiKeyFor(userSettings).isNotBlank()
+        }
+
+        private fun loadTile(key: TileKey) {
+            viewModelScope.launch {
+                val bytes = tiles.tile(key.provider, key.ref.zoom, key.ref.x, key.ref.y).getOrNull()
+                val bitmap =
+                    bytes?.let { data ->
+                        withContext(Dispatchers.Default) {
+                            BitmapFactory.decodeByteArray(data, 0, data.size)?.asImageBitmap()
                         }
-                    local.update { current ->
-                        current.copy(
-                            bitmaps = if (bitmap != null) current.bitmaps + (key to bitmap) else current.bitmaps,
-                            requested = current.requested - key,
-                            failed = if (bitmap == null) current.failed + key else current.failed,
-                        )
                     }
+                local.update { current ->
+                    current.copy(
+                        bitmaps = if (bitmap != null) current.bitmaps + (key to bitmap) else current.bitmaps,
+                        requested = current.requested - key,
+                        failed = if (bitmap == null) current.failed + key else current.failed,
+                    )
                 }
             }
         }
@@ -185,9 +255,11 @@ class RouteMapViewModel
 
         private fun buildUiState(
             sessions: List<WorkoutSession>,
-            provider: MapProvider,
+            userSettings: UserSettings,
             state: LocalState,
         ): RouteMapUiState {
+            val provider = userSettings.mapProvider
+            val missingApiKey = provider.requiresApiKey && apiKeyFor(userSettings).isBlank()
             val session = sessions.firstOrNull { it.id == state.sessionId }
             val route = session?.route.orEmpty()
             val camera = state.camera
@@ -213,6 +285,7 @@ class RouteMapViewModel
             val loading = state.requested.isNotEmpty()
             val offline =
                 !loading &&
+                    !missingApiKey &&
                     tileUi.isNotEmpty() &&
                     tileUi.all { it.bitmap == null } &&
                     resources.all { TileKey(provider, it.tile) in state.failed }
@@ -232,8 +305,20 @@ class RouteMapViewModel
                 durationMs = session?.activeDurationMs ?: 0L,
                 loadingTiles = loading,
                 offline = offline,
+                missingApiKey = missingApiKey,
+                routeSavedName = state.routeSavedName,
+                routeSaveFailed = state.routeSaveFailed,
+                googleMapsUrl = RouteLinks.googleMapsUrl(route),
+                yandexMapsUrl = RouteLinks.yandexMapsUrl(route),
+                openStreetMapUrl = RouteLinks.openStreetMapUrl(route),
             )
         }
+
+        private fun apiKeyFor(userSettings: UserSettings): String =
+            when (userSettings.mapProvider) {
+                MapProvider.GOOGLE_MAPS -> userSettings.googleApiKey
+                else -> userSettings.cartoApiKey
+            }
 
         private data class LocalState(
             val sessionId: Long = 0L,
@@ -243,6 +328,8 @@ class RouteMapViewModel
             val bitmaps: Map<TileKey, ImageBitmap> = emptyMap(),
             val requested: Set<TileKey> = emptySet(),
             val failed: Set<TileKey> = emptySet(),
+            val routeSavedName: String? = null,
+            val routeSaveFailed: Boolean = false,
         )
 
         private companion object {

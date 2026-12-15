@@ -36,4 +36,10 @@ data class RouteMapUiState(
     val durationMs: Long = 0L,
     val loadingTiles: Boolean = false,
     val offline: Boolean = false,
+    val missingApiKey: Boolean = false,
+    val routeSavedName: String? = null,
+    val routeSaveFailed: Boolean = false,
+    val googleMapsUrl: String? = null,
+    val yandexMapsUrl: String? = null,
+    val openStreetMapUrl: String? = null,
 )

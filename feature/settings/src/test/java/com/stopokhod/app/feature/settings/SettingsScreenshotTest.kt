@@ -67,6 +67,23 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    fun `settings map api key section`() {
+        rule.setContent {
+            SettingsThemed(dark = false, fontScale = 1f) {
+                SettingsScreen(
+                    state = SettingsUiState(mapProvider = com.stopokhod.app.core.model.MapProvider.CARTO_LIGHT),
+                    onBack = {},
+                    onAppIconSelect = {},
+                    onSetTodaySteps = {},
+                )
+            }
+        }
+        rule.onNodeWithTag("settings_map_api_key_input").performScrollTo()
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("settings_en_light_map_key.png")
+    }
+
+    @Test
     fun `settings diagnostics with a crash report`() {
         rule.setContent {
             SettingsThemed(dark = false, fontScale = 1f) {

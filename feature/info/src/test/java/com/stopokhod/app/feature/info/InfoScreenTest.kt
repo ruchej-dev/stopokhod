@@ -110,4 +110,18 @@ class InfoScreenTest {
             .assertIsDisplayed()
         rule.onNodeWithTag("info_open_release").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun `a long help paragraph expands on demand`() {
+        setState(InfoUiState(capabilities = capabilities))
+
+        val toggle = rule.onNodeWithTag("info_workout_help_4_toggle").performScrollTo()
+        toggle.assertIsDisplayed()
+        toggle.performClick()
+        rule
+            .onNodeWithText(
+                context.getString(com.stopokhod.app.core.designsystem.R.string.action_show_less),
+            ).performScrollTo()
+            .assertIsDisplayed()
+    }
 }

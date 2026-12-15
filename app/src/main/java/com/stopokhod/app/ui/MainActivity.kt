@@ -1,11 +1,17 @@
 package com.stopokhod.app.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import com.stopokhod.app.R
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
@@ -75,6 +82,9 @@ class MainActivity : AppCompatActivity() {
                     onOpenTodayHandled = { openToday = false },
                     openWorkout = openWorkout,
                     onOpenWorkoutHandled = { openWorkout = false },
+                    onShareText = ::shareText,
+                    onCopyText = ::copyText,
+                    onOpenUrl = ::openUrl,
                 )
             }
         }
@@ -153,5 +163,35 @@ class MainActivity : AppCompatActivity() {
 
     private fun startTrackingIfAllowed() {
         lifecycleScope.launch { trackingController.startIfAllowed() }
+    }
+
+    private fun shareText(text: String) {
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+        startActivity(Intent.createChooser(send, getString(R.string.route_share_chooser)))
+    }
+
+    private fun copyText(text: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.route_clip_label), text))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, R.string.route_copied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No activity can open the route link", e)
+            Toast.makeText(this, R.string.route_open_error, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private companion object {
+        const val TAG = "MainActivity"
     }
 }
