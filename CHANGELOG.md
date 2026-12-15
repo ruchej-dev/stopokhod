@@ -4,10 +4,21 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-15
 
 ### Fixed
 
+- **Light-theme contrast and palette**: the brand orange used for text and primary buttons was
+  2.6:1 on white; the light theme now uses a darker primary (5.18:1) and a complete Material 3
+  color scheme (warm containers, surfaces, outlines, error roles) instead of default purple tones.
+  Dark-theme screenshot goldens render on the real background and hardcoded map-footer colors are gone.
+- **Permission card after onboarding**: skipping the first-run explanation no longer sends the
+  user to system settings; the card asks for the permission until it is permanently denied.
+- **Save errors** in Settings and Profile are shown as snackbars instead of an off-screen line at
+  the top of the scroll.
+- **Calendar accessibility**: cells have 48 dp touch targets and GOAL days add a dot, not only
+  color; the first day of the week follows the locale.
+- **Compact 2×1 widget** no longer overlaps steps and percent on five-digit counts.
 - **Route map shows Africa / wrong tiles after opening**: the camera now waits for the workout
   route loaded from the database and fits it instead of falling back to the world center; tiles
   are fetched on the nearest integer zoom level so labels stay aligned with the route.
@@ -17,6 +28,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ThemeContrastTest` (WCAG AA regression), `PermissionUiStateTest` and updated Compose/screenshot
+  tests; all Roborazzi goldens, README screenshots and Play screenshots refreshed.
 - **Map providers with user API keys**: CARTO Light/Dark and Google Maps (official Map Tiles
   API) require your own key, entered in Settings → Map; the screen links to the key page,
   explains the free tier/billing and stores the key only on the device. Route screen offers
@@ -27,7 +40,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   screens compact at 100% and 200% font scale.
 - **Debug build only**: a "Map test routes" panel on the Workout tab adds two sample GPS routes
   to history for testing the map, saving and sharing.
-
 - **Workout route map**: optional "Record route (GPS)" switch before a workout (needs location
   permission, off by default), a "Show route" button in session details that opens the recorded
   polyline on a map with pan/zoom/fit, start/finish markers and provider attribution. Map
@@ -65,6 +77,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Design system**: full Material 3 type scale, spacing tokens, flat tonal cards and tiles, a
+  bar-chart Report tab icon, adaptive content width on large screens, and `SwitchRow` rows that
+  toggle on the whole touch target; sliders expose formatted values to TalkBack.
+- **Today**: the progress ring opens Profile to change the goal; today's steps can be edited on
+  the screen; the permission banner is compact; tracking has a status dot; the history note only
+  appears on a zero-step day; the manual-steps section moved out of Settings.
+- **Report**: exclusive empty state with an "Open Today" CTA, one combined "Best day · date"
+  tile, the always-empty average speed tile removed, the zero-step-days toggle next to the day
+  list, a goal line on the week chart, and locale-aware calendar columns.
+- **Workout**: pause/finish are pinned to the bottom during an active session, live metrics show
+  four key values, distance and speed are separate sparklines with units, details drop duplicate
+  lap length and the unit toggle moved into the chart card, history dates are shorter.
+- **Route map**: labelled Share and Save buttons plus an overflow menu (copy link, Google Maps,
+  Yandex Maps), legend dots, a duration label and a theme-aware attribution plate.
+- **Settings and Health Connect**: grouped sections (Appearance, Data and privacy, collapsible
+  Map and route, Diagnostics), data actions as labelled rows with a separate danger row, and a
+  sync switch with tonal result messages.
+- **Profile and Info**: Profile is a hub with Settings/Help rows, collapsed Sensitivity and
+  calibration at the end of the parameter card; Info drops unused sensor rows and shortens help
+  texts; onboarding cards got icons and a footer.
 - **Workout**: the bottom-navigation tab and the workout notification now use a monochrome
   running-turtle silhouette legible at 24dp instead of the play triangle.
 - **Settings**: the reset-today button is replaced by a **Today's steps** section that shows the
