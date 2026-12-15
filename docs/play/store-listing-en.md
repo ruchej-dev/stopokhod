@@ -30,8 +30,13 @@ FEATURES
   icons and calories, and the last 30 days as a list.
 • Profile: your personal parameters (daily goal, step length, weight, sensitivity) with sliders.
 • Info: how steps are counted, phone sensor capabilities, app version and update check.
-• Settings: UI language (English / Русский), launcher icon, crash reports and analytics
-  opt-in, plus data export and deletion.
+• Workout: Free and Laps sessions with exact lap distance/speed, GPS lap measurement,
+  route recording on a map, session names, full history with a month calendar, swipe between
+  sessions and a remembered start plan.
+• Settings: UI language (English / Русский), distance units (km/m), launcher icon, map
+  providers, Health Connect, crash reports and analytics opt-in.
+• Data: CSV / JSON / GPX export, CSV import, workout trash with 1–7 day recovery, storage
+  summary, cleanup by period and full data reset.
 • Four launcher icons to choose from.
 • English and Russian, light and dark theme, large font support.
 
@@ -40,8 +45,9 @@ PRIVACY FIRST
   only network request and runs only when you tap it.
 • Step history and settings stay on the device; Android cloud backup can copy them to your own
   device backup.
-• Export your whole history to CSV whenever you want.
-• Delete all data in one tap in Settings → Data.
+• Export steps as CSV, the complete bundle as JSON or routes as GPX whenever you want.
+• Deleted workouts stay in the trash (1–7 days) and can be restored; old periods can be
+  cleaned explicitly, or delete all data in one confirmed action in Settings → Data.
 • Optional local crash reports stay on the device and can be turned off.
 
 NOTES

@@ -13,9 +13,11 @@ and the foreground notification uses the turtle-head silhouette in the status ba
 - **minSdk 26, targetSdk 36**
 - **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads; the only network request is the optional GitHub update check)
 
-| Today | Report | Profile | Settings |
-|---|---|---|---|
-| ![](docs/screenshot-today.png) | ![](docs/screenshot-report.png) | ![](docs/screenshot-profile.png) | ![](docs/screenshot-settings.png) |
+| Today | Report | Profile |
+|---|---|---|
+| ![](docs/screenshot-today.png) | ![](docs/screenshot-report.png) | ![](docs/screenshot-profile.png) |
+| **Workout** | **Settings** | **Data deletion & trash** |
+| ![](docs/screenshot-workout.png) | ![](docs/screenshot-settings.png) | ![](docs/screenshot-data.png) |
 
 > **Status:** prototype → product. Planning documents are written in Russian:
 > [`docs/AUDIT.md`](docs/AUDIT.md) — current-state audit,
@@ -48,6 +50,12 @@ and the foreground notification uses the turtle-head silhouette in the status ba
   Google use your own API key entered in Settings → Map) and the route point frequency
   (economical/normal/detailed) are selected in Settings. The route screen can share links,
   copy them, open the route in Google Maps or Yandex Maps, and save it as a named GPX file.
+  The Workout tab shows the last 20 sessions and **Whole history** opens a month calendar with
+  only the days that have workouts. Sessions can be renamed (⋮ → Rename), distances switch
+  between km and m, deleting moves a session to the **trash** (restorable for 1–7 days in
+  Settings → Delete data), and swiping in session details moves between sessions while the
+  header stays fixed. The selected plan (kind, lap length, auto laps, goal, route and GPS
+  switches) is remembered between launches.
 - **Profile** — editable personal parameters: daily step goal, step length, weight
   and sensitivity, set with sliders and saved immediately. Next to the step length slider there
   is a button that opens **step length calibration** (walk a known distance, repeat 2+ rounds,
@@ -55,8 +63,9 @@ and the foreground notification uses the turtle-head silhouette in the status ba
 - **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone
   capabilities (which sensors exist), the app version and a GitHub update check.
 - **Settings** (gear icon in the header) — UI language (English / Русский), app icon
-  choice, manual correction of today's step count, CSV export, "delete all data" and
-  local diagnostics.
+  choice, distance units (km/m), map and route providers, Health Connect, local diagnostics
+  and **Data**: CSV / JSON / GPX export, CSV import, and **Delete data** (storage summary,
+  cleanup by period, trash, retention 1–7 days and full reset).
 - **Home-screen widgets** — a square 2×2 tile with a full-size progress ring and today's
   steps, goal and percent on a translucent inner disc, plus a compact 2×1 tile with a large
   step count and a small percent on a slightly translucent plate; the area outside stays
@@ -124,10 +133,16 @@ attribution. The **Settings → Route recording** option controls how often poin
 switch replaces step-based estimates with GPS; Laps mode always keeps exact lap distance and
 speed. Help on all of this is in the Info screen.
 
-Finished sessions are stored in Room with kind, lap length, goal, laps, chart samples and,
-when recorded, route points, and are shown in history. The foreground service unregisters the sensors as soon as the
-session is paused or finished. Free-workout distance and instantaneous speed are step-based
-estimates unless the GPS switch is on; lap measurement uses GPS only and is not saved to history.
+Recorded GPS routes are filtered for inaccurate or impossible points and smoothed with a
+Kalman/RTS corrector (enabled by default, switchable in Settings → Map); the smoothed line is
+used for display, GPS distance/speed and charts, while the raw points are preserved and both
+are included in JSON export.
+
+Finished sessions are stored in Room with kind, lap length, goal, laps, chart samples, an
+optional name and, when recorded, route points, and are shown in history. The foreground
+service unregisters the sensors as soon as the session is paused or finished. Free-workout
+distance and instantaneous speed are step-based estimates unless the GPS switch is on; lap
+measurement uses GPS only and is not saved to history.
 
 **Step length calibration** asks the user to enter a known distance in meters, walks and
 counts steps, and derives `step length = distance / steps`. At least two rounds are
@@ -387,9 +402,13 @@ device IP.
   report.
 - **Analytics** is off by default and opt-in only; there is no analytics backend.
   When enabled it records four coarse local event names without payloads.
-- **Export and deletion** live in **Settings → Data**: export the full step history as
-  CSV through the system document picker, or delete all data (history, settings,
-  launcher icon, diagnostics and legacy files) after a confirmation dialog.
+- **Export and deletion** live in **Settings → Data**: export the step history as CSV, the
+  complete bundle (settings, steps, workouts with laps, samples and raw/corrected routes) as
+  versioned JSON ([`docs/PROTOCOL.md`](docs/PROTOCOL.md)), or all routes as GPX through the
+  system document picker. Workout deletion is a soft delete into the trash (1–7 days), and
+  **Delete data** offers a storage summary, cleanup by year/month/“older than N years” and a
+  full reset (history, workouts, trash, settings, launcher icon, diagnostics and legacy files)
+  after confirmation; nothing is deleted silently.
 - **Update check** lives in **Info → About** and runs only when you tap it; see
   [`docs/RELEASING.md`](docs/RELEASING.md).
 

@@ -9,7 +9,7 @@ explicitly starts in **Info → About**; everything else stays on the device.
 | Data | Where | Why |
 |---|---|---|
 | Daily step counts (last 365 days) | Room database (`steps_day`) | Today screen, weekly and monthly report |
-| Workout sessions (start/end, steps, distance, speed, laps, chart samples) | Room database (`workout_session`, `workout_lap`, `workout_sample`) | Workout tab history; stays on the device |
+| Workout sessions (start/end, steps, distance, speed, laps, chart samples, optional user-given name, trash timestamp while deleted) | Room database (`workout_session`, `workout_lap`, `workout_sample`) | Workout tab history, trash and export; stays on the device |
 | Workout route points (latitude, longitude, elapsed time, accuracy), only when the user enables route recording | Room database (`workout_track_point`) | Show the route on the map; stays on the device |
 | Cached map tiles (images only) | App-private cache directory `files/map-tiles` | Offline route map; cleared by "Delete all data" |
 | Profile (goal, weight, step length, sensitivity) and Settings (icon, language, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
@@ -112,20 +112,24 @@ database (`stopokhod.db`, including recorded route points when present) and the 
 
 ## Export and deletion
 
-**Settings → Data → Export CSV** saves the full step history (date and step count per day) to a
-file the user picks through the system document picker (`text/csv`). The app writes only to that
+**Settings → Data** exports only where the user chooses through the system document picker:
+CSV (date and step count per day), JSON (settings, steps, workout sessions with laps, chart
+samples, raw and corrected routes and correction stats — see `docs/PROTOCOL.md`) and GPX (all
+recorded routes, or one named route from session details). The app writes only to the selected
 document; it has no storage permissions.
 
-**Settings → Data → Delete all data** wipes the daily step history, the workout history (sessions,
-laps, chart samples and recorded route points), the cached map tiles, settings, the launcher icon
-choice, diagnostics and legacy files after a confirmation dialog.
+Workout deletion is a soft delete: **Settings → Delete data** keeps deleted sessions in the
+trash for 1–7 days (default 7) so they can be restored, then purges them automatically. The
+same screen offers an explicit cleanup by year, month or “older than N years” for steps and
+workouts, with a preview of what will be deleted. Nothing is deleted silently except expired
+trash entries and the documented 365-day step-history cap.
 
-**Settings → Data → Delete all data** (with a confirmation dialog) removes:
+**Settings → Delete data → Delete all data** (with a confirmation dialog) removes:
 
 - the step history database (`steps_day` and `meta` tables);
-- all settings, returning them to defaults, including the launcher icon;
-- the local crash report;
-- the legacy `step_store.xml` / `settings.xml` files, if any.
+- the workout history (sessions, laps, chart samples, recorded route points and the trash),
+  the cached map tiles, settings (including the remembered workout plan), the launcher icon
+  choice, diagnostics and legacy files.
 
 No step history or settings are shared with anyone and there is no server that receives them;
 the only outbound request is the GitHub update check described above. Uninstalling the app also
