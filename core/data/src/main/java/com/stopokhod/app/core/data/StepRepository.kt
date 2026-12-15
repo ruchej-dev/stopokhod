@@ -3,6 +3,7 @@ package com.stopokhod.app.core.data
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
 import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalDate
 
 /**
  * Single owner of today's steps and of the per-day history.
@@ -42,6 +43,25 @@ interface StepRepository {
      * so subsequent sensor events continue counting from the new value instead of jumping.
      */
     fun setTodaySteps(steps: Int)
+
+    /**
+     * Sets the step count of one calendar day: manual correction or a single imported day
+     * (docs/REFACTOR_PLAN.md R6.7).
+     *
+     * For today the live counter is updated too, so the change is visible immediately; the raw
+     * sensor baseline is kept so following sensor events continue from the new value. Future days
+     * are rejected.
+     */
+    suspend fun setDaySteps(
+        date: LocalDate,
+        steps: Int,
+    ): Result<Unit>
+
+    /**
+     * Overwrites the stored rows for [days] (CSV import); returns the number of written days.
+     * Future days are rejected.
+     */
+    suspend fun importDays(days: List<StepDay>): Result<Int>
 
     /** Deletes the whole step history and resets today's live counter to zero. */
     suspend fun deleteAll(): Result<Unit>

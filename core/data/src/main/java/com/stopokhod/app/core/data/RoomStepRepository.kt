@@ -163,6 +163,80 @@ class RoomStepRepository
         }
 
         /**
+         * Sets one day's step count: today's live counter changes immediately, a past day is
+         * written straight to the store under the same lock as the periodic writer.
+         */
+        override suspend fun setDaySteps(
+            date: LocalDate,
+            steps: Int,
+        ): Result<Unit> {
+            val today = clock.today()
+            if (date.isAfter(today)) {
+                return Result.failure(IllegalArgumentException("Cannot set steps for a future day: $date"))
+            }
+            val safeSteps = steps.coerceIn(0, StepDay.MAX_STEPS_PER_DAY)
+            val isToday = date == today
+            if (isToday) {
+                syncDay()
+                synchronized(lock) {
+                    _today.value = _today.value.copy(steps = safeSteps)
+                }
+            }
+            return persistMutex.withLock {
+                if (isToday) {
+                    val pending: Snapshot
+                    synchronized(lock) { pending = Snapshot(today = _today.value, lastRaw = lastRaw) }
+                    val saved = store.persist(closed = emptyList(), today = pending.today, lastRaw = pending.lastRaw)
+                    if (saved) {
+                        synchronized(lock) { lastWritten = pending }
+                        Result.success(Unit)
+                    } else {
+                        Result.failure(IllegalStateException("Cannot save steps for $date"))
+                    }
+                } else {
+                    val saved = store.writeDays(listOf(StepDay(date, safeSteps)))
+                    if (saved) {
+                        Result.success(Unit)
+                    } else {
+                        Result.failure(IllegalStateException("Cannot save steps for $date"))
+                    }
+                }
+            }
+        }
+
+        /** Overwrites stored rows for imported days; today's live counter follows an imported today. */
+        override suspend fun importDays(days: List<StepDay>): Result<Int> {
+            if (days.isEmpty()) return Result.success(0)
+            val today = clock.today()
+            val future = days.firstOrNull { it.date.isAfter(today) }
+            if (future != null) {
+                return Result.failure(IllegalArgumentException("Cannot import a future day: ${future.date}"))
+            }
+            val clamped =
+                days
+                    .associate { it.date to it.steps.coerceIn(0, StepDay.MAX_STEPS_PER_DAY) }
+                    .map { StepDay(it.key, it.value) }
+                    .sortedBy { it.date }
+            val todayRow = clamped.firstOrNull { it.date == today }
+            if (todayRow != null) {
+                syncDay()
+                synchronized(lock) {
+                    _today.value = _today.value.copy(steps = todayRow.steps)
+                }
+            }
+            return persistMutex.withLock {
+                val saved = store.writeDays(clamped)
+                if (!saved) {
+                    return@withLock Result.failure(IllegalStateException("Cannot import ${clamped.size} days"))
+                }
+                if (todayRow != null) {
+                    synchronized(lock) { lastWritten = Snapshot(today = _today.value, lastRaw = lastRaw) }
+                }
+                Result.success(clamped.size)
+            }
+        }
+
+        /**
          * Deletes the whole history and resets the live counter to a clean day.
          *
          * The wipe runs under the writer mutex, then the "already written" snapshot is set to the

@@ -1,8 +1,8 @@
 package com.stopokhod.app.feature.report
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +28,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatWeekdayShort
+import java.time.LocalDate
 
 @Composable
 fun WeeklyChart(

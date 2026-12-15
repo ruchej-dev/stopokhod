@@ -8,6 +8,7 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -77,11 +78,19 @@ data class ReportUiState(
     val calendar: ImmutableList<CalendarCell> = persistentListOf(),
     val weekTotal: Int = 0,
     val weekAverage: Int = 0,
+    /** Average cadence of all saved workouts in steps per minute; null when there are none. */
+    val averageCadenceSpm: Int? = null,
     val bestDay: ReportDay? = null,
     /** True when there is not a single recorded step in the visible month. */
     val isEmpty: Boolean = false,
     /** Day picked by tapping a bar, a calendar cell or a row; null when the sheet is closed. */
     val selectedDay: DayDetail? = null,
+    /** True when the last manual correction of the selected day could not be saved. */
+    val selectedDaySaveFailed: Boolean = false,
+    /** True when the 30-day list also shows days with zero steps. */
+    val showEmptyDays: Boolean = false,
+    /** The days rendered in the 30-day list: [month] without zero-step days unless enabled. */
+    val visibleMonth: ImmutableList<ReportBar> = persistentListOf(),
 )
 
 /**
@@ -92,19 +101,23 @@ fun StepReport.toUiState(
     goal: Goal,
     weight: Weight,
     stepLength: StepLength,
+    showEmptyDays: Boolean = false,
 ): ReportUiState {
     val chartMax = maxOf(week.maxOfOrNull { it.steps } ?: 0, goal.steps).coerceAtLeast(1)
     val monthMax = month.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
+    val monthBars = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList()
 
     return ReportUiState(
         week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) }.toImmutableList(),
-        month = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList(),
+        month = monthBars,
         topDays = month.topDays(goal = goal, weight = weight, stepLength = stepLength),
         calendar = month.calendar(goal = goal, weight = weight, stepLength = stepLength),
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,
         isEmpty = weekTotal == 0 && month.all { it.steps == 0 },
+        showEmptyDays = showEmptyDays,
+        visibleMonth = if (showEmptyDays) monthBars else monthBars.filter { it.steps > 0 }.toImmutableList(),
     )
 }
 
@@ -136,6 +149,15 @@ fun dayDetailOf(
         percent = metrics.percent,
         goalSteps = goal.steps,
     )
+}
+
+/** Average cadence across saved workout sessions, weighted by their active duration. */
+internal fun averageCadenceSpm(sessions: List<WorkoutSession>): Int? {
+    val timed = sessions.filter { it.activeDurationMs > 0L }
+    val totalDurationMs = timed.sumOf { it.activeDurationMs }
+    if (timed.isEmpty() || totalDurationMs <= 0L) return null
+    val totalSteps = timed.sumOf { it.steps.toLong() }
+    return (totalSteps * MILLIS_PER_MINUTE / totalDurationMs).toInt()
 }
 
 /** The three busiest days with at least one step; a tie is resolved in favour of the later day. */
@@ -214,3 +236,4 @@ private const val TOP_DAYS_COUNT = 3
 private const val DAYS_IN_WEEK = 7
 private const val HALF_GOAL_PERCENT = 50
 private const val FULL_GOAL_PERCENT = 100
+private const val MILLIS_PER_MINUTE = 60_000L

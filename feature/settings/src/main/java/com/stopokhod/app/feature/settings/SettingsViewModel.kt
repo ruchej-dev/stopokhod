@@ -10,6 +10,7 @@ import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
+import com.stopokhod.app.core.model.StepDay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,6 +54,14 @@ class SettingsViewModel
                     dataAction = localState.dataAction,
                     languageChangeFailed = localState.languageChangeFailed,
                     todaySteps = today.steps,
+                    pendingImport =
+                        localState.pendingImport?.let { days ->
+                            ImportPreview(
+                                days = days.size,
+                                firstDate = days.first().date,
+                                lastDate = days.last().date,
+                            )
+                        },
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
@@ -113,6 +122,50 @@ class SettingsViewModel
             }
         }
 
+        /** Reads and validates a picked CSV; the screen confirms before anything is written. */
+        fun importCsv(documentUri: String) {
+            viewModelScope.launch {
+                val result = dataManagement.readHistoryCsv(documentUri)
+                local.update { state ->
+                    result.fold(
+                        onSuccess = { days ->
+                            // Sorted by the parser, so the first and last dates bound the range.
+                            state.copy(pendingImport = days, dataAction = DataActionState())
+                        },
+                        onFailure = {
+                            state.copy(
+                                pendingImport = null,
+                                dataAction = DataActionState(importFailed = true),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        /** Writes the confirmed import into the step history. */
+        fun confirmImport() {
+            val days = local.value.pendingImport ?: return
+            viewModelScope.launch {
+                val result = steps.importDays(days)
+                local.update { state ->
+                    state.copy(
+                        pendingImport = null,
+                        dataAction =
+                            DataActionState(
+                                importFailed = result.isFailure,
+                                importedDays = result.getOrNull(),
+                            ),
+                    )
+                }
+            }
+        }
+
+        /** Closes the import confirmation without writing anything. */
+        fun cancelImport() {
+            local.update { it.copy(pendingImport = null) }
+        }
+
         /** Deletes all user data; the screen asks for confirmation before calling this. */
         fun deleteAllData() {
             viewModelScope.launch {
@@ -153,6 +206,7 @@ class SettingsViewModel
             val iconChangeFailed: Boolean = false,
             val languageChangeFailed: Boolean = false,
             val dataAction: DataActionState = DataActionState(),
+            val pendingImport: List<StepDay>? = null,
         )
 
         private companion object {

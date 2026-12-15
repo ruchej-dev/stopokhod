@@ -79,6 +79,46 @@ class DataManagementTest {
         )
 
     @Test
+    fun `a csv export can be read back for import`() =
+        runTest {
+            val file = File(tempFolder.root, "history.csv")
+            file.writeText("date,steps\r\n2024-05-13,1500\r\n2024-05-14,2500\r\n")
+
+            val result = management().readHistoryCsv(Uri.fromFile(file).toString())
+
+            assertEquals(
+                listOf(
+                    StepDay(LocalDate.of(2024, 5, 13), 1_500),
+                    StepDay(LocalDate.of(2024, 5, 14), 2_500),
+                ),
+                result.getOrThrow(),
+            )
+        }
+
+    @Test
+    fun `a broken csv is rejected without touching the history`() =
+        runTest {
+            val file = File(tempFolder.root, "broken.csv")
+            file.writeText("date,steps\r\nnot-a-date,10\r\n")
+
+            val result = management().readHistoryCsv(Uri.fromFile(file).toString())
+
+            assertTrue(result.isFailure)
+            assertTrue(dao.stored().isEmpty())
+        }
+
+    @Test
+    fun `a csv with future dates is rejected`() =
+        runTest {
+            val file = File(tempFolder.root, "future.csv")
+            file.writeText("date,steps\r\n2024-05-16,1000\r\n")
+
+            val result = management().readHistoryCsv(Uri.fromFile(file).toString())
+
+            assertTrue(result.isFailure)
+        }
+
+    @Test
     fun `the suggested file name carries the export date`() {
         assertEquals("stopokhod-history-2024-05-15.csv", management().suggestedExportFileName())
     }
@@ -222,6 +262,10 @@ class DataManagementTest {
 
         override fun setTodaySteps(steps: Int) = Unit
 
+        override suspend fun setDaySteps(date: LocalDate, steps: Int): Result<Unit> = Result.success(Unit)
+
+        override suspend fun importDays(days: List<StepDay>): Result<Int> = Result.success(days.size)
+
         override suspend fun deleteAll(): Result<Unit> {
             deletes++
             return if (failDelete) Result.failure(IOException("disk locked")) else Result.success(Unit)
@@ -234,8 +278,6 @@ class DataManagementTest {
         var failDelete = false
 
         override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
-
-        override suspend fun delete(id: Long): Result<Unit> = Result.success(Unit)
 
         override suspend fun deleteAll(): Result<Unit> {
             deletes++
@@ -269,6 +311,7 @@ class DataManagementTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val showEmptyDays: StateFlow<Boolean> = MutableStateFlow(false)
         override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
             MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
         override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
@@ -310,6 +353,8 @@ class DataManagementTest {
         override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> = Result.success(Unit)
 
         override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
 

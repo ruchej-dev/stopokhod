@@ -37,4 +37,6 @@ data class UserSettings(
     val googleApiKey: String = "",
     /** True once the first-run explanation of permissions and battery settings was finished. */
     val onboardingCompleted: Boolean = false,
+    /** True when the report's 30-day list also shows days with zero steps. */
+    val showEmptyDays: Boolean = false,
 )

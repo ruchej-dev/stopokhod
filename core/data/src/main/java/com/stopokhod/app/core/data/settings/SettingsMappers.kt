@@ -34,6 +34,7 @@ internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage
         cartoApiKey = cartoApiKey,
         googleApiKey = googleApiKey,
         onboardingCompleted = onboardingCompleted,
+        showEmptyDays = showEmptyDays,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -54,6 +55,7 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setCartoApiKey(cartoApiKey)
         .setGoogleApiKey(googleApiKey)
         .setOnboardingCompleted(onboardingCompleted)
+        .setShowEmptyDays(showEmptyDays)
         .build()
 
 internal fun AppLanguage.toProtoVariant(): AppLanguageVariant =

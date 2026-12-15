@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -199,6 +200,92 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `a valid csv shows a confirmation preview and imports only after confirmation`() =
+        runTest {
+            val days =
+                listOf(
+                    StepDay(LocalDate.of(2024, 5, 13), 1_000),
+                    StepDay(LocalDate.of(2024, 5, 14), 2_000),
+                )
+            data.csvDays = days
+            val viewModel = viewModel
+
+            viewModel.uiState.test {
+                assertNull(awaitItem().pendingImport)
+
+                viewModel.importCsv("content://test/history.csv")
+                val previewState = awaitItem()
+                val preview = previewState.pendingImport
+                assertEquals(2, preview?.days)
+                assertEquals(LocalDate.of(2024, 5, 13), preview?.firstDate)
+                assertEquals(LocalDate.of(2024, 5, 14), preview?.lastDate)
+                assertEquals(0, steps.imported.size)
+
+                viewModel.confirmImport()
+                val imported = awaitItem()
+                assertEquals(listOf(days), steps.imported)
+                assertNull(imported.pendingImport)
+                assertEquals(2, imported.dataAction.importedDays)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `cancelling the import writes nothing`() =
+        runTest {
+            data.csvDays = listOf(StepDay(LocalDate.of(2024, 5, 13), 1_000))
+            val viewModel = viewModel
+
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.importCsv("content://test/history.csv")
+                awaitItem()
+
+                viewModel.cancelImport()
+                assertNull(awaitItem().pendingImport)
+                assertEquals(0, steps.imported.size)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `an unreadable csv is reported without opening the confirmation`() =
+        runTest {
+            data.failRead = true
+            val viewModel = viewModel
+
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.importCsv("content://test/broken.csv")
+                val state = awaitItem()
+                assertNull(state.pendingImport)
+                assertTrue(state.dataAction.importFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed import write is reported`() =
+        runTest {
+            data.csvDays = listOf(StepDay(LocalDate.of(2024, 5, 13), 1_000))
+            steps.failImport = true
+            val viewModel = viewModel
+
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.importCsv("content://test/history.csv")
+                awaitItem()
+
+                viewModel.confirmImport()
+                val state = awaitItem()
+                assertNull(state.pendingImport)
+                assertTrue(state.dataAction.importFailed)
+                assertNull(state.dataAction.importedDays)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `a successful export reports the number of exported days`() =
         runTest {
             data.exportDays = 12
@@ -318,6 +405,16 @@ class SettingsViewModelTest {
             startedAtEpochMs: Long,
         ): Result<Unit> = Result.success(Unit)
 
+        var csvDays: List<StepDay>? = null
+        var failRead = false
+
+        override suspend fun readHistoryCsv(documentUri: String): Result<List<StepDay>> =
+            if (failRead) {
+                Result.failure(IllegalArgumentException("bad csv"))
+            } else {
+                Result.success(csvDays ?: emptyList())
+            }
+
         override suspend fun deleteAllData(): Result<Unit> {
             deletes++
             return if (failDelete) Result.failure(IOException("locked")) else Result.success(Unit)
@@ -348,6 +445,7 @@ class SettingsViewModelTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val showEmptyDays: StateFlow<Boolean> = MutableStateFlow(false)
         override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
             MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
         override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
@@ -409,6 +507,8 @@ class SettingsViewModelTest {
 
         override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
+        override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> = Result.success(Unit)
+
         override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> = write { UserSettings() }
@@ -419,6 +519,9 @@ class SettingsViewModelTest {
         override val today: StateFlow<StepDay> = todayFlow
         override val history: StateFlow<List<StepDay>> = MutableStateFlow(emptyList())
         var lastSetSteps: Int? = null
+        val imported = mutableListOf<List<StepDay>>()
+        var failImport = false
+        var lastDaySet: Pair<LocalDate, Int>? = null
 
         override fun initialize() = Unit
 
@@ -436,6 +539,17 @@ class SettingsViewModelTest {
 
         override fun setTodaySteps(steps: Int) {
             lastSetSteps = steps
+        }
+
+        override suspend fun setDaySteps(date: LocalDate, steps: Int): Result<Unit> {
+            lastDaySet = date to steps
+            return Result.success(Unit)
+        }
+
+        override suspend fun importDays(days: List<StepDay>): Result<Int> {
+            if (failImport) return Result.failure(IOException("disk full"))
+            imported += days
+            return Result.success(days.size)
         }
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)

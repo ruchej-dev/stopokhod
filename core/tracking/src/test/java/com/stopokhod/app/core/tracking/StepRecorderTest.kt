@@ -144,6 +144,10 @@ class StepRecorderTest {
 
         override fun setTodaySteps(steps: Int) = Unit
 
+        override suspend fun setDaySteps(date: java.time.LocalDate, steps: Int): Result<Unit> = Result.success(Unit)
+
+        override suspend fun importDays(days: List<com.stopokhod.app.core.model.StepDay>): Result<Int> = Result.success(days.size)
+
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 }

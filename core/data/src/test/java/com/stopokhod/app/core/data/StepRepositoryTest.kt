@@ -428,4 +428,113 @@ class StepRepositoryTest {
     private companion object {
         val TODAY: LocalDate = LocalDate.of(2024, 5, 15)
     }
+
+    @Test
+    fun `a past day can be corrected without touching today`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            repository.addSteps(100)
+            advanceUntilIdle()
+
+            val result = repository.setDaySteps(TODAY.minusDays(1), 7_500)
+
+            assertTrue(result.isSuccess)
+            advanceUntilIdle()
+            assertEquals(7_500, dao.stored()[TODAY.minusDays(1).toString()]?.steps)
+            assertEquals(100, dao.stored()[TODAY.toString()]?.steps)
+            assertEquals(100, repository.today.value.steps)
+        }
+
+    @Test
+    fun `correcting today updates the live counter and keeps the raw baseline`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+            repository.onRawCounter(1_000f)
+            advanceUntilIdle()
+
+            val result = repository.setDaySteps(TODAY, 4_000)
+
+            assertTrue(result.isSuccess)
+            assertEquals(4_000, repository.today.value.steps)
+            advanceUntilIdle()
+            assertEquals(4_000, dao.stored()[TODAY.toString()]?.steps)
+            // The next counter event still adds only the delta since the previous raw reading.
+            assertEquals(4_010, repository.onRawCounter(1_010f))
+            advanceUntilIdle()
+            assertEquals(4_010, dao.stored()[TODAY.toString()]?.steps)
+        }
+
+    @Test
+    fun `a value above the daily maximum is clamped`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            repository.setDaySteps(TODAY.minusDays(1), StepDay.MAX_STEPS_PER_DAY + 5)
+            advanceUntilIdle()
+
+            assertEquals(StepDay.MAX_STEPS_PER_DAY, dao.stored()[TODAY.minusDays(1).toString()]?.steps)
+        }
+
+    @Test
+    fun `a future day cannot be corrected`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            val result = repository.setDaySteps(TODAY.plusDays(1), 100)
+
+            assertTrue(result.isFailure)
+            assertEquals(null, dao.stored()[TODAY.plusDays(1).toString()])
+        }
+
+    @Test
+    fun `imported days overwrite rows and an imported today updates the live counter`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            repository.addSteps(50)
+            advanceUntilIdle()
+            val days =
+                listOf(
+                    StepDay(TODAY.minusDays(2), 1_000),
+                    StepDay(TODAY.minusDays(1), 2_000),
+                    StepDay(TODAY, 3_000),
+                )
+
+            val result = repository.importDays(days)
+
+            assertEquals(3, result.getOrThrow())
+            assertEquals(3_000, repository.today.value.steps)
+            advanceUntilIdle()
+            assertEquals(1_000, dao.stored()[TODAY.minusDays(2).toString()]?.steps)
+            assertEquals(2_000, dao.stored()[TODAY.minusDays(1).toString()]?.steps)
+            assertEquals(3_000, dao.stored()[TODAY.toString()]?.steps)
+        }
+
+    @Test
+    fun `an import with a future day is rejected before writing anything`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            val result =
+                repository.importDays(
+                    listOf(
+                        StepDay(TODAY, 1_000),
+                        StepDay(TODAY.plusDays(1), 2_000),
+                    ),
+                )
+
+            assertTrue(result.isFailure)
+            assertEquals(0, dao.stored()[TODAY.toString()]?.steps ?: 0)
+            assertEquals(null, dao.stored()[TODAY.plusDays(1).toString()])
+            assertEquals(0, repository.today.value.steps)
+        }
 }

@@ -38,6 +38,9 @@ interface SettingsRepository {
 
     val analyticsOptIn: StateFlow<Boolean>
 
+    /** True when the report's 30-day list also shows days with zero steps. */
+    val showEmptyDays: StateFlow<Boolean>
+
     val mapProvider: StateFlow<MapProvider>
 
     val routeDetail: StateFlow<RouteDetail>
@@ -78,6 +81,9 @@ interface SettingsRepository {
 
     /** Remembers that the first-run explanation of permissions and battery settings was finished. */
     suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit>
+
+    /** Remembers whether the report's 30-day list shows days with zero steps. */
+    suspend fun setShowEmptyDays(show: Boolean): Result<Unit>
 
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>

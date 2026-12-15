@@ -159,6 +159,10 @@ class TodayViewModelTest {
 
         override fun setTodaySteps(steps: Int) = Unit
 
+        override suspend fun setDaySteps(date: java.time.LocalDate, steps: Int): Result<Unit> = Result.success(Unit)
+
+        override suspend fun importDays(days: List<com.stopokhod.app.core.model.StepDay>): Result<Int> = Result.success(days.size)
+
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 
@@ -225,6 +229,7 @@ class TodayViewModelTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val showEmptyDays: StateFlow<Boolean> = MutableStateFlow(false)
         override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
             MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
         override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
@@ -269,6 +274,8 @@ class TodayViewModelTest {
         override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> = Result.success(Unit)
 
         override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
 

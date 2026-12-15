@@ -56,6 +56,22 @@ internal class StepDayStore(
             }
         }
 
+    /**
+     * Writes arbitrary days (manual correction, CSV import). Existing rows are overwritten.
+     * When today is among them the "last day" marker advances, so gap filling keeps working.
+     */
+    suspend fun writeDays(days: List<StepDay>): Boolean {
+        if (days.isEmpty()) return true
+        return safely("write ${days.size} days") {
+            val now = clock.now()
+            dao.upsertAll(days.map { it.toEntity(now) })
+            val today = clock.today()
+            if (days.any { it.date == today }) {
+                metaDao.put(MetaEntity(MetaKeys.LAST_DAY, today.toStorageKey()))
+            }
+        }
+    }
+
     /** Days the device was off are written as explicit zeros so charts stay stable (B15). */
     suspend fun fillGapDays() {
         val today = clock.today()

@@ -38,4 +38,6 @@
 <string name="action_show_more">Show more</string>
 <string name="action_show_less">Show less</string>
 <string name="action_close">Close</string>
+<string name="action_save">Save</string>
+<string name="action_cancel">Cancel</string>
 </resources>

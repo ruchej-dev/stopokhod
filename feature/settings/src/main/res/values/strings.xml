@@ -63,4 +63,10 @@
     <string name="settings_map_api_key_missing">No key yet — the map will show an API-key notice instead of the map.</string>
     <string name="settings_map_carto_key_help">CARTO Light and Dark require a free CARTO Basemaps key: no account is needed, the key arrives by email in about a minute, and non-commercial use is free up to 5 million tiles per month. The key is stored only on this device and sent only to CARTO.</string>
     <string name="settings_map_google_key_help">Google Maps uses the official Google Map Tiles API. Create an API key in Google Cloud, enable billing and the Map Tiles API, then paste the key here. The key is stored only on this device and sent only to Google.</string>
+    <string name="action_import_csv">Import CSV</string>
+    <string name="settings_import_confirm_title">Import step history?</string>
+    <string name="settings_import_confirm_body">The file contains %1$d days from %2$s to %3$s. Days already in the app will be overwritten. This cannot be undone.</string>
+    <string name="settings_import_confirm_action">Import</string>
+    <string name="settings_import_success">Imported days: %1$d</string>
+    <string name="settings_import_error">The CSV file could not be imported. Check the format: date,steps with ISO dates and unique days.</string>
 </resources>

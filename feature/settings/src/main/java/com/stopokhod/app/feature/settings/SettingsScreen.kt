@@ -56,6 +56,7 @@ import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
+import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatTimestamp
 import com.stopokhod.app.core.model.AppIcon
@@ -75,6 +76,10 @@ fun SettingsRoute(
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(CSV_MIME_TYPE)) { uri ->
             if (uri != null) viewModel.exportCsv(uri.toString())
         }
+    val importLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importCsv(uri.toString())
+        }
     SettingsScreen(
         state = state,
         onBack = onBack,
@@ -86,6 +91,9 @@ fun SettingsRoute(
         onClearCrashReport = viewModel::clearCrashReport,
         onExportCsv = { exportLauncher.launch(viewModel.suggestedExportFileName()) },
         onDeleteAllData = viewModel::deleteAllData,
+        onImportCsv = { importLauncher.launch(IMPORT_MIME_TYPES) },
+        onConfirmImport = viewModel::confirmImport,
+        onCancelImport = viewModel::cancelImport,
         onMapProviderSelect = viewModel::setMapProvider,
         onRouteDetailSelect = viewModel::setRouteDetail,
         onCartoApiKeyChange = viewModel::setCartoApiKey,
@@ -105,6 +113,9 @@ fun SettingsScreen(
     onClearCrashReport: () -> Unit = {},
     onExportCsv: () -> Unit = {},
     onDeleteAllData: () -> Unit = {},
+    onImportCsv: () -> Unit = {},
+    onConfirmImport: () -> Unit = {},
+    onCancelImport: () -> Unit = {},
     onMapProviderSelect: (MapProvider) -> Unit = {},
     onRouteDetailSelect: (RouteDetail) -> Unit = {},
     onCartoApiKeyChange: (String) -> Unit = {},
@@ -112,6 +123,7 @@ fun SettingsScreen(
 ) {
     val locale = currentLocale()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val pendingImport = state.pendingImport
 
     Column(
         modifier =
@@ -187,6 +199,7 @@ fun SettingsScreen(
             state = state,
             onExportCsv = onExportCsv,
             onDeleteAllData = { confirmDelete = true },
+            onImportCsv = onImportCsv,
         )
 
         Spacer(Modifier.height(16.dp))
@@ -205,6 +218,35 @@ fun SettingsScreen(
             onCrashReportsOptOutChange = onCrashReportsOptOutChange,
             onAnalyticsOptInChange = onAnalyticsOptInChange,
             onClearCrashReport = onClearCrashReport,
+        )
+    }
+
+    if (pendingImport != null) {
+        AlertDialog(
+            onDismissRequest = onCancelImport,
+            title = { Text(stringResource(R.string.settings_import_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.settings_import_confirm_body,
+                        pendingImport.days,
+                        formatDate(pendingImport.firstDate, locale),
+                        formatDate(pendingImport.lastDate, locale),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = onConfirmImport,
+                    modifier = Modifier.testTag("settings_import_confirm"),
+                ) { Text(stringResource(R.string.settings_import_confirm_action)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onCancelImport,
+                    modifier = Modifier.testTag("settings_import_cancel"),
+                ) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 
@@ -425,6 +467,7 @@ private fun DataSection(
     state: SettingsUiState,
     onExportCsv: () -> Unit,
     onDeleteAllData: () -> Unit,
+    onImportCsv: () -> Unit,
 ) {
     SectionCard(
         title = stringResource(R.string.settings_section_data),
@@ -456,6 +499,27 @@ private fun DataSection(
                 text = stringResource(R.string.settings_export_error),
                 color = error,
                 testTag = "settings_export_error",
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onImportCsv,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_import_csv"),
+        ) {
+            Text(stringResource(R.string.action_import_csv))
+        }
+        action.importedDays?.let { days ->
+            DataActionMessage(
+                text = stringResource(R.string.settings_import_success, days),
+                color = secondary,
+                testTag = "settings_import_success",
+            )
+        }
+        if (action.importFailed) {
+            DataActionMessage(
+                text = stringResource(R.string.settings_import_error),
+                color = error,
+                testTag = "settings_import_error",
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -670,5 +734,7 @@ private fun ToggleRow(
 }
 
 private const val MAX_CRASH_REPORT_LINES = 12
+private val IMPORT_MIME_TYPES = arrayOf("text/*", "application/csv", "application/vnd.ms-excel")
+
 private const val CSV_MIME_TYPE = "text/csv"
 private val MAX_STEP_INPUT_DIGITS = StepDay.MAX_STEPS_PER_DAY.toString().length

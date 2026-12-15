@@ -48,6 +48,9 @@ class SettingsScreenTest {
     private var selectedLanguage: AppLanguage? = null
     private var savedCartoKey: String? = null
     private var savedGoogleKey: String? = null
+    private var imports = 0
+    private var confirmedImports = 0
+    private var cancelledImports = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -63,6 +66,9 @@ class SettingsScreenTest {
                     onClearCrashReport = { clearedCrashes++ },
                     onExportCsv = { exports++ },
                     onDeleteAllData = { deletes++ },
+                    onImportCsv = { imports++ },
+                    onConfirmImport = { confirmedImports++ },
+                    onCancelImport = { cancelledImports++ },
                     onCartoApiKeyChange = { savedCartoKey = it },
                     onGoogleApiKeyChange = { savedGoogleKey = it },
                 )
@@ -202,6 +208,71 @@ class SettingsScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         rule.onNodeWithTag("settings_delete_error").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the import button opens the picker`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_import_csv").performScrollTo().performClick()
+
+        assertEquals(1, imports)
+    }
+
+    @Test
+    fun `a pending import asks for confirmation before anything is written`() {
+        setState(
+            SettingsUiState(
+                pendingImport =
+                    ImportPreview(
+                        days = 3,
+                        firstDate = java.time.LocalDate.of(2024, 5, 13),
+                        lastDate = java.time.LocalDate.of(2024, 5, 15),
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("settings_import_confirm").assertIsDisplayed().performClick()
+        assertEquals(1, confirmedImports)
+        assertEquals(0, cancelledImports)
+    }
+
+    @Test
+    fun `cancelling the import confirmation closes it without writing`() {
+        setState(
+            SettingsUiState(
+                pendingImport =
+                    ImportPreview(
+                        days = 1,
+                        firstDate = java.time.LocalDate.of(2024, 5, 13),
+                        lastDate = java.time.LocalDate.of(2024, 5, 13),
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("settings_import_cancel").assertIsDisplayed().performClick()
+
+        assertEquals(1, cancelledImports)
+        assertEquals(0, confirmedImports)
+    }
+
+    @Test
+    fun `import outcome is visible in the data section`() {
+        setState(
+            SettingsUiState(
+                dataAction = DataActionState(importedDays = 7),
+            ),
+        )
+
+        rule.onNodeWithTag("settings_import_success").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.settings_import_success, 7)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed import is visible in the data section`() {
+        setState(SettingsUiState(dataAction = DataActionState(importFailed = true)))
+
+        rule.onNodeWithTag("settings_import_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -133,6 +133,19 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `the show-empty-days flag defaults to hidden and is stored`() =
+        runTest {
+            repository.initialize()
+            assertFalse(repository.current().showEmptyDays)
+            assertFalse(repository.showEmptyDays.value)
+
+            assertTrue(repository.setShowEmptyDays(true).isSuccess)
+
+            assertTrue(storedFile().showEmptyDays)
+            assertTrue(repository.current().showEmptyDays)
+        }
+
+    @Test
     fun `out of range values are clamped before they are stored`() =
         runTest {
             repository.initialize()

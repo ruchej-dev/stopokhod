@@ -42,4 +42,6 @@
 <string name="action_show_more">Показать полностью</string>
 <string name="action_show_less">Свернуть</string>
 <string name="action_close">Закрыть</string>
+<string name="action_save">Сохранить</string>
+<string name="action_cancel">Отмена</string>
 </resources>

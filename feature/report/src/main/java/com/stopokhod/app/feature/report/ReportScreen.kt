@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,22 +16,31 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -56,6 +67,7 @@ import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatWeekdayShort
+import com.stopokhod.app.core.model.StepDay
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.Locale
@@ -76,6 +88,8 @@ fun ReportRoute(
         onOpenDebug = onOpenDebug,
         onSelectDay = viewModel::selectDay,
         onDismissDay = viewModel::clearSelection,
+        onSetDaySteps = viewModel::setSelectedDaySteps,
+        onShowEmptyDaysChange = viewModel::setShowEmptyDays,
     )
 }
 
@@ -87,6 +101,8 @@ fun ReportScreen(
     onOpenDebug: () -> Unit = {},
     onSelectDay: (LocalDate) -> Unit = {},
     onDismissDay: () -> Unit = {},
+    onSetDaySteps: (Int) -> Unit = {},
+    onShowEmptyDaysChange: (Boolean) -> Unit = {},
 ) {
     val locale = currentLocale()
 
@@ -115,11 +131,32 @@ fun ReportScreen(
             }
         }
         item(key = "month_title") {
-            Text(
-                text = stringResource(R.string.report_last_30_days),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-            )
+            Column(modifier = Modifier.padding(top = 4.dp)) {
+                Text(
+                    text = stringResource(R.string.report_last_30_days),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = state.showEmptyDays,
+                                role = Role.Checkbox,
+                                onValueChange = onShowEmptyDaysChange,
+                            ).testTag("report_show_empty_days"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = state.showEmptyDays, onCheckedChange = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.report_show_empty_days),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
         if (!state.isEmpty && state.calendar.isNotEmpty()) {
             item(key = "calendar") {
@@ -133,13 +170,19 @@ fun ReportScreen(
         if (state.topDays.isNotEmpty()) {
             item(key = "top_days") { TopDaysCard(topDays = state.topDays, locale = locale) }
         }
-        items(items = state.month, key = { it.date }) { day ->
+        items(items = state.visibleMonth, key = { it.date }) { day ->
             DayRow(day = day, locale = locale, onClick = onSelectDay)
         }
     }
 
     state.selectedDay?.let { detail ->
-        DayDetailSheet(detail = detail, locale = locale, onDismiss = onDismissDay)
+        DayDetailSheet(
+            detail = detail,
+            locale = locale,
+            saveFailed = state.selectedDaySaveFailed,
+            onSaveSteps = onSetDaySteps,
+            onDismiss = onDismissDay,
+        )
     }
 }
 
@@ -148,10 +191,18 @@ fun ReportScreen(
 private fun DayDetailSheet(
     detail: DayDetail,
     locale: Locale,
+    saveFailed: Boolean,
+    onSaveSteps: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        DayDetailContent(detail = detail, locale = locale, onClose = onDismiss)
+        DayDetailContent(
+            detail = detail,
+            locale = locale,
+            saveFailed = saveFailed,
+            onSaveSteps = onSaveSteps,
+            onClose = onDismiss,
+        )
     }
 }
 
@@ -159,8 +210,12 @@ private fun DayDetailSheet(
 private fun DayDetailContent(
     detail: DayDetail,
     locale: Locale,
+    saveFailed: Boolean,
+    onSaveSteps: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
+    var editing by rememberSaveable(detail.date) { mutableStateOf(false) }
+    var input by rememberSaveable(detail.date) { mutableStateOf("") }
     Column(
         modifier =
             Modifier
@@ -206,6 +261,38 @@ private fun DayDetailContent(
                 ),
             modifier = Modifier.testTag("report_day_sheet_goal"),
         )
+        if (saveFailed) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.report_day_save_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("report_day_save_error"),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        if (editing) {
+            DayStepsEditor(
+                input = input,
+                onInputChange = { input = it },
+                locale = locale,
+                onCancel = { editing = false },
+                onConfirm = { steps ->
+                    editing = false
+                    onSaveSteps(steps)
+                },
+            )
+        } else {
+            OutlinedButton(
+                onClick = {
+                    input = detail.steps.toString()
+                    editing = true
+                },
+                modifier = Modifier.fillMaxWidth().testTag("report_day_edit"),
+            ) {
+                Text(stringResource(R.string.report_day_edit))
+            }
+        }
         Spacer(Modifier.height(8.dp))
         TextButton(
             onClick = onClose,
@@ -265,6 +352,15 @@ private fun WeekSummaryCard(
                 modifier = Modifier.weight(1f),
             )
         }
+        Spacer(Modifier.height(12.dp))
+        StatTile(
+            value =
+                state.averageCadenceSpm?.let { cadence ->
+                    stringResource(R.string.report_speed_value, formatInt(cadence, locale))
+                } ?: stringResource(DesignR.string.value_none),
+            label = stringResource(R.string.report_average_speed),
+            modifier = Modifier.fillMaxWidth().testTag("report_average_speed"),
+        )
     }
 }
 
@@ -589,5 +685,78 @@ private fun heatColor(level: HeatLevel): Color =
         HeatLevel.GOAL -> MaterialTheme.colorScheme.primary
     }
 
+@Composable
+private fun DayStepsEditor(
+    input: String,
+    onInputChange: (String) -> Unit,
+    locale: Locale,
+    onCancel: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val parsed = input.toIntOrNull()
+    val error =
+        when {
+            input.isEmpty() -> {
+                stringResource(R.string.report_day_edit_error_empty)
+            }
+
+            parsed == null || parsed > StepDay.MAX_STEPS_PER_DAY -> {
+                stringResource(
+                    R.string.report_day_edit_error_range,
+                    formatInt(StepDay.MAX_STEPS_PER_DAY, locale),
+                )
+            }
+
+            else -> {
+                null
+            }
+        }
+    Text(
+        text = stringResource(R.string.report_day_edit_title),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(4.dp))
+    OutlinedTextField(
+        value = input,
+        onValueChange = { value -> onInputChange(value.filter(Char::isDigit).take(MAX_STEP_INPUT_DIGITS)) },
+        label = { Text(stringResource(R.string.report_day_edit_input_label)) },
+        singleLine = true,
+        isError = error != null,
+        supportingText =
+            error?.let { message ->
+                {
+                    Text(
+                        text = message,
+                        modifier = Modifier.testTag("report_day_edit_error"),
+                    )
+                }
+            },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().testTag("report_day_edit_input"),
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        TextButton(onClick = onCancel, modifier = Modifier.testTag("report_day_edit_cancel")) {
+            Text(stringResource(DesignR.string.action_cancel))
+        }
+        Spacer(Modifier.width(8.dp))
+        Button(
+            onClick = {
+                val steps = parsed?.takeIf { it in 0..StepDay.MAX_STEPS_PER_DAY }
+                if (steps != null) onConfirm(steps)
+            },
+            enabled = error == null,
+            modifier = Modifier.testTag("report_day_edit_save"),
+        ) {
+            Text(stringResource(DesignR.string.action_save))
+        }
+    }
+}
+
+private const val MAX_STEP_INPUT_DIGITS = 7
 private const val DAYS_IN_CALENDAR_ROW = 7
 private val CALENDAR_CELL_HEIGHT = 34.dp

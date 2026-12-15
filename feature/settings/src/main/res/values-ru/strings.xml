@@ -63,4 +63,10 @@
     <string name="settings_map_api_key_missing">Ключа пока нет — вместо карты будет надпись о необходимости API-ключа.</string>
     <string name="settings_map_carto_key_help">Для CARTO светлой и тёмной нужен бесплатный ключ CARTO Basemaps: аккаунт не нужен, ключ приходит на почту примерно за минуту, некоммерческое использование бесплатно до 5 млн тайлов в месяц. Ключ хранится только на этом устройстве и отправляется только CARTO.</string>
     <string name="settings_map_google_key_help">Google Карты работают через официальный Google Map Tiles API. Создайте API-ключ в Google Cloud, включите биллинг и Map Tiles API и вставьте ключ сюда. Ключ хранится только на этом устройстве и отправляется только Google.</string>
+    <string name="action_import_csv">Импорт CSV</string>
+    <string name="settings_import_confirm_title">Импортировать историю шагов?</string>
+    <string name="settings_import_confirm_body">В файле %1$d дней с %2$s по %3$s. Дни, которые уже есть в приложении, будут перезаписаны. Отменить это действие нельзя.</string>
+    <string name="settings_import_confirm_action">Импортировать</string>
+    <string name="settings_import_success">Импортировано дней: %1$d</string>
+    <string name="settings_import_error">Не удалось импортировать CSV-файл. Проверьте формат: date,steps, даты в ISO и без повторяющихся дней.</string>
 </resources>

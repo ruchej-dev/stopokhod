@@ -13,6 +13,7 @@ import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.RouteGpx
 import com.stopokhod.app.core.model.RoutePoint
+import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepHistoryCsv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,6 +34,12 @@ interface DataManagement {
 
     /** Writes the full history as CSV into the document URI the user picked. Returns exported days. */
     suspend fun exportHistoryCsv(documentUri: String): Result<Int>
+
+    /**
+     * Reads and validates a CSV file exported earlier by [exportHistoryCsv] without writing
+     * anything: the settings screen confirms the import before it touches the stored history.
+     */
+    suspend fun readHistoryCsv(documentUri: String): Result<List<StepDay>>
 
     /** Writes a recorded route as a named GPX track into the document URI the user picked. */
     suspend fun exportRouteGpx(
@@ -91,6 +98,43 @@ internal class RoomDataManagement(
             Result.failure(e)
         }
 
+    override suspend fun readHistoryCsv(documentUri: String): Result<List<StepDay>> =
+        try {
+            val days =
+                withContext(ioDispatcher) {
+                    val stream =
+                        contentResolver.openInputStream(documentUri.toUri())
+                            ?: throw IOException("Cannot open the selected document for reading")
+                    val text =
+                        stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                            val buffer = CharArray(MAX_CSV_CHARS + 1)
+                            var read = 0
+                            while (read < buffer.size) {
+                                val count = reader.read(buffer, read, buffer.size - read)
+                                if (count < 0) break
+                                read += count
+                            }
+                            if (read > MAX_CSV_CHARS) {
+                                throw IOException("The selected CSV file is too large")
+                            }
+                            String(buffer, 0, read)
+                        }
+                    StepHistoryCsv.parse(text).getOrThrow()
+                }
+            val today = clock.today()
+            if (days.any { it.date.isAfter(today) }) {
+                Log.w(TAG, "Rejected a CSV import that contains future dates")
+                Result.failure(IllegalArgumentException("The CSV file contains future dates"))
+            } else {
+                Result.success(days)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot read the step history CSV", e)
+            Result.failure(e)
+        }
+
     override suspend fun exportRouteGpx(
         documentUri: String,
         name: String,
@@ -137,5 +181,8 @@ internal class RoomDataManagement(
 
     private companion object {
         const val TAG = "DataManagement"
+
+        /** 365 days of `date,steps` fit into a few kilobytes; anything larger is not our export. */
+        const val MAX_CSV_CHARS = 1_000_000
     }
 }

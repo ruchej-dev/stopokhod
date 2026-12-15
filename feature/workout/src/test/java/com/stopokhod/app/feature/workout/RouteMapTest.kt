@@ -302,6 +302,9 @@ class RouteMapTest {
             return Result.success(Unit)
         }
 
+        override suspend fun readHistoryCsv(documentUri: String): Result<List<com.stopokhod.app.core.model.StepDay>> =
+            Result.success(emptyList())
+
         override suspend fun deleteAllData(): Result<Unit> = Result.success(Unit)
     }
 

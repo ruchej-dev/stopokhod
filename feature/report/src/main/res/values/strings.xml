@@ -7,6 +7,8 @@
     <string name="report_week_average">daily average</string>
     <string name="report_best_day">best day</string>
     <string name="report_best_day_when">when</string>
+    <string name="report_average_speed">average speed</string>
+    <string name="report_speed_value">%1$s steps/min</string>
     <string name="report_week_chart">Steps per day this week</string>
     <string name="report_last_30_days">Last 30 days</string>
     <string name="report_top_days_title">Top 3 days</string>
@@ -41,4 +43,11 @@
     <string name="report_day_goal">Daily goal</string>
     <string name="report_day_goal_value">%1$d%% of %2$s</string>
     <string name="report_open_day">Open day details</string>
+    <string name="report_day_edit">Edit steps</string>
+    <string name="report_day_edit_title">Steps for this day</string>
+    <string name="report_day_edit_input_label">Steps</string>
+    <string name="report_day_edit_error_empty">Enter a step count</string>
+    <string name="report_day_edit_error_range">Enter a number from 0 to %1$s</string>
+    <string name="report_day_save_error">The change could not be saved. Please try again.</string>
+    <string name="report_show_empty_days">Show days with 0 steps</string>
 </resources>

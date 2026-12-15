@@ -65,6 +65,10 @@ message Settings {
   // (docs/REFACTOR_PLAN.md R6.4). Additive field; older files read it as false and show the
   // onboarding once after the update.
   bool onboarding_completed = 15;
+
+  // True when the report's 30-day list also shows days with zero steps. False (the default)
+  // hides empty days so the list only contains days with recorded steps.
+  bool show_empty_days = 16;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the

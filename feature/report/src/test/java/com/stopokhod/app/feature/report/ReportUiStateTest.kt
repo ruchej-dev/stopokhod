@@ -6,6 +6,7 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,6 +32,24 @@ class ReportUiStateTest {
         weekAverage = if (week.isEmpty()) 0 else week.sumOf { it.steps } / week.size,
         bestDay = week.maxByOrNull { it.steps }?.takeIf { it.steps > 0 },
     )
+
+    @Test
+    fun `average cadence is weighted by workout duration`() {
+        val sessions =
+            listOf(
+                workoutSession(steps = 600, durationMs = 300_000L),
+                workoutSession(steps = 300, durationMs = 180_000L),
+            )
+
+        assertEquals(112, averageCadenceSpm(sessions))
+        assertEquals(120, averageCadenceSpm(listOf(workoutSession(steps = 600, durationMs = 300_000L))))
+    }
+
+    @Test
+    fun `average cadence is null without timed workouts`() {
+        assertNull(averageCadenceSpm(emptyList()))
+        assertNull(averageCadenceSpm(listOf(workoutSession(steps = 100, durationMs = 0L))))
+    }
 
     @Test
     fun `the week is scaled against the goal when every day is below it`() {
@@ -186,6 +205,21 @@ class ReportUiStateTest {
         assertTrue(state.calendar.isEmpty())
     }
 
+    private fun workoutSession(
+        steps: Int,
+        durationMs: Long,
+    ) = WorkoutSession(
+        startedAtEpochMs = 1_000L,
+        endedAtEpochMs = 1_000L + durationMs,
+        activeDurationMs = durationMs,
+        steps = steps,
+        distanceMeters = 400f,
+        averageSpeedKmh = 5f,
+        maxSpeedKmh = 6f,
+        stepLengthCm = 75f,
+        source = null,
+    )
+
     private companion object {
         const val TOLERANCE = 0.0001f
     }
@@ -212,6 +246,21 @@ class ReportUiStateTest {
         assertEquals(0, missing.steps)
         assertEquals(0, missing.percent)
         assertEquals(10_000, missing.goalSteps)
+    }
+
+    @Test
+    fun `the visible list hides zero-step days unless they are enabled`() {
+        val month = listOf(day(2, 0), day(1, 4_000), day(0, 0))
+
+        val hidden = report(week = listOf(day(0, 4_000)), month = month).toUiState(goal, Weight.Default, StepLength.Default)
+        val shown =
+            report(week = listOf(day(0, 4_000)), month = month)
+                .toUiState(goal, Weight.Default, StepLength.Default, showEmptyDays = true)
+
+        assertEquals(listOf(today.minusDays(1)), hidden.visibleMonth.map { it.date })
+        assertEquals(3, hidden.month.size)
+        assertEquals(3, shown.visibleMonth.size)
+        assertEquals(true, shown.showEmptyDays)
     }
 
     @Test

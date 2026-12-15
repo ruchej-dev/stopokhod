@@ -4,13 +4,16 @@ import android.content.Context
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.BuildReport
@@ -45,6 +48,8 @@ class ReportScreenTest {
 
     private val selectedDays = mutableListOf<LocalDate>()
     private var dismissed = 0
+    private var editedSteps: Int? = null
+    private var showEmptyDays: Boolean? = null
 
     private fun setState(state: ReportUiState) {
         rule.setContent {
@@ -54,6 +59,8 @@ class ReportScreenTest {
                     onOpenSettings = {},
                     onSelectDay = { selectedDays += it },
                     onDismissDay = { dismissed++ },
+                    onSetDaySteps = { editedSteps = it },
+                    onShowEmptyDaysChange = { showEmptyDays = it },
                 )
             }
         }
@@ -73,6 +80,7 @@ class ReportScreenTest {
             ReportUiState(
                 week = persistentListOf(bar),
                 month = persistentListOf(bar),
+                visibleMonth = persistentListOf(bar),
                 weekTotal = 2_500,
                 weekAverage = 357,
                 bestDay = ReportDay(today, 2_500, isToday = true),
@@ -87,6 +95,20 @@ class ReportScreenTest {
             .onNodeWithTag("report_list")
             .performScrollToNode(hasTestTag("report_day_$today"))
         rule.onNodeWithTag("report_day_$today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the summary shows the average workout speed in steps per minute`() {
+        setState(
+            ReportUiState(
+                weekTotal = 2_500,
+                weekAverage = 357,
+                averageCadenceSpm = 112,
+            ),
+        )
+
+        rule.onNodeWithTag("report_average_speed").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.report_speed_value, "112")).assertIsDisplayed()
     }
 
     @Test
@@ -116,6 +138,7 @@ class ReportScreenTest {
         setState(
             ReportUiState(
                 month = persistentListOf(ReportBar(today, 12_000, true, 1f)),
+                visibleMonth = persistentListOf(ReportBar(today, 12_000, true, 1f)),
                 topDays = topDays,
                 weekTotal = 12_000,
                 weekAverage = 1_714,
@@ -170,6 +193,94 @@ class ReportScreenTest {
     }
 
     @Test
+    fun `the day sheet edits the step count with validation`() {
+        val detail =
+            DayDetail(
+                date = today,
+                steps = 12_000,
+                distanceKm = 9f,
+                caloriesKcal = 315,
+                percent = 120,
+                goalSteps = 10_000,
+            )
+        setState(populatedState().copy(selectedDay = detail))
+
+        rule.onNodeWithTag("report_day_edit").performClick()
+        rule.onNodeWithTag("report_day_edit_input").performTextReplacement("4200")
+        rule.onNodeWithTag("report_day_edit_save").performClick()
+
+        org.junit.Assert.assertEquals(4_200, editedSteps)
+    }
+
+    @Test
+    fun `an out of range day edit cannot be saved`() {
+        val detail =
+            DayDetail(
+                date = today,
+                steps = 12_000,
+                distanceKm = 9f,
+                caloriesKcal = 315,
+                percent = 120,
+                goalSteps = 10_000,
+            )
+        setState(populatedState().copy(selectedDay = detail))
+
+        rule.onNodeWithTag("report_day_edit").performClick()
+        rule.onNodeWithTag("report_day_edit_input").performTextReplacement("99999999")
+
+        rule.onNodeWithTag("report_day_edit_save").assertIsNotEnabled()
+        rule.onNodeWithTag("report_day_edit_error", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a failed day save is visible in the sheet`() {
+        val detail =
+            DayDetail(
+                date = today,
+                steps = 12_000,
+                distanceKm = 9f,
+                caloriesKcal = 315,
+                percent = 120,
+                goalSteps = 10_000,
+            )
+        setState(populatedState().copy(selectedDay = detail, selectedDaySaveFailed = true))
+
+        rule.onNodeWithTag("report_day_save_error").assertIsDisplayed()
+    }
+
+    @Test
+    fun `zero-step days are hidden by default and the toggle reveals them`() {
+        val hidden = populatedState()
+        rule.setContent {
+            StopokhodTheme {
+                ReportScreen(
+                    state = hidden,
+                    onOpenSettings = {},
+                    onShowEmptyDaysChange = { showEmptyDays = it },
+                )
+            }
+        }
+
+        rule.onNodeWithTag("report_show_empty_days").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("report_day_${today.minusDays(4)}").assertDoesNotExist()
+        rule.onNodeWithTag("report_show_empty_days").performClick()
+        org.junit.Assert.assertEquals(true, showEmptyDays)
+    }
+
+    @Test
+    fun `enabling empty days renders the zero-step rows`() {
+        val shown = populatedState().copy(showEmptyDays = true, visibleMonth = populatedState().month)
+        rule.setContent {
+            StopokhodTheme {
+                ReportScreen(state = shown, onOpenSettings = {})
+            }
+        }
+
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_day_${today.minusDays(4)}"))
+        rule.onNodeWithTag("report_day_${today.minusDays(4)}").assertIsDisplayed()
+    }
+
+    @Test
     fun `an empty report shows placeholders instead of crashing`() {
         setState(ReportUiState(isEmpty = true))
 
@@ -177,6 +288,6 @@ class ReportScreenTest {
         rule.onNodeWithTag("report_empty").assertIsDisplayed()
         rule
             .onAllNodesWithText(context.getString(com.stopokhod.app.core.designsystem.R.string.value_none))
-            .assertCountEquals(2)
+            .assertCountEquals(3)
     }
 }

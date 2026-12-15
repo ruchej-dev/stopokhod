@@ -7,14 +7,25 @@ import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.UserSettings
+import java.time.LocalDate
 
-/** Outcome of the last export or "delete all data" action, shown on the settings screen. */
+/** Outcome of the last export, import or "delete all data" action, shown on the settings screen. */
 @Immutable
 data class DataActionState(
     val exportFailed: Boolean = false,
     val exportedDays: Int? = null,
     val deleteFailed: Boolean = false,
     val dataDeleted: Boolean = false,
+    val importedDays: Int? = null,
+    val importFailed: Boolean = false,
+)
+
+/** A CSV file that was read and validated, waiting for the user's confirmation. */
+@Immutable
+data class ImportPreview(
+    val days: Int,
+    val firstDate: LocalDate,
+    val lastDate: LocalDate,
 )
 
 /**
@@ -40,6 +51,8 @@ data class SettingsUiState(
     val routeDetail: RouteDetail = RouteDetail.NORMAL,
     val cartoApiKey: String = "",
     val googleApiKey: String = "",
+    /** Parsed CSV waiting for confirmation; null when no import dialog is open. */
+    val pendingImport: ImportPreview? = null,
 ) {
     companion object {
         fun from(
@@ -52,6 +65,7 @@ data class SettingsUiState(
             todaySteps: Int = 0,
             mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
             routeDetail: RouteDetail = RouteDetail.NORMAL,
+            pendingImport: ImportPreview? = null,
         ): SettingsUiState =
             SettingsUiState(
                 appIcon = settings.appIcon,
@@ -68,6 +82,7 @@ data class SettingsUiState(
                 routeDetail = settings.routeDetail,
                 cartoApiKey = settings.cartoApiKey,
                 googleApiKey = settings.googleApiKey,
+                pendingImport = pendingImport,
             )
     }
 }

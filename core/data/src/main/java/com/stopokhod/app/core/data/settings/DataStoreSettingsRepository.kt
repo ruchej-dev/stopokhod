@@ -67,6 +67,8 @@ class DataStoreSettingsRepository
 
         override val analyticsOptIn: StateFlow<Boolean> = derived { it.analyticsOptIn }
 
+        override val showEmptyDays: StateFlow<Boolean> = derived { it.showEmptyDays }
+
         override val mapProvider: StateFlow<MapProvider> = derived { it.mapProvider }
 
         override val routeDetail: StateFlow<RouteDetail> = derived { it.routeDetail }
@@ -149,6 +151,9 @@ class DataStoreSettingsRepository
 
         override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> =
             update { it.copy(onboardingCompleted = completed) }
+
+        override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> =
+            update { it.copy(showEmptyDays = show) }
 
         /**
          * Switches the launcher icon and remembers the choice.
