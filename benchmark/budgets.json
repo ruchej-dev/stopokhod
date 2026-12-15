@@ -5,7 +5,7 @@
       "maximum": 2500
     }
   },
-  "reportScroll": {
+  "settingsScroll": {
     "frameDurationCpuMs": {
       "P90": 100
     },

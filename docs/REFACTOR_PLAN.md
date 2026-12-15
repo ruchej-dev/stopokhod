@@ -282,7 +282,7 @@ O*, B* используются ниже для трассировки). Пра�
   `GeneratedMessageLite`/`Builder`; после этого benchmark-вариант запускается без падений.
 - **Macrobenchmark**: модуль `:benchmark` (`com.android.test`, `targetProjectPath = ":app"`,
   build type `benchmark` в `:app` — `initWith(release)`, debug-подпись, без `isDebuggable`),
-  `CompilationMode.Partial()`, 5 итераций; `coldStartup` меряет `StartupTimingMetric`, `reportScroll`
+  `CompilationMode.Partial()`, 5 итераций; `coldStartup` меряет `StartupTimingMetric`, `settingsScroll`
   — `FrameTimingMetric` при трёх свайпах по «Отчету». В `:app` добавлен `<profileable shell="true">`.
 - **Бюджеты**: `benchmark/budgets.json` (старт: median ≤ 1500 мс, max ≤ 2500 мс; скролл:
   `frameDurationCpuMs` P90 ≤ 100 мс, `frameOverrunMs` P90 ≤ 120 мс — с запасом на CI-эмулятор);

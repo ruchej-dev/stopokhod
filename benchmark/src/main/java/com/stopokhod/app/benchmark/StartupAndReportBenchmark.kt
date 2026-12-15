@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Performance budgets for cold start and Report scrolling (docs/REFACTOR_PLAN.md R4.4).
+ * Performance budgets for cold start and Settings scrolling (docs/REFACTOR_PLAN.md R4.4).
  *
  * The measured values are written to the benchmark JSON and checked against
  * `benchmark/budgets.json` by `tools/check_benchmark_budget.py`.
@@ -42,7 +42,7 @@ class StartupAndReportBenchmark {
         }
 
     @Test
-    fun reportScroll() =
+    fun settingsScroll() =
         benchmarkRule.measureRepeated(
             packageName = PACKAGE,
             metrics = listOf(FrameTimingMetric()),
@@ -54,7 +54,7 @@ class StartupAndReportBenchmark {
                 grantPermissions()
                 startActivityAndWait()
                 device.waitForIdle()
-                openReport(device)
+                openSettings(device)
             },
         ) {
             repeat(SCROLLS_PER_ITERATION) {
@@ -75,9 +75,9 @@ class StartupAndReportBenchmark {
         device.executeShellCommand("pm grant $PACKAGE android.permission.POST_NOTIFICATIONS")
     }
 
-    private fun openReport(device: UiDevice) {
-        val tab = device.findObject(By.text("Report")) ?: device.findObject(By.text("Отчёт"))
-        tab?.click()
+    private fun openSettings(device: UiDevice) {
+        val gear = device.findObject(By.desc("Settings")) ?: device.findObject(By.desc("Настройки"))
+        gear?.click()
         device.waitForIdle()
     }
 
