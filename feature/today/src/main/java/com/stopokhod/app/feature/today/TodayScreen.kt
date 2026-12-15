@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -57,6 +61,7 @@ fun TodayRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDebug: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +83,7 @@ fun TodayRoute(
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
         onOpenDebug = onOpenDebug,
+        onOpenSupport = onOpenSupport,
         onStartTracking = viewModel::startTracking,
         onStopTracking = viewModel::stopTracking,
         onAddSteps = viewModel::addSteps,
@@ -91,6 +97,7 @@ fun TodayScreen(
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     onStartTracking: () -> Unit,
     onStopTracking: () -> Unit,
     onAddSteps: (Int) -> Unit = {},
@@ -232,6 +239,22 @@ fun TodayScreen(
         Spacer(Modifier.height(16.dp))
 
         DebugStepsSection(onAddSteps = onAddSteps)
+
+        Spacer(Modifier.height(16.dp))
+
+        SupportProjectButton(onClick = onOpenSupport)
+    }
+}
+
+@Composable
+private fun SupportProjectButton(onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("today_support"),
+    ) {
+        Icon(imageVector = Icons.Filled.Favorite, contentDescription = null)
+        Spacer(Modifier.size(8.dp))
+        Text(stringResource(R.string.today_support))
     }
 }
 

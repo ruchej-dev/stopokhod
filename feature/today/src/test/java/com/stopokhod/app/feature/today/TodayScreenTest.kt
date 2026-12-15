@@ -41,6 +41,7 @@ class TodayScreenTest {
     private var started = 0
     private var stopped = 0
     private var debugOpened = 0
+    private var supportOpened = 0
 
     private fun setState(state: TodayUiState) {
         rule.setContent {
@@ -49,6 +50,7 @@ class TodayScreenTest {
                     state = state,
                     onOpenSettings = {},
                     onOpenDebug = { debugOpened++ },
+                    onOpenSupport = { supportOpened++ },
                     onStartTracking = { started++ },
                     onStopTracking = { stopped++ },
                     onAddSteps = {},
@@ -67,6 +69,19 @@ class TodayScreenTest {
             ).performTouchInput { longClick() }
 
         assertEquals(1, debugOpened)
+    }
+
+    @Test
+    fun `the support button at the bottom opens the tip link`() {
+        setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule
+            .onNodeWithTag("today_support")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+
+        assertEquals(1, supportOpened)
     }
 
     @Test

@@ -15,4 +15,5 @@
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
     </plurals>
+    <string name="today_support">Support the project</string>
 </resources>

@@ -17,4 +17,5 @@
         <item quantity="many">%1$d дней подряд</item>
         <item quantity="other">%1$d дня подряд</item>
     </plurals>
+    <string name="today_support">Поддержать проект</string>
 </resources>
