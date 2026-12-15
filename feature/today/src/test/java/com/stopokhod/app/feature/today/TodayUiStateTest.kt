@@ -11,6 +11,8 @@ import com.stopokhod.app.core.model.TrackingState
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -69,6 +71,31 @@ class TodayUiStateTest {
             )
 
         assertEquals(TrackingState.Failed(TrackingFailure.START_REJECTED), state.tracking)
+    }
+
+    @Test
+    fun `goal reached is derived from the steps and carries the streak`() {
+        val reached =
+            TodayUiState.from(
+                today = StepDay(today, 10_500),
+                settings = settings,
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                metrics = metrics,
+                streakDays = 4,
+            )
+        val almost =
+            TodayUiState.from(
+                today = StepDay(today, 9_999),
+                settings = settings,
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                metrics = metrics,
+                streakDays = 2,
+            )
+
+        assertTrue(reached.goalReached)
+        assertEquals(4, reached.streakDays)
+        assertFalse(almost.goalReached)
+        assertEquals(2, almost.streakDays)
     }
 
     private companion object {

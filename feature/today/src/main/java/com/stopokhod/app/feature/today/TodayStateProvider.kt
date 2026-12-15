@@ -22,6 +22,7 @@ class TodayStateProvider : PreviewParameterProvider<TodayUiState> {
                 distanceKm = 4.875f,
                 caloriesKcal = 171,
                 tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                streakDays = 5,
             ),
             TodayUiState(
                 steps = 12_345,
@@ -31,6 +32,8 @@ class TodayStateProvider : PreviewParameterProvider<TodayUiState> {
                 distanceKm = 9.26f,
                 caloriesKcal = 324,
                 tracking = TrackingState.Running(StepSourceType.ACCELEROMETER),
+                streakDays = 12,
+                goalReached = true,
             ),
             TodayUiState(tracking = TrackingState.Stopped),
             TodayUiState(tracking = TrackingState.NoSensor),

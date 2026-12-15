@@ -19,12 +19,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -129,8 +131,9 @@ class TodayViewModelTest {
         private val date: LocalDate,
     ) : StepRepository {
         val todayFlow = MutableStateFlow(StepDay(date, 0))
+        val historyFlow = MutableStateFlow<List<StepDay>>(emptyList())
         override val today: StateFlow<StepDay> = todayFlow
-        override val history: StateFlow<List<StepDay>> = MutableStateFlow(emptyList())
+        override val history: StateFlow<List<StepDay>> = historyFlow
         val addedDeltas = mutableListOf<Int>()
         var lastSensitivity: Sensitivity? = null
 
@@ -158,6 +161,58 @@ class TodayViewModelTest {
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
+
+    @Test
+    fun `the streak is built from the history and today's live steps`() =
+        runTest {
+            steps.historyFlow.value =
+                listOf(
+                    StepDay(today.minusDays(1), 11_000),
+                    StepDay(today.minusDays(2), 10_000),
+                    StepDay(today.minusDays(3), 5_000),
+                )
+            steps.todayFlow.value = StepDay(today, 1_000)
+
+            viewModel().uiState.test {
+                val state = awaitItem()
+                assertEquals(2, state.streakDays)
+                assertEquals(false, state.goalReached)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `crossing the daily goal emits a celebration event once per crossing`() =
+        runTest {
+            val viewModel = viewModel()
+            val events = mutableListOf<TodayEvent>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+
+            steps.todayFlow.value = StepDay(today, 10_000)
+            assertEquals(listOf(TodayEvent.GoalReached), events)
+
+            steps.todayFlow.value = StepDay(today, 10_500)
+            assertEquals(1, events.size)
+
+            steps.todayFlow.value = StepDay(today, 0)
+            steps.todayFlow.value = StepDay(today, 10_000)
+            assertEquals(2, events.size)
+            collector.cancel()
+        }
+
+    @Test
+    fun `opening the screen with the goal already reached does not celebrate`() =
+        runTest {
+            steps.todayFlow.value = StepDay(today, 12_000)
+            val viewModel = viewModel()
+            val events = mutableListOf<TodayEvent>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+
+            steps.todayFlow.value = StepDay(today, 12_100)
+
+            assertTrue(events.isEmpty())
+            collector.cancel()
+        }
 
     private class FakeTodaySettings : SettingsRepository {
         private val settingsFlow = MutableStateFlow(UserSettings())

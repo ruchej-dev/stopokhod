@@ -23,6 +23,10 @@ data class TodayUiState(
     val distanceKm: Float = 0f,
     val caloriesKcal: Int = 0,
     val tracking: TrackingState = TrackingState.Idle,
+    /** Consecutive days the daily goal was reached, including today once reached (R6.3). */
+    val streakDays: Int = 0,
+    /** True once today's steps reach the daily goal. */
+    val goalReached: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -30,6 +34,7 @@ data class TodayUiState(
             settings: UserSettings,
             tracking: TrackingState,
             metrics: CalculateMetrics,
+            streakDays: Int = 0,
         ): TodayUiState {
             val computed = metrics.of(today.steps, settings.goal, settings.weight, settings.stepLength)
             return TodayUiState(
@@ -40,6 +45,8 @@ data class TodayUiState(
                 distanceKm = computed.distanceKm,
                 caloriesKcal = computed.caloriesKcal,
                 tracking = tracking,
+                streakDays = streakDays,
+                goalReached = computed.steps >= settings.goal.steps,
             )
         }
     }

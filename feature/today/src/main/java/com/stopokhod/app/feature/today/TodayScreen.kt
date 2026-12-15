@@ -1,5 +1,7 @@
 package com.stopokhod.app.feature.today
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,10 +19,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,8 +60,21 @@ fun TodayRoute(
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
+    var celebrationTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                TodayEvent.GoalReached -> {
+                    celebrationTick++
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+            }
+        }
+    }
     TodayScreen(
         state = state,
+        celebrationTick = celebrationTick,
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
         onOpenDebug = onOpenDebug,
@@ -65,6 +87,7 @@ fun TodayRoute(
 @Composable
 fun TodayScreen(
     state: TodayUiState,
+    celebrationTick: Int = 0,
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
@@ -76,6 +99,13 @@ fun TodayScreen(
     val progressDescription = stringResource(R.string.today_progress_a11y, state.percent)
     val fontScale = LocalDensity.current.fontScale
     val ringSize = if (fontScale > LARGE_FONT_THRESHOLD) 300.dp else 240.dp
+    val celebrationScale = remember { Animatable(1f) }
+    LaunchedEffect(celebrationTick) {
+        if (celebrationTick > 0) {
+            celebrationScale.snapTo(CELEBRATION_START_SCALE)
+            celebrationScale.animateTo(1f, animationSpec = tween(durationMillis = CELEBRATION_DURATION_MS))
+        }
+    }
 
     Column(
         modifier =
@@ -128,7 +158,40 @@ fun TodayScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                if (state.goalReached) {
+                    Text(
+                        text = stringResource(R.string.today_goal_reached),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier =
+                            Modifier
+                                .graphicsLayer {
+                                    scaleX = celebrationScale.value
+                                    scaleY = celebrationScale.value
+                                }.testTag("today_goal_reached"),
+                    )
+                }
             }
+        }
+
+        if (state.streakDays > 0) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text =
+                    pluralStringResource(
+                        R.plurals.today_streak_days,
+                        state.streakDays,
+                        state.streakDays,
+                    ),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .testTag("today_streak"),
+            )
         }
 
         Spacer(Modifier.height(20.dp))
@@ -173,6 +236,8 @@ fun TodayScreen(
 }
 
 private const val LARGE_FONT_THRESHOLD = 1.5f
+private const val CELEBRATION_START_SCALE = 1.35f
+private const val CELEBRATION_DURATION_MS = 600
 
 @Composable
 private fun TrackingCard(

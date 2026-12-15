@@ -97,6 +97,26 @@ class TodayScreenTest {
     }
 
     @Test
+    fun `streak and goal reached are shown`() {
+        setState(
+            TodayUiState(
+                steps = 12_000,
+                progress = 1.2f,
+                percent = 120,
+                goalReached = true,
+                streakDays = 3,
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+            ),
+        )
+
+        rule.onNodeWithTag("today_goal_reached", useUnmergedTree = true).assertIsDisplayed()
+        rule
+            .onNodeWithTag("today_streak", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertTextEquals(context.resources.getQuantityString(R.plurals.today_streak_days, 3, 3))
+    }
+
+    @Test
     fun `the history note explains that earlier steps are not recovered`() {
         setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
 

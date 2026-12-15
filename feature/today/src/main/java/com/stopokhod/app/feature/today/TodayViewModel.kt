@@ -6,10 +6,14 @@ import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.data.tracking.TrackingStateStore
+import com.stopokhod.app.core.model.BuildGoalStreak
 import com.stopokhod.app.core.model.CalculateMetrics
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,16 +36,39 @@ class TodayViewModel
         private val debugControls: DebugStepControls,
     ) : ViewModel() {
         private val metrics = CalculateMetrics()
+        private val streak = BuildGoalStreak()
+        private val _events = MutableSharedFlow<TodayEvent>(extraBufferCapacity = 1)
+
+        /** One-shot events: the goal-reached celebration is triggered by a transition, not by state. */
+        val events: SharedFlow<TodayEvent> = _events.asSharedFlow()
 
         val uiState: StateFlow<TodayUiState> =
-            combine(steps.today, settings.settings, trackingState.state) { today, userSettings, state ->
+            combine(
+                steps.history,
+                steps.today,
+                settings.settings,
+                trackingState.state,
+            ) { history, today, userSettings, state ->
                 TodayUiState.from(
                     today = today,
                     settings = userSettings,
                     tracking = state,
                     metrics = metrics,
+                    streakDays = streak.of(history, today, userSettings.goal),
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
+
+        init {
+            // Only the transition into the reached state celebrates: opening the screen with the
+            // goal already reached must stay quiet.
+            viewModelScope.launch {
+                var wasReached = uiState.value.goalReached
+                uiState.collect { current ->
+                    if (current.goalReached && !wasReached) _events.tryEmit(TodayEvent.GoalReached)
+                    wasReached = current.goalReached
+                }
+            }
+        }
 
         fun startTracking() {
             viewModelScope.launch { tracking.start() }
@@ -54,13 +81,17 @@ class TodayViewModel
         /** Feeds synthetic steps from the debug-only demo panel; a no-op in release builds. */
         fun addSteps(delta: Int) = debugControls.addSteps(delta)
 
-        private fun state(): TodayUiState =
-            TodayUiState.from(
-                today = steps.today.value,
-                settings = settings.settings.value,
+        private fun state(): TodayUiState {
+            val today = steps.today.value
+            val userSettings = settings.settings.value
+            return TodayUiState.from(
+                today = today,
+                settings = userSettings,
                 tracking = trackingState.state.value,
                 metrics = metrics,
+                streakDays = streak.of(steps.history.value, today, userSettings.goal),
             )
+        }
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L
