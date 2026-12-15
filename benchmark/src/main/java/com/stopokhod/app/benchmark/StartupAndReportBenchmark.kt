@@ -54,6 +54,7 @@ class StartupAndReportBenchmark {
                 grantPermissions()
                 startActivityAndWait()
                 device.waitForIdle()
+                dismissOnboarding(device)
                 openSettings(device)
             },
         ) {
@@ -73,6 +74,15 @@ class StartupAndReportBenchmark {
     private fun MacrobenchmarkScope.grantPermissions() {
         device.executeShellCommand("pm grant $PACKAGE android.permission.ACTIVITY_RECOGNITION")
         device.executeShellCommand("pm grant $PACKAGE android.permission.POST_NOTIFICATIONS")
+    }
+
+    /** The first launch shows the onboarding screen; skip it so the tab bar is reachable. */
+    private fun dismissOnboarding(device: UiDevice) {
+        val skip = device.findObject(By.text("Not now")) ?: device.findObject(By.text("Не сейчас"))
+        if (skip != null) {
+            skip.click()
+            device.waitForIdle()
+        }
     }
 
     private fun openSettings(device: UiDevice) {
