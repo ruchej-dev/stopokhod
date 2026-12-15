@@ -14,15 +14,16 @@
       "rm -rf /tmp/stopokhod*": "allow"
     },
     "external_directory": {
-      "/tmp": "allow",
       "/tmp/*": "allow",
-      "~/projects/stopokhod": "allow",
+      "/dev/*": "allow",
+      "/sdcard/*": "allow",
+      "$ANDROID_HOME/*":"allow",
       "~/projects/stopokhod/*": "allow",
-      "~/android-env": "allow",
       "~/android-env/*": "allow",
-      "/data/local/tmp": "allow",
+      "~/.android/*": "allow",
+      "~/Android/*": "allow",
+      "~/.gradle/*": "allow",
       "/data/local/tmp/*": "allow",
-      "~/Pictures/Screenshots": "allow",
       "~/Pictures/Screenshots/*": "allow"
     }
   }
