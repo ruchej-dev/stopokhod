@@ -14,4 +14,15 @@
 <string name="route_clip_label">Workout route</string>
 <string name="route_copied">Route link copied</string>
 <string name="route_open_error">No app can open this map link</string>
+    <string name="onboarding_title">Welcome to Stopokhod</string>
+    <string name="onboarding_intro">Stopokhod counts your steps on this phone only. Before we ask for permissions, here is what they are for.</string>
+    <string name="onboarding_activity_title">Physical activity</string>
+    <string name="onboarding_activity_body">The phone\'s step sensors are readable only with the physical activity permission. It is used to count steps; step counts never leave the device.</string>
+    <string name="onboarding_notifications_title">Notifications</string>
+    <string name="onboarding_notifications_body">On Android 13 and newer the ongoing notification needs your permission. It shows that counting is running and lets you stop it in one tap.</string>
+    <string name="onboarding_battery_title">Battery settings</string>
+    <string name="onboarding_battery_body">Some phones stop background apps to save battery. If steps stop appearing, open the battery settings from Info and allow Stopokhod to run in the background.</string>
+    <string name="onboarding_allow">Allow and continue</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip">Not now</string>
 </resources>

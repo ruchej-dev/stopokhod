@@ -60,6 +60,11 @@ message Settings {
   // Optional user-provided Google Maps Platform API key (Map Tiles API). Stored only on the
   // device and sent only to tile.googleapis.com.
   string google_api_key = 14;
+
+  // True once the user finished the first-run explanation of permissions and battery settings
+  // (docs/REFACTOR_PLAN.md R6.4). Additive field; older files read it as false and show the
+  // onboarding once after the update.
+  bool onboarding_completed = 15;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the

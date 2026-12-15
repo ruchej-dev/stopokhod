@@ -105,5 +105,7 @@ internal class FakeCalibrationSettings(
 
     override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
 
+    override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
+
     override suspend fun resetToDefaults(): Result<Unit> = Result.success(Unit)
 }

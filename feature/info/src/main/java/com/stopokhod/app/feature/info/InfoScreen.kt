@@ -39,12 +39,14 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 @Composable
 fun InfoRoute(
     onBack: () -> Unit,
+    onOpenBatterySettings: () -> Unit = {},
     viewModel: InfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     InfoScreen(
         state = state,
         onBack = onBack,
+        onOpenBatterySettings = onOpenBatterySettings,
         onCheckUpdates = viewModel::checkForUpdates,
     )
 }
@@ -53,6 +55,7 @@ fun InfoRoute(
 fun InfoScreen(
     state: InfoUiState,
     onBack: () -> Unit,
+    onOpenBatterySettings: () -> Unit = {},
     onCheckUpdates: () -> Unit = {},
 ) {
     val capabilities = state.capabilities
@@ -71,7 +74,10 @@ fun InfoScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        HowItWorksSection(source = source)
+        HowItWorksSection(
+            source = source,
+            onOpenBatterySettings = onOpenBatterySettings,
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -88,7 +94,10 @@ fun InfoScreen(
 }
 
 @Composable
-private fun HowItWorksSection(source: StepSourceType?) {
+private fun HowItWorksSection(
+    source: StepSourceType?,
+    onOpenBatterySettings: () -> Unit,
+) {
     CollapsibleSectionCard(
         title = stringResource(R.string.info_section_how_it_works),
         testTag = "info_how_it_works",
@@ -115,6 +124,13 @@ private fun HowItWorksSection(source: StepSourceType?) {
             text = stringResource(R.string.info_battery_note),
             testTag = "info_battery_note",
         )
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onOpenBatterySettings,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("info_battery_settings"),
+        ) {
+            Text(stringResource(R.string.action_open_battery_settings))
+        }
     }
 }
 

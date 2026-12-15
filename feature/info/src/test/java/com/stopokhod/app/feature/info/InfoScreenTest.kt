@@ -34,6 +34,7 @@ class InfoScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var updateChecks = 0
+    private var batterySettings = 0
     private val capabilities =
         DeviceCapabilities(
             hasStepCounter = true,
@@ -49,7 +50,12 @@ class InfoScreenTest {
     private fun setState(state: InfoUiState) {
         rule.setContent {
             StopokhodTheme {
-                InfoScreen(state = state, onBack = {}, onCheckUpdates = { updateChecks++ })
+                InfoScreen(
+                    state = state,
+                    onBack = {},
+                    onOpenBatterySettings = { batterySettings++ },
+                    onCheckUpdates = { updateChecks++ },
+                )
             }
         }
     }
@@ -109,6 +115,15 @@ class InfoScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         rule.onNodeWithTag("info_open_release").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the battery settings button opens the system screen`() {
+        setState(InfoUiState(capabilities = capabilities))
+
+        rule.onNodeWithTag("info_battery_settings").performScrollTo().performClick()
+
+        assertEquals(1, batterySettings)
     }
 
     @Test

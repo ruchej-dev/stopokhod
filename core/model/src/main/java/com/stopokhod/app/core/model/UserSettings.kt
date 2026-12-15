@@ -35,4 +35,6 @@ data class UserSettings(
     val cartoApiKey: String = "",
     /** Optional user-provided Google Maps Platform API key (Map Tiles API). */
     val googleApiKey: String = "",
+    /** True once the first-run explanation of permissions and battery settings was finished. */
+    val onboardingCompleted: Boolean = false,
 )

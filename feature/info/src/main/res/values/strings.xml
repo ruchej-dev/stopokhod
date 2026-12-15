@@ -15,7 +15,8 @@
     <string name="info_unused_sensors_note">Significant motion, gyroscope and heart rate sensors are detected but not used yet — they are listed for compatibility with future versions.</string>
     <string name="info_tracking_off_desc">Step counting is not running. Start it on the Today screen.</string>
     <string name="info_history_note">Steps taken before the app starts counting on a new day cannot be recovered: Android does not report them retroactively.</string>
-    <string name="info_battery_note">Battery savers on some phones may stop background counting during Doze. If steps stop appearing, allow Stopokhod to run in the background in the system battery settings.</string>
+    <string name="info_battery_note">Battery savers on some phones (Xiaomi, Huawei, Samsung and others) may stop background counting during Doze. If steps stop appearing, open the battery settings and allow Stopokhod to run in the background: disable battery optimisation for the app and enable background or autostart activity if your phone has such a switch.</string>
+    <string name="action_open_battery_settings">Open battery settings</string>
     <string name="info_about_version">Version %1$s</string>
     <string name="info_about_update_desc">Updates are checked on GitHub only when you tap the button. Nothing is sent except the request itself.</string>
     <string name="action_check_updates">Check for updates</string>

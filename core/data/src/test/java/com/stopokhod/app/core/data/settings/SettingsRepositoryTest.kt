@@ -121,6 +121,18 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `the onboarding flag survives a restart and defaults to not completed`() =
+        runTest {
+            repository.initialize()
+            assertFalse(repository.current().onboardingCompleted)
+
+            assertTrue(repository.setOnboardingCompleted(true).isSuccess)
+
+            assertTrue(storedFile().onboardingCompleted)
+            assertTrue(repository.current().onboardingCompleted)
+        }
+
+    @Test
     fun `out of range values are clamped before they are stored`() =
         runTest {
             repository.initialize()

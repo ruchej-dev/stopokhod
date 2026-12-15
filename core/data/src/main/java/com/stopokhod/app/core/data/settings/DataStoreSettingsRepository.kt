@@ -147,6 +147,9 @@ class DataStoreSettingsRepository
 
         override suspend fun setGoogleApiKey(key: String): Result<Unit> = update { it.copy(googleApiKey = key.trim()) }
 
+        override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> =
+            update { it.copy(onboardingCompleted = completed) }
+
         /**
          * Switches the launcher icon and remembers the choice.
          *

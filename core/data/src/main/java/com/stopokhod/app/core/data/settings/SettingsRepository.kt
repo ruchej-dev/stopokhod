@@ -76,6 +76,9 @@ interface SettingsRepository {
 
     suspend fun setGoogleApiKey(key: String): Result<Unit>
 
+    /** Remembers that the first-run explanation of permissions and battery settings was finished. */
+    suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit>
+
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>
 

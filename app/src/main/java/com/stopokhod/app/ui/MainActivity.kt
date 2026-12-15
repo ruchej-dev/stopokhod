@@ -15,11 +15,14 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.stopokhod.app.R
 import com.stopokhod.app.core.data.StepRepository
@@ -33,6 +36,8 @@ import com.stopokhod.app.core.tracking.TrackingPermissions
 import com.stopokhod.app.core.workout.WorkoutIntents
 import com.stopokhod.app.core.workout.WorkoutPermissions
 import com.stopokhod.app.di.AppEntryPoint
+import com.stopokhod.app.ui.onboarding.OnboardingState
+import com.stopokhod.app.ui.onboarding.OnboardingViewModel
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -46,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private val trackingController: TrackingController get() = entryPoint.trackingController()
     private val analytics get() = entryPoint.analyticsTracker()
     private val widgetUpdater get() = entryPoint.widgetUpdater()
+    private val onboardingViewModel: OnboardingViewModel by viewModels()
 
     private var permissionState by mutableStateOf(PermissionUiState())
     private var openToday by mutableStateOf(false)
@@ -72,11 +78,35 @@ class MainActivity : AppCompatActivity() {
         openToday = consumeOpenToday(intent)
         openWorkout = consumeOpenWorkout(intent)
         setContent {
+            val onboardingState by onboardingViewModel.state.collectAsStateWithLifecycle()
+            // Ask once per process launch, after the first-run explanation. Repeated automatic
+            // requests on every resume are indistinguishable from a broken app (docs/AUDIT.md B1).
+            LaunchedEffect(onboardingState, permissionState.activityRecognitionGranted) {
+                if (
+                    onboardingState == OnboardingState.Hidden &&
+                    !permissionState.activityRecognitionGranted &&
+                    !requestedAutomatically
+                ) {
+                    requestedAutomatically = true
+                    requestMissingPermissions()
+                }
+            }
             StopokhodTheme {
                 MainScreen(
                     permissionState = permissionState,
+                    onboardingState = onboardingState,
+                    onOnboardingAllow = {
+                        requestedAutomatically = true
+                        requestMissingPermissions()
+                        onboardingViewModel.finish()
+                    },
+                    onOnboardingSkip = {
+                        requestedAutomatically = true
+                        onboardingViewModel.finish()
+                    },
                     onGrantPermission = ::requestMissingPermissions,
                     onOpenAppSettings = ::openAppSettings,
+                    onOpenBatterySettings = ::openBatterySettings,
                     onRequestLocation = ::requestLocationPermissions,
                     openToday = openToday,
                     onOpenTodayHandled = { openToday = false },
@@ -87,13 +117,6 @@ class MainActivity : AppCompatActivity() {
                     onOpenUrl = ::openUrl,
                 )
             }
-        }
-
-        // Ask once per process launch. Repeated automatic requests on every resume are
-        // indistinguishable from a broken app (docs/AUDIT.md B1).
-        if (!permissionState.activityRecognitionGranted && !requestedAutomatically) {
-            requestedAutomatically = true
-            requestMissingPermissions()
         }
     }
 
@@ -159,6 +182,28 @@ class MainActivity : AppCompatActivity() {
                 Uri.fromParts("package", packageName, null),
             ),
         )
+    }
+
+    /**
+     * Opens the system battery-optimisation list; no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`
+     * permission and no direct whitelist request (Play policy, android-sensors-and-background
+     * §3). Falls back to the app details page on devices without that screen.
+     */
+    private fun openBatterySettings() {
+        val fallback =
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null),
+            )
+        try {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No battery optimization settings screen; opening app settings", e)
+            startActivity(fallback)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Battery optimization settings are not accessible; opening app settings", e)
+            startActivity(fallback)
+        }
     }
 
     private fun startTrackingIfAllowed() {

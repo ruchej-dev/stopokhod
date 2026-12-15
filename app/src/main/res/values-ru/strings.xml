@@ -14,4 +14,15 @@
 <string name="route_clip_label">Маршрут тренировки</string>
 <string name="route_copied">Ссылка на маршрут скопирована</string>
 <string name="route_open_error">Нет приложения, которое может открыть ссылку на карту</string>
+    <string name="onboarding_title">Добро пожаловать в «Стопоход»</string>
+    <string name="onboarding_intro">«Стопоход» считает шаги только на этом телефоне. Перед запросом разрешений — коротко о том, зачем они нужны.</string>
+    <string name="onboarding_activity_title">Физическая активность</string>
+    <string name="onboarding_activity_body">Датчики шагов доступны только с разрешением на физическую активность. Оно нужно для подсчёта шагов; сами шаги не покидают устройство.</string>
+    <string name="onboarding_notifications_title">Уведомления</string>
+    <string name="onboarding_notifications_body">На Android 13 и новее для постоянного уведомления нужно ваше разрешение. Оно показывает, что подсчёт идёт, и позволяет остановить его в одно нажатие.</string>
+    <string name="onboarding_battery_title">Настройки батареи</string>
+    <string name="onboarding_battery_body">Некоторые телефоны останавливают фоновые приложения ради экономии батареи. Если шаги перестали появляться, откройте настройки батареи в разделе «Информация» и разрешите «Стопоходу» работать в фоне.</string>
+    <string name="onboarding_allow">Разрешить и продолжить</string>
+    <string name="onboarding_continue">Продолжить</string>
+    <string name="onboarding_skip">Не сейчас</string>
 </resources>

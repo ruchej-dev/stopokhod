@@ -235,6 +235,8 @@ class DataManagementTest {
 
         override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
 
+        override suspend fun delete(id: Long): Result<Unit> = Result.success(Unit)
+
         override suspend fun deleteAll(): Result<Unit> {
             deletes++
             return if (failDelete) Result.failure(IOException("disk locked")) else Result.success(Unit)
@@ -308,6 +310,8 @@ class DataManagementTest {
         override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
 
         override suspend fun resetToDefaults(): Result<Unit> {
             resets++

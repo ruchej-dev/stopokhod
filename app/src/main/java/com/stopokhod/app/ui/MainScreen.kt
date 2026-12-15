@@ -1,7 +1,9 @@
 package com.stopokhod.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -39,6 +41,8 @@ import com.stopokhod.app.feature.today.TodayRoute
 import com.stopokhod.app.feature.workout.RouteMapRoute
 import com.stopokhod.app.feature.workout.WorkoutRoute
 import com.stopokhod.app.ui.components.PermissionCard
+import com.stopokhod.app.ui.onboarding.OnboardingScreen
+import com.stopokhod.app.ui.onboarding.OnboardingState
 import kotlinx.serialization.Serializable
 import com.stopokhod.app.core.workout.R as WorkoutCoreR
 import com.stopokhod.app.feature.profile.R as ProfileR
@@ -117,7 +121,11 @@ private val tabs =
 @Composable
 fun MainScreen(
     permissionState: PermissionUiState = PermissionUiState(activityRecognitionGranted = true),
+    onboardingState: OnboardingState = OnboardingState.Hidden,
+    onOnboardingAllow: () -> Unit = {},
+    onOnboardingSkip: () -> Unit = {},
     onGrantPermission: () -> Unit = {},
+    onOpenBatterySettings: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
     onRequestLocation: () -> Unit = {},
     openToday: Boolean = false,
@@ -128,6 +136,18 @@ fun MainScreen(
     onCopyText: (String) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
 ) {
+    if (onboardingState == OnboardingState.Loading) {
+        Box(modifier = Modifier.fillMaxSize())
+        return
+    }
+    if (onboardingState == OnboardingState.Visible) {
+        OnboardingScreen(
+            permissionsAlreadyGranted = permissionState.activityRecognitionGranted,
+            onAllow = onOnboardingAllow,
+            onSkip = onOnboardingSkip,
+        )
+        return
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -177,6 +197,7 @@ fun MainScreen(
                 locationGranted = permissionState.locationGranted,
                 onRequestLocation = onRequestLocation,
                 onOpenLocationSettings = onOpenAppSettings,
+                onOpenBatterySettings = onOpenBatterySettings,
                 onShareText = onShareText,
                 onCopyText = onCopyText,
                 onOpenUrl = onOpenUrl,
@@ -225,6 +246,7 @@ private fun AppNavHost(
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
+    onOpenBatterySettings: () -> Unit = {},
     onShareText: (String) -> Unit = {},
     onCopyText: (String) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
@@ -288,7 +310,10 @@ private fun AppNavHost(
             SettingsRoute(onBack = { navController.popBackStack() })
         }
         composable<InfoDestination> {
-            InfoRoute(onBack = { navController.popBackStack() })
+            InfoRoute(
+                onBack = { navController.popBackStack() },
+                onOpenBatterySettings = onOpenBatterySettings,
+            )
         }
         composable<DebugDestination> {
             DebugRoute(onBack = { navController.popBackStack() })
