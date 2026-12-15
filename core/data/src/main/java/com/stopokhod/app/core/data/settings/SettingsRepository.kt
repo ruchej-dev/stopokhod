@@ -41,6 +41,9 @@ interface SettingsRepository {
     /** True when the report's 30-day list also shows days with zero steps. */
     val showEmptyDays: StateFlow<Boolean>
 
+    /** True only when the user explicitly enabled Health Connect import/export. */
+    val healthConnectEnabled: StateFlow<Boolean>
+
     val mapProvider: StateFlow<MapProvider>
 
     val routeDetail: StateFlow<RouteDetail>
@@ -84,6 +87,9 @@ interface SettingsRepository {
 
     /** Remembers whether the report's 30-day list shows days with zero steps. */
     suspend fun setShowEmptyDays(show: Boolean): Result<Unit>
+
+    /** Remembers the user's explicit opt-in to Health Connect import/export. */
+    suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit>
 
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>

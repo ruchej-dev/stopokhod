@@ -30,9 +30,17 @@ Declare the following under **Data accessed** (not collected, not shared):
 | Health and fitness | Activity / fitness (step counts) | App functionality | Stored locally in Room for 365 days; exportable as CSV by the user; deleted by "Delete all data" |
 | Location | Precise / approximate location (optional workout route) | App functionality | Only when the user enables "Record route (GPS)" before a workout; points stay in the local Room database, are never uploaded, and are deleted by "Delete all data"; used on-device to draw the route map and, if enabled, to compute GPS distance/speed |
 | App activity | Other app actions (tracking start/stop, report opened, app opened) | Analytics (optional, local) | Off by default, opt-in in Settings → Diagnostics; only local logcat event names, never transmitted |
+| Health and fitness | Steps shared with Health Connect | App functionality | Only after an explicit opt-in in Settings → Health Connect and the Health Connect permission dialog; import fills missing past days, export writes the app's own steps to Health Connect on the device; nothing is transmitted to the developer |
 
 Personal info (weight, step length) stays on the device, is not transmitted and is reset by
 "Delete all data"; it is not used for advertising or shared.
+
+## Health Connect declaration
+
+Stopokhod's use of Health Connect is optional and user-initiated. The Play Console Health Connect
+form declares reading and writing **Steps** only; import and export run only after the user grants
+the Health Connect permissions from the dedicated screen in Settings. The privacy policy
+(`docs/PRIVACY.md`) describes the import/export rules and how to revoke access.
 
 ## Independent security review
 

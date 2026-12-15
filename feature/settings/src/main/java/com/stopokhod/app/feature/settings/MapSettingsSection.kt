@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -27,8 +33,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.SectionCard
+import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 
@@ -54,14 +60,7 @@ internal fun MapSettingsSection(
             modifier = Modifier.testTag("settings_map_desc"),
         )
         Spacer(Modifier.height(8.dp))
-        MapProvider.entries.forEach { provider ->
-            ChoiceRow(
-                selected = state.mapProvider == provider,
-                label = stringResource(provider.titleRes()),
-                tag = "settings_map_${provider.name}",
-                onClick = { onMapProviderSelect(provider) },
-            )
-        }
+        MapProviderDropdown(selected = state.mapProvider, onSelect = onMapProviderSelect)
         if (state.mapProvider.requiresApiKey) {
             Spacer(Modifier.height(8.dp))
             MapApiKeyField(
@@ -99,6 +98,48 @@ internal fun MapSettingsSection(
                 tag = "settings_route_${detail.name}",
                 onClick = { onRouteDetailSelect(detail) },
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MapProviderDropdown(
+    selected: MapProvider,
+    onSelect: (MapProvider) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth().testTag("settings_map_dropdown"),
+    ) {
+        OutlinedTextField(
+            value = stringResource(selected.titleRes()),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.settings_map_provider_label)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier =
+                Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+                    .testTag("settings_map_dropdown_field"),
+        )
+        this.ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            MapProvider.entries.forEach { provider ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(provider.titleRes())) },
+                    onClick = {
+                        expanded = false
+                        onSelect(provider)
+                    },
+                    modifier = Modifier.testTag("settings_map_${provider.name}"),
+                )
+            }
         }
     }
 }

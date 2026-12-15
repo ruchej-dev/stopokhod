@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+@Suppress("TooManyFunctions")
 @Dao
 internal interface WorkoutDao {
     @Insert
@@ -32,6 +33,18 @@ internal interface WorkoutDao {
 
     @Query("DELETE FROM workout_lap")
     suspend fun deleteLaps()
+
+    @Query("DELETE FROM workout_sample WHERE session_id = :sessionId")
+    suspend fun deleteSamplesForSession(sessionId: Long)
+
+    @Query("DELETE FROM workout_track_point WHERE session_id = :sessionId")
+    suspend fun deleteTrackPointsForSession(sessionId: Long)
+
+    @Query("DELETE FROM workout_lap WHERE session_id = :sessionId")
+    suspend fun deleteLapsForSession(sessionId: Long)
+
+    @Query("DELETE FROM workout_session WHERE id = :sessionId")
+    suspend fun deleteSession(sessionId: Long)
 
     @Query("DELETE FROM workout_session")
     suspend fun deleteSessions()

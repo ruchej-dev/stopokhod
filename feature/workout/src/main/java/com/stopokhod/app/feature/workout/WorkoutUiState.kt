@@ -14,6 +14,13 @@ import com.stopokhod.app.core.model.WorkoutState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.math.roundToInt
+
+/** Unit used to display workout speed on the results screen. */
+enum class SpeedUnit {
+    KMH,
+    SPM,
+}
 
 /** One normalized chart point: `x` over time, both series scaled to 0..1 by their maxima. */
 @Immutable
@@ -29,6 +36,7 @@ data class WorkoutChartUi(
     val points: ImmutableList<ChartPointUi> = persistentListOf(),
     val maxDistanceKm: Float = 0f,
     val maxSpeedKmh: Float = 0f,
+    val maxCadenceSpm: Int = 0,
 )
 
 @Immutable
@@ -38,6 +46,7 @@ data class WorkoutLapUi(
     val steps: Int,
     val distanceMeters: Float,
     val averageSpeedKmh: Float,
+    val averageCadenceSpm: Int = 0,
 )
 
 @Immutable
@@ -48,6 +57,8 @@ data class WorkoutSummaryUi(
     val distanceKm: Float,
     val averageSpeedKmh: Float,
     val maxSpeedKmh: Float,
+    val averageCadenceSpm: Int,
+    val maxCadenceSpm: Int,
     val lapsCount: Int,
     val source: StepSourceType?,
     val kind: WorkoutKind,
@@ -114,6 +125,7 @@ data class WorkoutUiState(
     val useGpsDistance: Boolean = false,
     val history: ImmutableList<HistoryWorkoutUi> = persistentListOf(),
     val detail: WorkoutDetailUi? = null,
+    val deleteFailed: Boolean = false,
 )
 
 internal fun WorkoutState.Active.toUi(): ActiveWorkoutUi =
@@ -131,7 +143,7 @@ internal fun WorkoutState.Active.toUi(): ActiveWorkoutUi =
         currentLapDistanceMeters = currentLapDistanceMeters,
         currentLapDurationMs = currentLapDurationMs,
         laps = laps.map { it.toUi() }.toImmutableList(),
-        chart = buildChart(samples),
+        chart = buildChart(samples, stepLengthCm),
         kind = kind,
         lapLengthMeters = lapLengthMeters,
         autoLap = autoLap,
@@ -149,6 +161,8 @@ internal fun WorkoutSession.toSummaryUi(): WorkoutSummaryUi =
         distanceKm = distanceMeters / METERS_PER_KM,
         averageSpeedKmh = averageSpeedKmh,
         maxSpeedKmh = maxSpeedKmh,
+        averageCadenceSpm = cadenceSpm(steps, activeDurationMs),
+        maxCadenceSpm = speedKmhToSpm(maxSpeedKmh, stepLengthCm),
         lapsCount = lapsCount,
         source = source,
         kind = kind,
@@ -166,7 +180,7 @@ internal fun WorkoutSession.toDetailUi(): WorkoutDetailUi =
         id = id,
         summary = toSummaryUi(),
         laps = laps.map { it.toUi() }.toImmutableList(),
-        chart = buildChart(samples),
+        chart = buildChart(samples, stepLengthCm),
     )
 
 private fun WorkoutLap.toUi(): WorkoutLapUi =
@@ -176,9 +190,13 @@ private fun WorkoutLap.toUi(): WorkoutLapUi =
         steps = steps,
         distanceMeters = distanceMeters,
         averageSpeedKmh = averageSpeedKmh,
+        averageCadenceSpm = cadenceSpm(steps, durationMs),
     )
 
-internal fun buildChart(samples: List<WorkoutSample>): WorkoutChartUi {
+internal fun buildChart(
+    samples: List<WorkoutSample>,
+    stepLengthCm: Float = StepLength.Default.centimeters,
+): WorkoutChartUi {
     val maxElapsed = samples.maxOfOrNull { it.elapsedMs } ?: 0L
     val maxDistance = samples.maxOfOrNull { it.distanceMeters } ?: 0f
     val maxSpeed = samples.maxOfOrNull { it.speedKmh } ?: 0f
@@ -209,8 +227,29 @@ internal fun buildChart(samples: List<WorkoutSample>): WorkoutChartUi {
         points = points,
         maxDistanceKm = maxDistance / METERS_PER_KM,
         maxSpeedKmh = maxSpeed,
+        maxCadenceSpm = speedKmhToSpm(maxSpeed, stepLengthCm),
     )
 }
 
+/** Average cadence of a session or lap: steps over active time in minutes. */
+internal fun cadenceSpm(
+    steps: Int,
+    durationMs: Long,
+): Int = if (durationMs <= 0L) 0 else (steps * MILLIS_PER_MINUTE / durationMs).toInt()
+
+/** Converts a speed to the equivalent cadence using the session step length. */
+internal fun speedKmhToSpm(
+    speedKmh: Float,
+    stepLengthCm: Float,
+): Int =
+    if (stepLengthCm <= 0f) {
+        0
+    } else {
+        (speedKmh * METERS_PER_KM / MINUTES_PER_HOUR / (stepLengthCm / CENTIMETERS_PER_METER)).roundToInt()
+    }
+
 private const val METERS_PER_KM = 1000f
+private const val MINUTES_PER_HOUR = 60f
+private const val CENTIMETERS_PER_METER = 100f
+private const val MILLIS_PER_MINUTE = 60_000L
 private const val MIN_CHART_POINTS = 2

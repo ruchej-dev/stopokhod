@@ -146,6 +146,18 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `health connect opt-in is off by default and is stored`() =
+        runTest {
+            repository.initialize()
+            assertFalse(repository.current().healthConnectEnabled)
+
+            assertTrue(repository.setHealthConnectEnabled(true).isSuccess)
+
+            assertTrue(storedFile().healthConnectEnabled)
+            assertTrue(repository.current().healthConnectEnabled)
+        }
+
+    @Test
     fun `out of range values are clamped before they are stored`() =
         runTest {
             repository.initialize()

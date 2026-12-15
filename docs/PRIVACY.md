@@ -59,6 +59,25 @@ check. No step counts, settings, identifiers or personal data are sent; like any
 GitHub can see the device IP address. The response (latest release tag and page URL) is only
 compared with the installed version and shown on screen; it is not stored.
 
+## Health Connect — off by default, opt-in
+
+Stopokhod can optionally sync steps with **Health Connect** (docs/REFACTOR_PLAN.md R6.6). The
+sync is off until the user opens **Settings → Health Connect**, reads the explanation and grants
+the Health Connect permissions for steps (`android.permission.health.READ_STEPS` and
+`android.permission.health.WRITE_STEPS`).
+
+- **Import** reads daily step totals from Health Connect for the last 30 days and copies them
+  into the local history only for past days where the app has no steps of its own (it never
+  overwrites days Stopokhod counted itself).
+- **Export** writes the app's own daily step counts (history and today) as step records to
+  Health Connect.
+- Turning the sync off stores the opt-in flag as false and stops all reads and writes; the
+  Health Connect permissions can be revoked at any time in the Health Connect app settings.
+- The app does not read any other Health Connect data type (no heart rate, sleep, weight,
+  location or exercise records). Nothing is sent anywhere else; Health Connect stays on the
+  device under Android's own Health Connect privacy rules.
+- Health Connect asks the app for a privacy rationale; the app opens this document.
+
 ## Permissions
 
 - `INTERNET` — only for the user-triggered GitHub update check in Info → About;
@@ -73,6 +92,9 @@ compared with the installed version and shown on screen; it is not stored.
   app works without it;
 - `FOREGROUND_SERVICE_LOCATION` — foreground service type `location` while a workout records the
   route.
+- `android.permission.health.READ_STEPS` / `android.permission.health.WRITE_STEPS` — optional
+  Health Connect import/export, requested only from Settings → Health Connect and only when the
+  user chooses to allow it.
 
 The app does not request contacts, camera or storage permissions. Route coordinates never leave
 the device. When the route map is opened, the app downloads map tiles from the selected tile

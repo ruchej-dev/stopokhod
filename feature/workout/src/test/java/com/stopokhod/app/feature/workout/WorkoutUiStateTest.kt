@@ -37,6 +37,24 @@ class WorkoutUiStateTest {
     }
 
     @Test
+    fun `cadence helpers convert steps over time and speed over step length`() {
+        assertEquals(123, cadenceSpm(6_400, 3_120_000L))
+        assertEquals(0, cadenceSpm(100, 0L))
+        assertEquals(136, speedKmhToSpm(6.1f, 75f))
+        assertEquals(0, speedKmhToSpm(6.1f, 0f))
+    }
+
+    @Test
+    fun `session and lap UI models carry cadence in steps per minute`() {
+        val detail = sampleSession(1).toDetailUi()
+
+        assertEquals(123, detail.summary.averageCadenceSpm)
+        assertEquals(136, detail.summary.maxCadenceSpm)
+        assertEquals(123, detail.laps.first().averageCadenceSpm)
+        assertEquals(120, detail.chart.maxCadenceSpm)
+    }
+
+    @Test
     fun `duration is formatted as mm ss and h mm ss`() {
         assertEquals("00:00", formatDuration(0L))
         assertEquals("02:05", formatDuration(125_000L))

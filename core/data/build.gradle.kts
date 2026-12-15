@@ -53,6 +53,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore)
     implementation(libs.protobuf.javalite)
+    implementation(libs.androidx.health.connect.client)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     // Hilt 2.61 bundles a metadata reader capped at Kotlin 2.4; the project compiles with 2.5.

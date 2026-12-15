@@ -84,6 +84,25 @@ class WorkoutRepositoryTest {
         }
 
     @Test
+    fun `delete removes only the selected session and its details`() =
+        runTest {
+            val repository = RoomWorkoutRepository(dao, database, backgroundScope)
+            val firstId = repository.save(sampleSession(startedAt = 1_000L)).getOrThrow()
+            val secondId = repository.save(sampleSession(startedAt = 5_000L)).getOrThrow()
+            repository.sessions.first { it.size == 2 }
+
+            val result = repository.delete(firstId)
+
+            assertTrue(result.isSuccess)
+            val remaining = repository.sessions.first { it.size == 1 }.single()
+            assertEquals(secondId, remaining.id)
+            assertEquals(5_000L, remaining.startedAtEpochMs)
+            assertEquals(2, remaining.laps.size)
+            assertEquals(2, remaining.samples.size)
+            assertEquals(2, remaining.route.size)
+        }
+
+    @Test
     fun `deleteAll removes sessions laps and samples`() =
         runTest {
             val repository = RoomWorkoutRepository(dao, database, backgroundScope)

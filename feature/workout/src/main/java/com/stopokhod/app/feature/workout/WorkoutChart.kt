@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatInt
+import java.util.Locale
 
 /**
  * Distance and speed curves over the session time.
@@ -43,6 +45,7 @@ import com.stopokhod.app.core.designsystem.formatDecimal
 fun WorkoutChart(
     chart: WorkoutChartUi,
     modifier: Modifier = Modifier,
+    speedUnit: SpeedUnit = SpeedUnit.KMH,
 ) {
     val locale = currentLocale()
     Column(modifier = modifier.fillMaxWidth()) {
@@ -71,15 +74,33 @@ fun WorkoutChart(
             )
             ChartLegend(
                 color = speedColor,
-                text =
-                    stringResource(
-                        R.string.workout_chart_legend_speed,
-                        formatDecimal(chart.maxSpeedKmh, locale, decimals = 1),
-                    ),
+                text = speedLegendText(chart = chart, speedUnit = speedUnit, locale = locale),
             )
         }
     }
 }
+
+@Composable
+private fun speedLegendText(
+    chart: WorkoutChartUi,
+    speedUnit: SpeedUnit,
+    locale: Locale,
+): String =
+    when (speedUnit) {
+        SpeedUnit.KMH -> {
+            stringResource(
+                R.string.workout_chart_legend_speed,
+                formatDecimal(chart.maxSpeedKmh, locale, decimals = 1),
+            )
+        }
+
+        SpeedUnit.SPM -> {
+            stringResource(
+                R.string.workout_chart_legend_speed_spm,
+                formatInt(chart.maxCadenceSpm, locale),
+            )
+        }
+    }
 
 @Composable
 private fun ChartCanvas(

@@ -166,12 +166,48 @@ class WorkoutViewModel
         fun addTestRoutes() = debugRoutes.addTestRoutes()
 
         fun openSession(id: Long) {
-            local.update { it.copy(selectedSessionId = id) }
+            local.update { it.copy(selectedSessionId = id, deleteFailed = false) }
         }
 
         fun closeSession() {
-            local.update { it.copy(selectedSessionId = null) }
+            local.update { it.copy(selectedSessionId = null, deleteFailed = false) }
             store.setFinishedSessionId(null)
+        }
+
+        /** Deletes one saved session; closes its detail on success and reports failures in state. */
+        fun deleteSession(id: Long) {
+            viewModelScope.launch {
+                local.update { it.copy(deleteFailed = false) }
+                val result = workouts.delete(id)
+                local.update { state ->
+                    state.copy(
+                        deleteFailed = result.isFailure,
+                        selectedSessionId =
+                            if (result.isSuccess && state.selectedSessionId == id) {
+                                null
+                            } else {
+                                state.selectedSessionId
+                            },
+                    )
+                }
+                if (result.isSuccess && store.finishedSessionId.value == id) {
+                    store.setFinishedSessionId(null)
+                }
+            }
+        }
+
+        /** Deletes the whole workout history; reports failures in state. */
+        fun deleteAllSessions() {
+            viewModelScope.launch {
+                local.update { it.copy(deleteFailed = false) }
+                val result = workouts.deleteAll()
+                local.update { state ->
+                    state.copy(
+                        deleteFailed = result.isFailure,
+                        selectedSessionId = if (result.isSuccess) null else state.selectedSessionId,
+                    )
+                }
+            }
         }
 
         fun dismissFailure() = controller.dismissFailure()
@@ -214,6 +250,7 @@ class WorkoutViewModel
                 useGpsDistance = localState.useGpsDistance,
                 history = sessions.map { it.toHistoryUi() }.toImmutableList(),
                 detail = sessions.firstOrNull { it.id == selectedId }?.toDetailUi(),
+                deleteFailed = localState.deleteFailed,
             )
         }
 
@@ -236,6 +273,7 @@ class WorkoutViewModel
             val recordRoute: Boolean = false,
             val useGpsDistance: Boolean = false,
             val selectedSessionId: Long? = null,
+            val deleteFailed: Boolean = false,
         )
 
         private companion object {

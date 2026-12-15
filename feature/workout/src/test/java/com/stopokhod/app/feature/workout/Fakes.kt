@@ -73,7 +73,9 @@ internal class FakeWorkoutRepository : WorkoutRepository {
     override val sessions: StateFlow<List<WorkoutSession>> = sessionsFlow
     val saved = mutableListOf<WorkoutSession>()
     var failSave = false
+    var failDelete = false
     var deletes = 0
+    val deletedIds = mutableListOf<Long>()
 
     override suspend fun save(session: WorkoutSession): Result<Long> {
         if (failSave) return Result.failure(IllegalStateException("disk full"))
@@ -84,7 +86,15 @@ internal class FakeWorkoutRepository : WorkoutRepository {
         return Result.success(id)
     }
 
+    override suspend fun delete(id: Long): Result<Unit> {
+        if (failDelete) return Result.failure(IllegalStateException("disk locked"))
+        deletedIds += id
+        sessionsFlow.value = sessionsFlow.value.filterNot { it.id == id }
+        return Result.success(Unit)
+    }
+
     override suspend fun deleteAll(): Result<Unit> {
+        if (failDelete) return Result.failure(IllegalStateException("disk locked"))
         deletes++
         sessionsFlow.value = emptyList()
         return Result.success(Unit)
@@ -105,6 +115,7 @@ internal class FakeWorkoutSettings(
     override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
     override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
     override val showEmptyDays: StateFlow<Boolean> = MutableStateFlow(false)
+    override val healthConnectEnabled: StateFlow<Boolean> = MutableStateFlow(false)
     override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
         MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
     override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
@@ -151,6 +162,8 @@ internal class FakeWorkoutSettings(
     override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
 
     override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
 
     override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> = Result.success(Unit)
 

@@ -35,6 +35,7 @@ internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage
         googleApiKey = googleApiKey,
         onboardingCompleted = onboardingCompleted,
         showEmptyDays = showEmptyDays,
+        healthConnectEnabled = healthConnectEnabled,
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -56,6 +57,7 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setGoogleApiKey(googleApiKey)
         .setOnboardingCompleted(onboardingCompleted)
         .setShowEmptyDays(showEmptyDays)
+        .setHealthConnectEnabled(healthConnectEnabled)
         .build()
 
 internal fun AppLanguage.toProtoVariant(): AppLanguageVariant =

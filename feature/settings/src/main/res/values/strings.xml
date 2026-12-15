@@ -3,7 +3,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_section_language">Language</string>
     <string name="language_english">English</string>
-    <string name="language_russian">Russian</string>
+    <string name="language_russian">Русский</string>
     <string name="settings_language_error">The language could not be changed. Please try again.</string>
     <string name="settings_section_icon">App icon</string>
     <string name="settings_icon_error">The launcher icon could not be changed. Please try again.</string>
@@ -55,6 +55,7 @@
     <string name="route_detail_economy">Economical — every 10 s / 20 m</string>
     <string name="route_detail_normal">Normal — every 5 s / 10 m</string>
     <string name="route_detail_detailed">Detailed — every 2 s / 5 m</string>
+    <string name="settings_map_provider_label">Map provider</string>
     <string name="settings_map_desc">The route is drawn on tiles of the selected map. Tiles load over the internet and are cached on this device. OpenStreetMap and OpenTopoMap work without a key; CARTO and Google Maps need your own free API key.</string>
     <string name="map_provider_google">Google Maps</string>
     <string name="settings_map_api_key_title">API key</string>
@@ -69,4 +70,23 @@
     <string name="settings_import_confirm_action">Import</string>
     <string name="settings_import_success">Imported days: %1$d</string>
     <string name="settings_import_error">The CSV file could not be imported. Check the format: date,steps with ISO dates and unique days.</string>
+    <string name="settings_section_health_connect">Health Connect</string>
+    <string name="settings_health_connect_desc">Optional sync with Health Connect: import steps for days the app did not count and write its own steps there. Off by default and only after your explicit permission.</string>
+    <string name="action_open_health_connect">Open Health Connect</string>
+    <string name="hc_title">Health Connect</string>
+    <string name="hc_intro">With your permission Stopokhod can read steps that other apps wrote to Health Connect and write its own steps there. Import only fills past days the app did not count; it never overwrites the days Stopokhod counted itself. Nothing is read or written until you allow it.</string>
+    <string name="hc_privacy">Data stays on this phone and in Health Connect. You can revoke access at any time in the Health Connect app settings or turn the sync off here.</string>
+    <string name="hc_status_unavailable">Health Connect is not available on this phone. Install or update Health Connect from Google Play to use the sync.</string>
+    <string name="hc_status_update_required">The Health Connect app needs an update. Update it from Google Play and come back.</string>
+    <string name="hc_actions_title">Sync</string>
+    <string name="hc_enable">Allow in Health Connect</string>
+    <string name="hc_disable">Disable sync</string>
+    <string name="hc_import">Import missing days</string>
+    <string name="hc_export">Export my steps</string>
+    <string name="hc_permission_denied">Access was not granted, so the sync stays off.</string>
+    <string name="hc_disabled">Sync is disabled. Permissions can be revoked in the Health Connect app.</string>
+    <string name="hc_permission_kept">The permissions are still granted in Health Connect; revoke them there if you no longer need them.</string>
+    <string name="hc_imported">Imported %1$d days (%2$s steps).</string>
+    <string name="hc_exported">Exported days: %1$d</string>
+    <string name="hc_failed">Something went wrong. Check Health Connect and try again.</string>
 </resources>

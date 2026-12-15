@@ -14,10 +14,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -28,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -60,6 +65,8 @@ data class WorkoutActions(
     val onLap: () -> Unit = {},
     val onFinish: () -> Unit = {},
     val onOpenSession: (Long) -> Unit = {},
+    val onDeleteSession: (Long) -> Unit = {},
+    val onDeleteAll: () -> Unit = {},
 )
 
 /** User edits of the workout plan on the start card. */
@@ -90,6 +97,8 @@ fun WorkoutRoute(
             detail = detail,
             onBack = viewModel::closeSession,
             onOpenRoute = onOpenRoute,
+            onDelete = { viewModel.deleteSession(detail.id) },
+            deleteFailed = state.deleteFailed,
         )
         return
     }
@@ -102,6 +111,8 @@ fun WorkoutRoute(
                 onLap = viewModel::lap,
                 onFinish = viewModel::finishWorkout,
                 onOpenSession = viewModel::openSession,
+                onDeleteSession = viewModel::deleteSession,
+                onDeleteAll = viewModel::deleteAllSessions,
             )
         }
     val planActions =
@@ -142,6 +153,8 @@ fun WorkoutScreen(
     onOpenLocationSettings: () -> Unit = {},
     onAddTestRoutes: () -> Unit = {},
 ) {
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var confirmClearHistory by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("workout_screen"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
@@ -167,9 +180,83 @@ fun WorkoutScreen(
                 locationGranted = locationGranted,
                 onRequestLocation = onRequestLocation,
                 onOpenLocationSettings = onOpenLocationSettings,
+                onDeleteClick = { pendingDeleteId = it },
+                onClearHistoryClick = { confirmClearHistory = true },
             )
         }
     }
+    pendingDeleteId?.let { id ->
+        DeleteWorkoutDialog(
+            confirmTag = "workout_delete_confirm",
+            cancelTag = "workout_delete_cancel",
+            onConfirm = {
+                pendingDeleteId = null
+                actions.onDeleteSession(id)
+            },
+            onDismiss = { pendingDeleteId = null },
+        )
+    }
+    if (confirmClearHistory) {
+        ClearHistoryDialog(
+            onConfirm = {
+                confirmClearHistory = false
+                actions.onDeleteAll()
+            },
+            onDismiss = { confirmClearHistory = false },
+        )
+    }
+}
+
+@Composable
+internal fun DeleteWorkoutDialog(
+    confirmTag: String,
+    cancelTag: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workout_delete_title)) },
+        text = { Text(stringResource(R.string.workout_delete_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag(confirmTag)) {
+                Text(stringResource(R.string.workout_delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag(cancelTag)) {
+                Text(stringResource(R.string.workout_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ClearHistoryDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workout_history_clear_title)) },
+        text = { Text(stringResource(R.string.workout_history_clear_body)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("workout_history_clear_confirm"),
+            ) {
+                Text(stringResource(R.string.workout_delete))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("workout_history_clear_cancel"),
+            ) {
+                Text(stringResource(R.string.workout_cancel))
+            }
+        },
+    )
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.activeItems(
@@ -197,6 +284,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.idleItems(
     locationGranted: Boolean,
     onRequestLocation: () -> Unit,
     onOpenLocationSettings: () -> Unit,
+    onDeleteClick: (Long) -> Unit,
+    onClearHistoryClick: () -> Unit,
 ) {
     state.failure?.let { failure ->
         item(key = "failure") { FailureCard(failure) }
@@ -212,11 +301,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.idleItems(
         )
     }
     item(key = "history_title") {
-        Text(
-            text = stringResource(R.string.workout_history_title),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+        HistoryHeaderRow(
+            hasHistory = state.history.isNotEmpty(),
+            onClearHistoryClick = onClearHistoryClick,
         )
+    }
+    if (state.deleteFailed) {
+        item(key = "history_delete_error") {
+            Text(
+                text = stringResource(R.string.workout_delete_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 4.dp).testTag("workout_delete_error"),
+            )
+        }
     }
     if (state.history.isEmpty()) {
         item(key = "history_empty") {
@@ -229,7 +327,36 @@ private fun androidx.compose.foundation.lazy.LazyListScope.idleItems(
         }
     }
     items(items = state.history, key = { it.id }) { item ->
-        HistoryCard(item = item, onClick = { actions.onOpenSession(item.id) })
+        HistoryCard(
+            item = item,
+            onClick = { actions.onOpenSession(item.id) },
+            onDelete = { onDeleteClick(item.id) },
+        )
+    }
+}
+
+@Composable
+private fun HistoryHeaderRow(
+    hasHistory: Boolean,
+    onClearHistoryClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.workout_history_title),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        if (hasHistory) {
+            TextButton(
+                onClick = onClearHistoryClick,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("workout_history_clear"),
+            ) {
+                Text(stringResource(R.string.workout_history_clear))
+            }
+        }
     }
 }
 
@@ -526,6 +653,7 @@ private fun failureMessageRes(failure: TrackingFailure): Int =
 private fun HistoryCard(
     item: HistoryWorkoutUi,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val locale = currentLocale()
     val summary = item.summary
@@ -538,19 +666,34 @@ private fun HistoryCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                text = formatShortDateTime(summary.startedAtEpochMs, locale),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = modeSummary(summary.kind, summary.lapLengthMeters, locale),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            HistoryNumbers(summary = summary, locale = locale)
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = formatShortDateTime(summary.startedAtEpochMs, locale),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = modeSummary(summary.kind, summary.lapLengthMeters, locale),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                HistoryNumbers(summary = summary, locale = locale)
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.testTag("workout_history_delete_${item.id}"),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.workout_delete),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -596,14 +739,17 @@ private fun HistoryNumbers(
 }
 
 @Composable
-internal fun LapsCard(laps: List<WorkoutLapUi>) {
+internal fun LapsCard(
+    laps: List<WorkoutLapUi>,
+    speedUnit: SpeedUnit = SpeedUnit.KMH,
+) {
     val locale = currentLocale()
     SectionCard(
         title = stringResource(R.string.workout_laps_title),
         modifier = Modifier.testTag("workout_laps"),
     ) {
         laps.forEach { lap ->
-            LapRow(lap = lap, locale = locale)
+            LapRow(lap = lap, locale = locale, speedUnit = speedUnit)
         }
     }
 }
@@ -612,7 +758,18 @@ internal fun LapsCard(laps: List<WorkoutLapUi>) {
 private fun LapRow(
     lap: WorkoutLapUi,
     locale: Locale,
+    speedUnit: SpeedUnit,
 ) {
+    val speedText =
+        when (speedUnit) {
+            SpeedUnit.KMH -> {
+                stringResource(R.string.workout_lap_speed, formatDecimal(lap.averageSpeedKmh, locale))
+            }
+
+            SpeedUnit.SPM -> {
+                stringResource(R.string.workout_lap_speed_spm, formatInt(lap.averageCadenceSpm, locale))
+            }
+        }
     InfoRow(
         title = stringResource(R.string.workout_current_lap, lap.index),
         value =
@@ -622,6 +779,6 @@ private fun LapRow(
                 formatDuration(lap.durationMs),
             ) +
                 " · " +
-                stringResource(R.string.workout_lap_speed, formatDecimal(lap.averageSpeedKmh, locale)),
+                speedText,
     )
 }

@@ -55,6 +55,8 @@ class WorkoutScreenTest {
     private var locationRequested = 0
     private var locationSettingsOpened = 0
     private var openedRoute: Long? = null
+    private val deletedIds = mutableListOf<Long>()
+    private var clearedHistory = 0
 
     private fun actions() =
         WorkoutActions(
@@ -64,6 +66,8 @@ class WorkoutScreenTest {
             onLap = { lapped++ },
             onFinish = { finished++ },
             onOpenSession = { opened = it },
+            onDeleteSession = { deletedIds += it },
+            onDeleteAll = { clearedHistory++ },
         )
 
     private fun planActions() =
@@ -110,6 +114,48 @@ class WorkoutScreenTest {
         rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
         rule.onNodeWithTag("workout_history_1").performClick()
         assertEquals(1L, opened)
+    }
+
+    @Test
+    fun `clearing the history asks for confirmation before deleting everything`() {
+        setState(
+            WorkoutUiState(
+                history = persistentListOf(sampleSession(1).toHistoryUi()),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_clear"))
+        rule.onNodeWithTag("workout_history_clear").performClick()
+        rule.onNodeWithTag("workout_history_clear_confirm").performClick()
+
+        assertEquals(1, clearedHistory)
+    }
+
+    @Test
+    fun `deleting one history item asks for confirmation and reports its id`() {
+        setState(
+            WorkoutUiState(
+                history =
+                    persistentListOf(
+                        sampleSession(1).toHistoryUi(),
+                        sampleSession(2).toHistoryUi(),
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_delete_2"))
+        rule.onNodeWithTag("workout_history_delete_2").performClick()
+        rule.onNodeWithTag("workout_delete_confirm").performClick()
+
+        assertEquals(listOf(2L), deletedIds)
+    }
+
+    @Test
+    fun `the history delete button is hidden while the history is empty`() {
+        setState(WorkoutUiState(history = persistentListOf()))
+
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_empty"))
+        rule.onNodeWithTag("workout_history_clear").assertDoesNotExist()
     }
 
     @Test
@@ -207,6 +253,26 @@ class WorkoutScreenTest {
     }
 
     @Test
+    fun `the detail screen deletes the session after confirmation`() {
+        var deleted = 0
+        rule.setContent {
+            StopokhodTheme {
+                WorkoutDetailScreen(
+                    detail = sampleSession(5).toDetailUi(),
+                    onBack = {},
+                    onDelete = { deleted++ },
+                )
+            }
+        }
+
+        rule.onNodeWithTag("workout_detail").performScrollToNode(hasTestTag("workout_detail_delete"))
+        rule.onNodeWithTag("workout_detail_delete").performClick()
+        rule.onNodeWithTag("workout_detail_delete_confirm").performClick()
+
+        assertEquals(1, deleted)
+    }
+
+    @Test
     fun `an active workout shows live metrics and lap controls`() {
         setState(WorkoutUiState(active = active(paused = false, kind = WorkoutKind.FREE)))
 
@@ -255,6 +321,22 @@ class WorkoutScreenTest {
         rule
             .onNodeWithText(context.getString(R.string.workout_failed_permission))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `the detail screen switches speed between km per hour and steps per minute`() {
+        rule.setContent {
+            StopokhodTheme {
+                WorkoutDetailScreen(detail = sampleSession(1).toDetailUi(), onBack = {})
+            }
+        }
+
+        rule.onNodeWithText("4.62 km/h").assertIsDisplayed()
+        rule.onNodeWithTag("workout_speed_unit_spm").performClick()
+
+        rule.onNodeWithText("4.62 km/h").assertDoesNotExist()
+        rule.onNodeWithText("136 steps/min").assertIsDisplayed()
+        rule.onNodeWithTag("workout_speed_unit_spm").assertIsDisplayed()
     }
 
     @Test

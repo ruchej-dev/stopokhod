@@ -12,6 +12,10 @@ import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.debug.FileStepDebugRepository
 import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
+import com.stopokhod.app.core.data.health.AndroidHealthConnectGateway
+import com.stopokhod.app.core.data.health.HealthConnectGateway
+import com.stopokhod.app.core.data.health.DefaultHealthConnectSync
+import com.stopokhod.app.core.data.health.HealthConnectSync
 import com.stopokhod.app.core.data.local.MetaDao
 import com.stopokhod.app.core.data.local.StepDayDao
 import com.stopokhod.app.core.data.local.StopokhodDatabase
@@ -88,6 +92,28 @@ internal object DataModule {
             debug = debug,
             clock = clock,
             context = context,
+        )
+
+    @Provides
+    @Singleton
+    internal fun healthConnectGateway(
+        @ApplicationContext context: Context,
+        clock: Clock,
+    ): HealthConnectGateway = AndroidHealthConnectGateway(context, clock)
+
+    @Provides
+    @Singleton
+    internal fun healthConnectSync(
+        gateway: HealthConnectGateway,
+        steps: StepRepository,
+        settings: SettingsRepository,
+        clock: Clock,
+    ): HealthConnectSync =
+        DefaultHealthConnectSync(
+            gateway = gateway,
+            steps = steps,
+            settings = settings,
+            clock = clock,
         )
 
     @Provides

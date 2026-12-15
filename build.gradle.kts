@@ -56,6 +56,9 @@ subprojects {
                         "*.settings.SettingsProto",
                         "*.settings.AppIconVariant",
                         "*.settings.AppIconVariant$*",
+                        // Android framework wrapper around Health Connect; sync rules are covered by
+                        // HealthConnectSyncTest with a fake gateway.
+                        "com.stopokhod.app.core.data.health.AndroidHealthConnectGateway",
                     )
                 }
             }

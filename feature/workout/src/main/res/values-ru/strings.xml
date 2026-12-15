@@ -52,6 +52,14 @@
     <string name="workout_failed_no_sensor">На этом телефоне нет датчика шагов для тренировки.</string>
     <string name="workout_history_title">История</string>
     <string name="workout_history_empty">Тренировок пока нет. Начните первую выше.</string>
+    <string name="workout_history_clear">Очистить историю</string>
+    <string name="workout_history_clear_title">Очистить историю тренировок?</string>
+    <string name="workout_history_clear_body">Все сохранённые тренировки и маршруты будут удалены безвозвратно.</string>
+    <string name="workout_delete">Удалить</string>
+    <string name="workout_delete_action">Удалить тренировку</string>
+    <string name="workout_delete_title">Удалить тренировку?</string>
+    <string name="workout_delete_body">Тренировка и её маршрут будут удалены безвозвратно.</string>
+    <string name="workout_delete_error">Не удалось удалить тренировку. Попробуйте ещё раз.</string>
     <string name="workout_detail_title">Тренировка</string>
     <string name="workout_laps_title">Круги</string>
     <string name="workout_chart_title">Дистанция и скорость</string>
@@ -81,6 +89,10 @@
     <string name="workout_gps_distance_label">Дистанция и скорость по GPS</string>
     <string name="workout_gps_distance_hint">Точнее для свободной тренировки; шаги и темп шагов считаются как обычно.</string>
     <string name="workout_gps_laps_note">В режиме «По кругу» дистанция и скорость кругов точные — по кругам и времени; GPS используется только для маршрута.</string>
+    <string name="workout_speed_unit_kmh">км/ч</string>
+    <string name="workout_speed_unit_spm">шаг/мин</string>
+    <string name="workout_lap_speed_spm">%1$s шаг/мин</string>
+    <string name="workout_chart_legend_speed_spm">Скорость · макс. %1$s шаг/мин</string>
     <string name="workout_route_button">Показать маршрут</string>
     <string name="workout_metric_route">Длина маршрута</string>
     <string name="workout_distance_source">Источник дистанции</string>

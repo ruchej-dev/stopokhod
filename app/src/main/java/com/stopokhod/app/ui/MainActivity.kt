@@ -73,6 +73,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         CrashContext.mark(CrashComponent.APP)
         analytics.track(AnalyticsEvent.APP_OPENED)
+        if (intent?.action == ACTION_SHOW_PERMISSIONS_RATIONALE) {
+            // Health Connect asks the app for its privacy rationale (docs/REFACTOR_PLAN.md R6.6).
+            openUrl(PRIVACY_POLICY_URL)
+            finish()
+            return
+        }
         enableEdgeToEdge()
         refreshPermissionState()
         openToday = consumeOpenToday(intent)
@@ -238,5 +244,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val TAG = "MainActivity"
+        const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        const val PRIVACY_POLICY_URL = "https://github.com/ruchej-dev/stopokhod/blob/main/docs/PRIVACY.md"
     }
 }

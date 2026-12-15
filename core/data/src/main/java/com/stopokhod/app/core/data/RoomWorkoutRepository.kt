@@ -53,6 +53,22 @@ class RoomWorkoutRepository
                 Result.failure(e)
             }
 
+        override suspend fun delete(id: Long): Result<Unit> =
+            try {
+                database.withTransaction {
+                    dao.deleteTrackPointsForSession(id)
+                    dao.deleteSamplesForSession(id)
+                    dao.deleteLapsForSession(id)
+                    dao.deleteSession(id)
+                }
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Cannot delete the workout session $id", e)
+                Result.failure(e)
+            }
+
         override suspend fun deleteAll(): Result<Unit> =
             try {
                 database.withTransaction {

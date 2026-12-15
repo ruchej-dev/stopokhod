@@ -36,6 +36,7 @@ import com.stopokhod.app.feature.info.InfoRoute
 import com.stopokhod.app.feature.profile.CalibrationRoute
 import com.stopokhod.app.feature.profile.ProfileRoute
 import com.stopokhod.app.feature.report.ReportRoute
+import com.stopokhod.app.feature.settings.HealthConnectRoute
 import com.stopokhod.app.feature.settings.SettingsRoute
 import com.stopokhod.app.feature.today.TodayRoute
 import com.stopokhod.app.feature.workout.RouteMapRoute
@@ -75,6 +76,9 @@ data object ProfileDestination
 data object SettingsDestination
 
 @Serializable
+data object HealthConnectDestination
+
+@Serializable
 data object InfoDestination
 
 @Serializable
@@ -100,6 +104,7 @@ private sealed interface TabIcon {
 private val fullScreenDestinations =
     listOf(
         SettingsDestination::class,
+        HealthConnectDestination::class,
         InfoDestination::class,
         DebugDestination::class,
         CalibrationDestination::class,
@@ -307,7 +312,15 @@ private fun AppNavHost(
             )
         }
         composable<SettingsDestination> {
-            SettingsRoute(onBack = { navController.popBackStack() })
+            SettingsRoute(
+                onBack = { navController.popBackStack() },
+                onOpenHealthConnect = {
+                    navController.navigate(HealthConnectDestination) { launchSingleTop = true }
+                },
+            )
+        }
+        composable<HealthConnectDestination> {
+            HealthConnectRoute(onBack = { navController.popBackStack() })
         }
         composable<InfoDestination> {
             InfoRoute(

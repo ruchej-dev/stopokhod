@@ -22,12 +22,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,9 +56,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
-import com.stopokhod.app.core.designsystem.components.SectionDescription
+import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
+import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatInt
@@ -69,6 +74,7 @@ import java.util.Locale
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onOpenHealthConnect: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -94,6 +100,7 @@ fun SettingsRoute(
         onImportCsv = { importLauncher.launch(IMPORT_MIME_TYPES) },
         onConfirmImport = viewModel::confirmImport,
         onCancelImport = viewModel::cancelImport,
+        onOpenHealthConnect = onOpenHealthConnect,
         onMapProviderSelect = viewModel::setMapProvider,
         onRouteDetailSelect = viewModel::setRouteDetail,
         onCartoApiKeyChange = viewModel::setCartoApiKey,
@@ -116,6 +123,7 @@ fun SettingsScreen(
     onImportCsv: () -> Unit = {},
     onConfirmImport: () -> Unit = {},
     onCancelImport: () -> Unit = {},
+    onOpenHealthConnect: () -> Unit = {},
     onMapProviderSelect: (MapProvider) -> Unit = {},
     onRouteDetailSelect: (RouteDetail) -> Unit = {},
     onCartoApiKeyChange: (String) -> Unit = {},
@@ -147,6 +155,10 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(8.dp))
 
+        LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
+
+        Spacer(Modifier.height(16.dp))
+
         MapSettingsSection(
             state = state,
             onMapProviderSelect = onMapProviderSelect,
@@ -154,10 +166,6 @@ fun SettingsScreen(
             onCartoApiKeyChange = onCartoApiKeyChange,
             onGoogleApiKeyChange = onGoogleApiKeyChange,
         )
-
-        Spacer(Modifier.height(16.dp))
-
-        LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
 
         Spacer(Modifier.height(16.dp))
 
@@ -195,12 +203,7 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        DataSection(
-            state = state,
-            onExportCsv = onExportCsv,
-            onDeleteAllData = { confirmDelete = true },
-            onImportCsv = onImportCsv,
-        )
+        HealthConnectSection(onOpenHealthConnect = onOpenHealthConnect)
 
         Spacer(Modifier.height(16.dp))
 
@@ -208,6 +211,15 @@ fun SettingsScreen(
             todaySteps = state.todaySteps,
             locale = locale,
             onConfirm = onSetTodaySteps,
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        DataSection(
+            state = state,
+            onExportCsv = onExportCsv,
+            onDeleteAllData = { confirmDelete = true },
+            onImportCsv = onImportCsv,
         )
 
         Spacer(Modifier.height(16.dp))
@@ -283,24 +295,13 @@ private fun LanguageSection(
         title = stringResource(R.string.settings_section_language),
         modifier = Modifier.testTag("settings_language"),
     ) {
-        AppLanguage.entries.forEach { language ->
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable { onLanguageSelect(language) }
-                        .testTag("settings_language_${language.name}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppLanguage.entries.forEach { language ->
+                FilterChip(
                     selected = state.appLanguage == language,
-                    onClick = null,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(language.titleRes()),
-                    style = MaterialTheme.typography.bodyMedium,
+                    onClick = { onLanguageSelect(language) },
+                    label = { Text(stringResource(language.titleRes())) },
+                    modifier = Modifier.testTag("settings_language_${language.name}"),
                 )
             }
         }
@@ -478,70 +479,118 @@ private fun DataSection(
             modifier = Modifier.testTag("settings_data_desc"),
         )
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(
+        DataActionsRow(
+            onExportCsv = onExportCsv,
+            onImportCsv = onImportCsv,
+            onDeleteAllData = onDeleteAllData,
+        )
+        DataActionMessages(action = state.dataAction)
+    }
+}
+
+@Composable
+private fun DataActionsRow(
+    onExportCsv: () -> Unit,
+    onImportCsv: () -> Unit,
+    onDeleteAllData: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilledTonalIconButton(
             onClick = onExportCsv,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_export_csv"),
+            modifier = Modifier.testTag("settings_export_csv"),
         ) {
-            Text(stringResource(R.string.action_export_csv))
-        }
-        val action = state.dataAction
-        val secondary = MaterialTheme.colorScheme.secondary
-        val error = MaterialTheme.colorScheme.error
-        action.exportedDays?.let { days ->
-            DataActionMessage(
-                text = stringResource(R.string.settings_export_success, days),
-                color = secondary,
-                testTag = "settings_export_success",
+            Icon(
+                painter = painterResource(R.drawable.ic_export_csv),
+                contentDescription = stringResource(R.string.action_export_csv),
             )
         }
-        if (action.exportFailed) {
-            DataActionMessage(
-                text = stringResource(R.string.settings_export_error),
-                color = error,
-                testTag = "settings_export_error",
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
+        FilledTonalIconButton(
             onClick = onImportCsv,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_import_csv"),
+            modifier = Modifier.testTag("settings_import_csv"),
         ) {
-            Text(stringResource(R.string.action_import_csv))
-        }
-        action.importedDays?.let { days ->
-            DataActionMessage(
-                text = stringResource(R.string.settings_import_success, days),
-                color = secondary,
-                testTag = "settings_import_success",
+            Icon(
+                painter = painterResource(R.drawable.ic_import_csv),
+                contentDescription = stringResource(R.string.action_import_csv),
             )
         }
-        if (action.importFailed) {
-            DataActionMessage(
-                text = stringResource(R.string.settings_import_error),
-                color = error,
-                testTag = "settings_import_error",
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
+        FilledTonalIconButton(
             onClick = onDeleteAllData,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_delete_all"),
+            modifier = Modifier.testTag("settings_delete_all"),
         ) {
-            Text(stringResource(R.string.action_delete_all_data))
-        }
-        if (action.dataDeleted) {
-            DataActionMessage(
-                text = stringResource(R.string.settings_delete_success),
-                color = secondary,
-                testTag = "settings_delete_success",
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.action_delete_all_data),
+                tint = MaterialTheme.colorScheme.error,
             )
         }
-        if (action.deleteFailed) {
-            DataActionMessage(
-                text = stringResource(R.string.settings_delete_error),
-                color = error,
-                testTag = "settings_delete_error",
-            )
+    }
+}
+
+@Composable
+private fun DataActionMessages(action: DataActionState) {
+    action.exportedDays?.let { days ->
+        DataActionMessage(
+            text = stringResource(R.string.settings_export_success, days),
+            color = MaterialTheme.colorScheme.secondary,
+            testTag = "settings_export_success",
+        )
+    }
+    if (action.exportFailed) {
+        DataActionMessage(
+            text = stringResource(R.string.settings_export_error),
+            color = MaterialTheme.colorScheme.error,
+            testTag = "settings_export_error",
+        )
+    }
+    action.importedDays?.let { days ->
+        DataActionMessage(
+            text = stringResource(R.string.settings_import_success, days),
+            color = MaterialTheme.colorScheme.secondary,
+            testTag = "settings_import_success",
+        )
+    }
+    if (action.importFailed) {
+        DataActionMessage(
+            text = stringResource(R.string.settings_import_error),
+            color = MaterialTheme.colorScheme.error,
+            testTag = "settings_import_error",
+        )
+    }
+    if (action.dataDeleted) {
+        DataActionMessage(
+            text = stringResource(R.string.settings_delete_success),
+            color = MaterialTheme.colorScheme.secondary,
+            testTag = "settings_delete_success",
+        )
+    }
+    if (action.deleteFailed) {
+        DataActionMessage(
+            text = stringResource(R.string.settings_delete_error),
+            color = MaterialTheme.colorScheme.error,
+            testTag = "settings_delete_error",
+        )
+    }
+}
+
+@Composable
+private fun HealthConnectSection(onOpenHealthConnect: () -> Unit) {
+    SectionCard(
+        title = stringResource(R.string.settings_section_health_connect),
+        modifier = Modifier.testTag("settings_health_connect_section"),
+    ) {
+        SectionDescription(
+            text = stringResource(R.string.settings_health_connect_desc),
+            modifier = Modifier.testTag("settings_health_connect_desc"),
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onOpenHealthConnect,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_health_connect"),
+        ) {
+            Text(stringResource(R.string.action_open_health_connect))
         }
     }
 }
@@ -618,9 +667,9 @@ private fun DiagnosticsSection(
     onAnalyticsOptInChange: (Boolean) -> Unit,
     onClearCrashReport: () -> Unit,
 ) {
-    SectionCard(
+    CollapsibleSectionCard(
         title = stringResource(R.string.settings_section_diagnostics),
-        modifier = Modifier.testTag("settings_diagnostics"),
+        testTag = "settings_diagnostics",
     ) {
         SectionDescription(
             text = stringResource(R.string.settings_privacy_summary),

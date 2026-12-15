@@ -64,6 +64,7 @@ internal class FakeCalibrationSettings(
     override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
     override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
     override val showEmptyDays: StateFlow<Boolean> = MutableStateFlow(false)
+    override val healthConnectEnabled: StateFlow<Boolean> = MutableStateFlow(false)
     override val mapProvider: StateFlow<MapProvider> = MutableStateFlow(MapProvider.OPEN_STREET_MAP)
     override val routeDetail: StateFlow<RouteDetail> = MutableStateFlow(RouteDetail.NORMAL)
     override val cartoApiKey: StateFlow<String> = MutableStateFlow("")
@@ -105,6 +106,8 @@ internal class FakeCalibrationSettings(
     override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
 
     override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
 
     override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> = Result.success(Unit)
 

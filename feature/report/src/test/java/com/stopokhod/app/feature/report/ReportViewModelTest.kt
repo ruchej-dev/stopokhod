@@ -275,6 +275,8 @@ class ReportViewModelTest {
 
         override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
 
+        override suspend fun delete(id: Long): Result<Unit> = Result.success(Unit)
+
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
 
@@ -344,6 +346,7 @@ class ReportViewModelTest {
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
         val showEmptyDaysFlow = MutableStateFlow(false)
         override val showEmptyDays: StateFlow<Boolean> = showEmptyDaysFlow
+        override val healthConnectEnabled: StateFlow<Boolean> = MutableStateFlow(false)
         override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
             MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
         override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
@@ -384,6 +387,8 @@ class ReportViewModelTest {
         override suspend fun setCartoApiKey(key: String): Result<Unit> = Result.success(Unit)
 
         override suspend fun setGoogleApiKey(key: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
 
         override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> {
             showEmptyDaysFlow.value = show

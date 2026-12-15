@@ -69,6 +69,10 @@ message Settings {
   // True when the report's 30-day list also shows days with zero steps. False (the default)
   // hides empty days so the list only contains days with recorded steps.
   bool show_empty_days = 16;
+
+  // True only when the user explicitly opted in to Health Connect import/export by granting the
+  // Health Connect permissions from the app (docs/REFACTOR_PLAN.md R6.6). Off by default.
+  bool health_connect_enabled = 17;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the

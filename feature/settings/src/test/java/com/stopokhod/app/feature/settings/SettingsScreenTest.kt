@@ -46,11 +46,13 @@ class SettingsScreenTest {
     private var exports = 0
     private var deletes = 0
     private var selectedLanguage: AppLanguage? = null
+    private var selectedMapProvider: MapProvider? = null
     private var savedCartoKey: String? = null
     private var savedGoogleKey: String? = null
     private var imports = 0
     private var confirmedImports = 0
     private var cancelledImports = 0
+    private var openedHealthConnect = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -61,6 +63,7 @@ class SettingsScreenTest {
                     onAppIconSelect = { selectedIcon = it },
                     onSetTodaySteps = { editedSteps = it },
                     onLanguageSelect = { selectedLanguage = it },
+                    onMapProviderSelect = { selectedMapProvider = it },
                     onCrashReportsOptOutChange = { crashOptOut = it },
                     onAnalyticsOptInChange = { analyticsOptIn = it },
                     onClearCrashReport = { clearedCrashes++ },
@@ -69,6 +72,7 @@ class SettingsScreenTest {
                     onImportCsv = { imports++ },
                     onConfirmImport = { confirmedImports++ },
                     onCancelImport = { cancelledImports++ },
+                    onOpenHealthConnect = { openedHealthConnect++ },
                     onCartoApiKeyChange = { savedCartoKey = it },
                     onGoogleApiKeyChange = { savedGoogleKey = it },
                 )
@@ -111,9 +115,30 @@ class SettingsScreenTest {
     fun `google provider shows its own key field and link`() {
         setState(SettingsUiState(mapProvider = MapProvider.GOOGLE_MAPS))
 
-        rule.onNodeWithTag("settings_map_GOOGLE_MAPS").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_map_dropdown").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_map_api_key_help").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_map_api_key_link").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the map dropdown lists providers and reports the choice`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_map_dropdown").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_map_GOOGLE_MAPS").assertIsDisplayed().performClick()
+
+        assertEquals(MapProvider.GOOGLE_MAPS, selectedMapProvider)
+    }
+
+    @Test
+    fun `language chips use native names and report the choice`() {
+        setState(SettingsUiState(appLanguage = AppLanguage.ENGLISH))
+
+        rule.onNodeWithText("English").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Русский").assertIsDisplayed()
+        rule.onNodeWithTag("settings_language_RUSSIAN").performClick()
+
+        assertEquals(AppLanguage.RUSSIAN, selectedLanguage)
     }
 
     @Test
@@ -276,10 +301,13 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `diagnostics explain privacy and expose both toggles`() {
+    fun `diagnostics are collapsed by default and explain privacy once expanded`() {
         setState(SettingsUiState())
 
         rule.onNodeWithTag("settings_diagnostics").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_privacy_summary").assertDoesNotExist()
+
+        rule.onNodeWithTag("settings_diagnostics_toggle").performScrollTo().performClick()
         rule.onNodeWithText(context.getString(R.string.settings_privacy_summary)).assertExists()
         rule.onNodeWithTag("settings_crash_reports_toggle").performScrollTo().performClick()
         assertEquals(true, crashOptOut)
@@ -300,6 +328,7 @@ class SettingsScreenTest {
             )
         setState(SettingsUiState(lastCrash = crash))
 
+        rule.onNodeWithTag("settings_diagnostics_toggle").performScrollTo().performClick()
         rule.onNodeWithTag("settings_crash_title").performScrollTo().assertIsDisplayed()
         rule
             .onNodeWithText(context.getString(R.string.settings_crash_component_service), substring = true)

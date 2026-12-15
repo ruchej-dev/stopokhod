@@ -69,6 +69,8 @@ class DataStoreSettingsRepository
 
         override val showEmptyDays: StateFlow<Boolean> = derived { it.showEmptyDays }
 
+        override val healthConnectEnabled: StateFlow<Boolean> = derived { it.healthConnectEnabled }
+
         override val mapProvider: StateFlow<MapProvider> = derived { it.mapProvider }
 
         override val routeDetail: StateFlow<RouteDetail> = derived { it.routeDetail }
@@ -154,6 +156,9 @@ class DataStoreSettingsRepository
 
         override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> =
             update { it.copy(showEmptyDays = show) }
+
+        override suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit> =
+            update { it.copy(healthConnectEnabled = enabled) }
 
         /**
          * Switches the launcher icon and remembers the choice.

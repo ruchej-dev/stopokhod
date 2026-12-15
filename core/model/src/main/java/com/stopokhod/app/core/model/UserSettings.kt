@@ -39,4 +39,6 @@ data class UserSettings(
     val onboardingCompleted: Boolean = false,
     /** True when the report's 30-day list also shows days with zero steps. */
     val showEmptyDays: Boolean = false,
+    /** True only when the user explicitly enabled Health Connect import/export. */
+    val healthConnectEnabled: Boolean = false,
 )

@@ -16,6 +16,9 @@ interface WorkoutRepository {
     /** Persists a finished session with its laps and samples; returns the assigned id. */
     suspend fun save(session: WorkoutSession): Result<Long>
 
+    /** Deletes one saved session with its laps, chart samples and route. */
+    suspend fun delete(id: Long): Result<Unit>
+
     /** Deletes the whole workout history. */
     suspend fun deleteAll(): Result<Unit>
 }

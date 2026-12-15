@@ -52,6 +52,14 @@
     <string name="workout_failed_no_sensor">This device has no step sensor to count a workout.</string>
     <string name="workout_history_title">History</string>
     <string name="workout_history_empty">No workouts yet. Start your first one above.</string>
+    <string name="workout_history_clear">Clear history</string>
+    <string name="workout_history_clear_title">Clear workout history?</string>
+    <string name="workout_history_clear_body">All saved workouts and routes will be deleted permanently.</string>
+    <string name="workout_delete">Delete</string>
+    <string name="workout_delete_action">Delete workout</string>
+    <string name="workout_delete_title">Delete workout?</string>
+    <string name="workout_delete_body">This workout and its route will be deleted permanently.</string>
+    <string name="workout_delete_error">Could not delete the workout. Please try again.</string>
     <string name="workout_detail_title">Workout</string>
     <string name="workout_laps_title">Laps</string>
     <string name="workout_chart_title">Distance and speed</string>
@@ -79,6 +87,10 @@
     <string name="workout_gps_distance_label">GPS distance and speed</string>
     <string name="workout_gps_distance_hint">More accurate for a free workout; steps and cadence are still counted.</string>
     <string name="workout_gps_laps_note">In Laps mode distance and lap speed are exact from laps and time; GPS is used only for the route.</string>
+    <string name="workout_speed_unit_kmh">km/h</string>
+    <string name="workout_speed_unit_spm">steps/min</string>
+    <string name="workout_lap_speed_spm">%1$s steps/min</string>
+    <string name="workout_chart_legend_speed_spm">Speed · max %1$s steps/min</string>
     <string name="workout_route_button">Show route</string>
     <string name="workout_metric_route">Route length</string>
     <string name="workout_distance_source">Distance source</string>

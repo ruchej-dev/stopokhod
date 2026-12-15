@@ -311,6 +311,71 @@ class WorkoutViewModelTest {
             assertNull(store.finishedSessionId.value)
         }
 
+    @Test
+    fun `deleting a session removes it and closes its detail`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(sampleSession(id = 7), sampleSession(id = 8))
+            val viewModel = active(viewModel())
+            viewModel.openSession(7)
+            assertEquals(
+                7L,
+                viewModel.uiState.value.detail
+                    ?.id,
+            )
+
+            viewModel.deleteSession(7)
+
+            assertEquals(listOf(7L), workouts.deletedIds)
+            assertEquals(
+                listOf(8L),
+                viewModel.uiState.value.history
+                    .map { it.id },
+            )
+            assertNull(viewModel.uiState.value.detail)
+            assertFalse(viewModel.uiState.value.deleteFailed)
+        }
+
+    @Test
+    fun `deleting the whole history clears sessions and closes the detail`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(sampleSession(id = 7), sampleSession(id = 8))
+            val viewModel = active(viewModel())
+            viewModel.openSession(7)
+
+            viewModel.deleteAllSessions()
+
+            assertEquals(1, workouts.deletes)
+            assertTrue(
+                viewModel.uiState.value.history
+                    .isEmpty(),
+            )
+            assertNull(viewModel.uiState.value.detail)
+            assertFalse(viewModel.uiState.value.deleteFailed)
+        }
+
+    @Test
+    fun `a failed delete keeps the session open and reports the failure`() =
+        runTest {
+            workouts.sessionsFlow.value = listOf(sampleSession(id = 7))
+            workouts.failDelete = true
+            val viewModel = active(viewModel())
+            viewModel.openSession(7)
+
+            viewModel.deleteSession(7)
+
+            assertTrue(viewModel.uiState.value.deleteFailed)
+            assertEquals(
+                7L,
+                viewModel.uiState.value.detail
+                    ?.id,
+            )
+            assertEquals(
+                listOf(7L),
+                viewModel.uiState.value.history
+                    .map { it.id },
+            )
+        }
+
     private fun sampleSession(id: Long) =
         WorkoutSession(
             id = id,
