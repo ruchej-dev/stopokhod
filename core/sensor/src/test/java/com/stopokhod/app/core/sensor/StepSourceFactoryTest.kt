@@ -30,12 +30,13 @@ class StepSourceFactoryTest {
         counter: Boolean = false,
         detector: Boolean = false,
         accelerometer: Boolean = false,
+        significantMotion: Boolean = false,
     ): DeviceCapabilities =
         DeviceCapabilities(
             hasStepCounter = counter,
             hasStepDetector = detector,
             hasAccelerometer = accelerometer,
-            hasSignificantMotion = false,
+            hasSignificantMotion = significantMotion,
             hasGyroscope = false,
             hasHeartRate = false,
             stepSensorName = null,
@@ -63,6 +64,18 @@ class StepSourceFactoryTest {
 
         assertEquals(StepSourceType.STEP_DETECTOR, detector?.type)
         assertEquals(StepSourceType.ACCELEROMETER, accelerometer?.type)
+    }
+
+    @Test
+    fun `factory uses the resting accelerometer when significant motion is available`() {
+        val gateway = FakeSensorGateway(present = setOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_SIGNIFICANT_MOTION))
+        val source =
+            StepSourceFactory(capabilities(accelerometer = true, significantMotion = true), gateway)
+                .create(Sensitivity.Default, null, output)
+
+        assertEquals(StepSourceType.ACCELEROMETER, source?.type)
+        assertTrue(source?.start() == true)
+        assertEquals(Sensor.TYPE_ACCELEROMETER, gateway.registrations.single().sensorType)
     }
 
     @Test

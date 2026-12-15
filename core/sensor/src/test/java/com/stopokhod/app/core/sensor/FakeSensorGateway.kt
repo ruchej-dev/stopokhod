@@ -16,6 +16,22 @@ internal class FakeSensorGateway(
 
     var registerResult: Boolean = true
 
+    /** When set, registrations for this sensor type fail (for fallback tests). */
+    var failForType: Int? = null
+
+    /** Delivers one sensor sample to every listener registered for [sensorType]. */
+    fun emit(
+        sensorType: Int,
+        timestampNanos: Long,
+        vararg values: Float,
+    ) {
+        registrations
+            .filter { it.sensorType == sensorType }
+            .forEach { it.listener.onSensorChanged(timestampNanos, values) }
+    }
+
+    fun isRegistered(sensorType: Int): Boolean = registrations.any { it.sensorType == sensorType }
+
     override fun hasSensor(sensorType: Int): Boolean = sensorType in present
 
     override fun sensorName(sensorType: Int): String? = if (sensorType in present) "fake-sensor-$sensorType" else null
@@ -28,7 +44,7 @@ internal class FakeSensorGateway(
         samplingPeriodUs: Int,
         handler: Handler?,
     ): Boolean {
-        if (!registerResult) return false
+        if (!registerResult || sensorType == failForType) return false
         registrations += Registration(listener, sensorType, samplingPeriodUs, handler)
         return true
     }

@@ -23,6 +23,9 @@ class StepSourceFactory
             when {
                 capabilities.hasStepCounter -> StepCounterSource(gateway, handler, output)
                 capabilities.hasStepDetector -> StepDetectorSource(gateway, handler, output)
+                capabilities.hasSignificantMotion && capabilities.hasAccelerometer ->
+                    RestingAccelerometerSource(gateway, handler, sensitivity, output)
+
                 capabilities.hasAccelerometer -> AccelerometerSource(gateway, handler, sensitivity, output)
                 else -> null
             }
