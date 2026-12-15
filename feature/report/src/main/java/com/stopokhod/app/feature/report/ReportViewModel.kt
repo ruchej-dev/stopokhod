@@ -7,11 +7,18 @@ import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
 import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.BuildReport
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.StepReport
+import com.stopokhod.app.core.model.Weight
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -35,7 +42,10 @@ class ReportViewModel
             analytics.track(AnalyticsEvent.REPORT_OPENED)
         }
 
-        val uiState: StateFlow<ReportUiState> =
+        /** Selected day of the detail sheet; null when the sheet is closed. */
+        private val selectedDate = MutableStateFlow<LocalDate?>(null)
+
+        private val data: StateFlow<ReportData> =
             combine(
                 steps.history,
                 steps.today,
@@ -43,13 +53,73 @@ class ReportViewModel
                 settings.weight,
                 settings.stepLength,
             ) { history, today, goal, weight, stepLength ->
-                buildReport.of(history, today).toUiState(goal, weight, stepLength)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
+                ReportData(
+                    report = buildReport.of(history, today),
+                    history = history,
+                    today = today,
+                    goal = goal,
+                    weight = weight,
+                    stepLength = stepLength,
+                )
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialData())
 
-        private fun state(): ReportUiState =
-            buildReport
-                .of(history = emptyList(), today = steps.today.value)
-                .toUiState(settings.goal.value, settings.weight.value, settings.stepLength.value)
+        val uiState: StateFlow<ReportUiState> =
+            combine(data, selectedDate) { current, date ->
+                current.toUiState(selectedDate = date)
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialData().toUiState(selectedDate = null),
+            )
+
+        /** Opens the detail sheet for [date]; tapping the same day again keeps it open. */
+        fun selectDay(date: LocalDate) {
+            selectedDate.value = date
+        }
+
+        /** Closes the detail sheet. */
+        fun clearSelection() {
+            selectedDate.value = null
+        }
+
+        private fun initialData(): ReportData {
+            val history = steps.history.value
+            val today = steps.today.value
+            return ReportData(
+                report = buildReport.of(history, today),
+                history = history,
+                today = today,
+                goal = settings.goal.value,
+                weight = settings.weight.value,
+                stepLength = settings.stepLength.value,
+            )
+        }
+
+        /** Everything the report needs to rebuild the state and the selected-day details. */
+        private data class ReportData(
+            val report: StepReport,
+            val history: List<StepDay>,
+            val today: StepDay,
+            val goal: Goal,
+            val weight: Weight,
+            val stepLength: StepLength,
+        ) {
+            fun toUiState(selectedDate: LocalDate?): ReportUiState {
+                val base = report.toUiState(goal, weight, stepLength)
+                if (selectedDate == null) return base
+                return base.copy(
+                    selectedDay =
+                        dayDetailOf(
+                            date = selectedDate,
+                            history = history,
+                            today = today,
+                            goal = goal,
+                            weight = weight,
+                            stepLength = stepLength,
+                        ),
+                )
+            }
+        }
 
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L

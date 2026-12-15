@@ -35,4 +35,10 @@
     </plurals>
     <string name="report_empty_title">No data yet</string>
     <string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>
+    <string name="report_day_steps">Steps</string>
+    <string name="report_day_distance">Distance</string>
+    <string name="report_day_calories">Burned</string>
+    <string name="report_day_goal">Daily goal</string>
+    <string name="report_day_goal_value">%1$d%% of %2$s</string>
+    <string name="report_open_day">Open day details</string>
 </resources>

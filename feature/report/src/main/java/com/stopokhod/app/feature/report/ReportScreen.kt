@@ -3,6 +3,7 @@ package com.stopokhod.app.feature.report
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +23,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,14 +47,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.StatTile
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDate
+import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatWeekdayShort
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.util.Locale
 import com.stopokhod.app.core.designsystem.R as DesignR
 
@@ -66,6 +74,8 @@ fun ReportRoute(
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
         onOpenDebug = onOpenDebug,
+        onSelectDay = viewModel::selectDay,
+        onDismissDay = viewModel::clearSelection,
     )
 }
 
@@ -75,6 +85,8 @@ fun ReportScreen(
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenDebug: () -> Unit = {},
+    onSelectDay: (LocalDate) -> Unit = {},
+    onDismissDay: () -> Unit = {},
 ) {
     val locale = currentLocale()
 
@@ -99,7 +111,7 @@ fun ReportScreen(
         }
         item(key = "chart") {
             SectionCard(title = stringResource(R.string.report_week_chart)) {
-                WeeklyChart(data = state.week)
+                WeeklyChart(data = state.week, onDayClick = onSelectDay)
             }
         }
         item(key = "month_title") {
@@ -110,13 +122,96 @@ fun ReportScreen(
             )
         }
         if (!state.isEmpty && state.calendar.isNotEmpty()) {
-            item(key = "calendar") { MonthCalendarCard(cells = state.calendar, locale = locale) }
+            item(key = "calendar") {
+                MonthCalendarCard(
+                    cells = state.calendar,
+                    locale = locale,
+                    onSelectDay = onSelectDay,
+                )
+            }
         }
         if (state.topDays.isNotEmpty()) {
             item(key = "top_days") { TopDaysCard(topDays = state.topDays, locale = locale) }
         }
         items(items = state.month, key = { it.date }) { day ->
-            DayRow(day = day, locale = locale)
+            DayRow(day = day, locale = locale, onClick = onSelectDay)
+        }
+    }
+
+    state.selectedDay?.let { detail ->
+        DayDetailSheet(detail = detail, locale = locale, onDismiss = onDismissDay)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayDetailSheet(
+    detail: DayDetail,
+    locale: Locale,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        DayDetailContent(detail = detail, locale = locale, onClose = onDismiss)
+    }
+}
+
+@Composable
+private fun DayDetailContent(
+    detail: DayDetail,
+    locale: Locale,
+    onClose: () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("report_day_sheet")
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+    ) {
+        Text(
+            text = formatDate(detail.date, locale),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.testTag("report_day_sheet_title"),
+        )
+        Spacer(Modifier.height(8.dp))
+        InfoRow(
+            title = stringResource(R.string.report_day_steps),
+            value =
+                pluralStringResource(
+                    DesignR.plurals.steps_count,
+                    detail.steps,
+                    formatInt(detail.steps, locale),
+                ),
+            modifier = Modifier.testTag("report_day_sheet_steps"),
+        )
+        InfoRow(
+            title = stringResource(R.string.report_day_distance),
+            value = stringResource(DesignR.string.unit_km, formatDecimal(detail.distanceKm, locale)),
+            modifier = Modifier.testTag("report_day_sheet_distance"),
+        )
+        InfoRow(
+            title = stringResource(R.string.report_day_calories),
+            value = stringResource(DesignR.string.unit_kcal, formatInt(detail.caloriesKcal, locale)),
+            modifier = Modifier.testTag("report_day_sheet_calories"),
+        )
+        InfoRow(
+            title = stringResource(R.string.report_day_goal),
+            value =
+                stringResource(
+                    R.string.report_day_goal_value,
+                    detail.percent,
+                    formatInt(detail.goalSteps, locale),
+                ),
+            modifier = Modifier.testTag("report_day_sheet_goal"),
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth().testTag("report_day_close"),
+        ) {
+            Text(stringResource(DesignR.string.action_close))
         }
     }
 }
@@ -177,7 +272,9 @@ private fun WeekSummaryCard(
 private fun DayRow(
     day: ReportBar,
     locale: Locale,
+    onClick: (LocalDate) -> Unit = {},
 ) {
+    val openDayLabel = stringResource(R.string.report_open_day)
     val rowDescription =
         pluralStringResource(
             R.plurals.report_day_a11y,
@@ -191,7 +288,8 @@ private fun DayRow(
             Modifier
                 .fillMaxWidth()
                 .testTag("report_day_${day.date}")
-                .semantics(mergeDescendants = true) { contentDescription = rowDescription },
+                .semantics(mergeDescendants = true) { contentDescription = rowDescription }
+                .clickable(role = Role.Button, onClickLabel = openDayLabel) { onClick(day.date) },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
@@ -364,6 +462,7 @@ private fun medalRes(place: Int): Int =
 private fun MonthCalendarCard(
     cells: List<CalendarCell>,
     locale: Locale,
+    onSelectDay: (LocalDate) -> Unit = {},
 ) {
     SectionCard(modifier = Modifier.testTag("report_month_calendar")) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -384,7 +483,7 @@ private fun MonthCalendarCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                week.forEach { cell -> CalendarDayCell(cell = cell, locale = locale) }
+                week.forEach { cell -> CalendarDayCell(cell = cell, locale = locale, onSelectDay = onSelectDay) }
             }
             Spacer(Modifier.height(4.dp))
         }
@@ -397,6 +496,7 @@ private fun MonthCalendarCard(
 private fun RowScope.CalendarDayCell(
     cell: CalendarCell,
     locale: Locale,
+    onSelectDay: (LocalDate) -> Unit = {},
 ) {
     val date = cell.date
     if (date == null) {
@@ -411,6 +511,7 @@ private fun RowScope.CalendarDayCell(
             formatInt(cell.steps, locale),
             cell.percent,
         )
+    val openDayLabel = stringResource(R.string.report_open_day)
     val shape = RoundedCornerShape(8.dp)
     val modifier =
         Modifier
@@ -426,6 +527,7 @@ private fun RowScope.CalendarDayCell(
                 },
             ).testTag("report_calendar_day_$date")
             .semantics(mergeDescendants = true) { contentDescription = description }
+            .clickable(role = Role.Button, onClickLabel = openDayLabel) { onSelectDay(date) }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Text(
             text = formatInt(cell.dayOfMonth, locale),

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.model.CalculateMetrics
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.ReportDay
+import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
@@ -55,6 +56,17 @@ data class TopDay(
     val caloriesKcal: Int,
 )
 
+/** Numbers of one day shown in the day-detail sheet; computed in the domain, not in the UI. */
+@Immutable
+data class DayDetail(
+    val date: LocalDate,
+    val steps: Int,
+    val distanceKm: Float,
+    val caloriesKcal: Int,
+    val percent: Int,
+    val goalSteps: Int,
+)
+
 /** Everything the report screen renders; [month] is newest first. */
 @Immutable
 data class ReportUiState(
@@ -68,6 +80,8 @@ data class ReportUiState(
     val bestDay: ReportDay? = null,
     /** True when there is not a single recorded step in the visible month. */
     val isEmpty: Boolean = false,
+    /** Day picked by tapping a bar, a calendar cell or a row; null when the sheet is closed. */
+    val selectedDay: DayDetail? = null,
 )
 
 /**
@@ -91,6 +105,36 @@ fun StepReport.toUiState(
         weekAverage = weekAverage,
         bestDay = bestDay,
         isEmpty = weekTotal == 0 && month.all { it.steps == 0 },
+    )
+}
+
+/**
+ * Numbers of [date] for the day-detail sheet (docs/REFACTOR_PLAN.md R6.5).
+ *
+ * Today comes from the live row, past days from the stored history; a day without a row is zero.
+ */
+fun dayDetailOf(
+    date: LocalDate,
+    history: List<StepDay>,
+    today: StepDay,
+    goal: Goal,
+    weight: Weight,
+    stepLength: StepLength,
+): DayDetail {
+    val steps =
+        if (date == today.date) {
+            today.steps
+        } else {
+            history.lastOrNull { it.date == date }?.steps ?: 0
+        }
+    val metrics = CalculateMetrics().of(steps, goal, weight, stepLength)
+    return DayDetail(
+        date = date,
+        steps = metrics.steps,
+        distanceKm = metrics.distanceKm,
+        caloriesKcal = metrics.caloriesKcal,
+        percent = metrics.percent,
+        goalSteps = goal.steps,
     )
 }
 

@@ -2,10 +2,12 @@ package com.stopokhod.app.feature.report
 
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.ReportDay
+import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -186,5 +188,36 @@ class ReportUiStateTest {
 
     private companion object {
         const val TOLERANCE = 0.0001f
+    }
+
+    @Test
+    fun `day details use the live row for today and stored history for past days`() {
+        val history =
+            listOf(
+                StepDay(today.minusDays(1), 10_000),
+                StepDay(today, 100),
+            )
+        val todayRow = StepDay(today, 2_000)
+
+        val past = dayDetailOf(today.minusDays(1), history, todayRow, goal, Weight.of(70f), StepLength.of(75f))
+        val current = dayDetailOf(today, history, todayRow, goal, Weight.of(70f), StepLength.of(75f))
+        val missing = dayDetailOf(today.minusDays(5), history, todayRow, goal, Weight.of(70f), StepLength.of(75f))
+
+        assertEquals(10_000, past.steps)
+        assertEquals(100, past.percent)
+        assertEquals(7.5f, past.distanceKm, TOLERANCE)
+        assertEquals(263, past.caloriesKcal)
+        assertEquals(2_000, current.steps)
+        assertEquals(20, current.percent)
+        assertEquals(0, missing.steps)
+        assertEquals(0, missing.percent)
+        assertEquals(10_000, missing.goalSteps)
+    }
+
+    @Test
+    fun `the selected day defaults to none`() {
+        val state = report(week = listOf(day(0, 1_000))).toUiState(goal, Weight.Default, StepLength.Default)
+
+        assertNull(state.selectedDay)
     }
 }

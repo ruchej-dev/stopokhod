@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
@@ -42,11 +43,28 @@ class ReportScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val today = LocalDate.of(2024, 5, 15)
 
+    private val selectedDays = mutableListOf<LocalDate>()
+    private var dismissed = 0
+
     private fun setState(state: ReportUiState) {
         rule.setContent {
-            StopokhodTheme { ReportScreen(state = state, onOpenSettings = {}) }
+            StopokhodTheme {
+                ReportScreen(
+                    state = state,
+                    onOpenSettings = {},
+                    onSelectDay = { selectedDays += it },
+                    onDismissDay = { dismissed++ },
+                )
+            }
         }
     }
+
+    private fun populatedState(): ReportUiState =
+        BuildReport()
+            .of(
+                history = listOf(StepDay(today.minusDays(1), 4_000)),
+                today = StepDay(today, 12_000),
+            ).toUiState(Goal.of(10_000), Weight.Default, StepLength.Default)
 
     @Test
     fun `a report with data shows summary bars and accessible rows`() {
@@ -113,6 +131,42 @@ class ReportScreenTest {
         rule
             .onAllNodesWithText(context.getString(R.string.report_kcal_unit))
             .assertCountEquals(3)
+    }
+
+    @Test
+    fun `tapping a week bar, a calendar cell and a row selects the day`() {
+        setState(populatedState())
+
+        rule.onNodeWithTag("report_week_day_${today.minusDays(6)}").performClick()
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_calendar_day_$today"))
+        rule.onNodeWithTag("report_calendar_day_$today").performClick()
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_day_$today"))
+        rule.onNodeWithTag("report_day_$today").performClick()
+
+        org.junit.Assert.assertEquals(3, selectedDays.size)
+        org.junit.Assert.assertTrue(selectedDays.contains(today))
+    }
+
+    @Test
+    fun `the selected day sheet shows steps distance calories and goal percent`() {
+        val detail =
+            DayDetail(
+                date = today,
+                steps = 12_000,
+                distanceKm = 9f,
+                caloriesKcal = 315,
+                percent = 120,
+                goalSteps = 10_000,
+            )
+        setState(populatedState().copy(selectedDay = detail))
+
+        rule.onNodeWithTag("report_day_sheet").assertIsDisplayed()
+        rule.onNodeWithTag("report_day_sheet_steps").assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.report_day_goal_value, 120, "10,000"))
+            .assertIsDisplayed()
+        rule.onNodeWithTag("report_day_close").performClick()
+        org.junit.Assert.assertEquals(1, dismissed)
     }
 
     @Test

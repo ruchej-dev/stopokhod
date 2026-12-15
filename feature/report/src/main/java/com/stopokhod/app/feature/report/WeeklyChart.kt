@@ -1,6 +1,7 @@
 package com.stopokhod.app.feature.report
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,21 +21,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 import com.stopokhod.app.core.designsystem.currentLocale
+import com.stopokhod.app.core.designsystem.formatDate
+import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatWeekdayShort
 
 @Composable
 fun WeeklyChart(
     data: List<ReportBar>,
     modifier: Modifier = Modifier,
+    onDayClick: (LocalDate) -> Unit = {},
 ) {
     val locale = currentLocale()
     val chartDescription = stringResource(R.string.report_week_chart_a11y)
+    val openDayLabel = stringResource(R.string.report_open_day)
     val gridColor = MaterialTheme.colorScheme.outlineVariant
 
     Box(
@@ -43,7 +51,7 @@ fun WeeklyChart(
                 .fillMaxWidth()
                 .height(150.dp)
                 .testTag("report_week_chart")
-                .semantics(mergeDescendants = true) { contentDescription = chartDescription },
+                .semantics { contentDescription = chartDescription },
     ) {
         // Calendar-like vertical dividers between the seven day columns, drawn behind the bars.
         Canvas(Modifier.fillMaxSize()) {
@@ -66,12 +74,24 @@ fun WeeklyChart(
         ) {
             data.forEach { day ->
                 val fraction = day.fraction
+                val dayDescription =
+                    pluralStringResource(
+                        R.plurals.report_day_a11y,
+                        day.steps,
+                        formatDate(day.date, locale),
+                        formatInt(day.steps, locale),
+                    )
 
                 Column(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .testTag("report_week_day_${day.date}")
+                            .semantics { contentDescription = dayDescription }
+                            .clickable(role = Role.Button, onClickLabel = openDayLabel) {
+                                onDayClick(day.date)
+                            },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(

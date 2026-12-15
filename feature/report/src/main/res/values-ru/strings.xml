@@ -41,4 +41,10 @@
     </plurals>
     <string name="report_empty_title">Пока нет данных</string>
     <string name="report_empty_body">Походите немного с включённым подсчётом — дни появятся здесь.</string>
+    <string name="report_day_steps">Шаги</string>
+    <string name="report_day_distance">Дистанция</string>
+    <string name="report_day_calories">Сожжено</string>
+    <string name="report_day_goal">Дневная цель</string>
+    <string name="report_day_goal_value">%1$d%% от %2$s</string>
+    <string name="report_open_day">Открыть детали дня</string>
 </resources>

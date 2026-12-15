@@ -105,6 +105,49 @@ class ReportViewModelTest {
         }
 
     @Test
+    fun `selecting a day shows its details and clearing hides them`() =
+        runTest {
+            steps.historyFlow.value = listOf(StepDay(today.minusDays(1), 10_000))
+            steps.todayFlow.value = StepDay(today, 2_000)
+            val viewModel = ReportViewModel(steps, settings, analytics)
+
+            viewModel.uiState.test {
+                assertNull(awaitItem().selectedDay)
+
+                viewModel.selectDay(today.minusDays(1))
+                val detail = awaitItem().selectedDay
+                assertEquals(today.minusDays(1), detail?.date)
+                assertEquals(10_000, detail?.steps)
+                assertEquals(100, detail?.percent)
+                assertEquals(263, detail?.caloriesKcal)
+
+                viewModel.clearSelection()
+                assertNull(awaitItem().selectedDay)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `selected day details follow the live today row and new settings`() =
+        runTest {
+            steps.todayFlow.value = StepDay(today, 5_000)
+            val viewModel = ReportViewModel(steps, settings, analytics)
+
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.selectDay(today)
+                assertEquals(50, awaitItem().selectedDay?.percent)
+
+                steps.todayFlow.value = StepDay(today, 8_000)
+                assertEquals(80, awaitItem().selectedDay?.percent)
+
+                settings.goalFlow.value = Goal.of(20_000)
+                assertEquals(40, awaitItem().selectedDay?.percent)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `opening the report emits the analytics event`() =
         runTest {
             ReportViewModel(steps, settings, analytics)
