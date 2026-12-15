@@ -89,7 +89,51 @@ class StepRepositoryTest {
         }
 
     @Test
-    fun `reset after midnight does not overwrite yesterday`() =
+    fun `manual correction replaces today's count and persists it`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            repository.addSteps(100)
+            advanceUntilIdle()
+
+            repository.setTodaySteps(250)
+            advanceUntilIdle()
+
+            assertEquals(250, repository.today.value.steps)
+            assertEquals(250, dao.stored()[TODAY.toString()]?.steps)
+        }
+
+    @Test
+    fun `manual correction clamps negative and oversized values`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            repository.setTodaySteps(-5)
+            assertEquals(0, repository.today.value.steps)
+
+            repository.setTodaySteps(StepDay.MAX_STEPS_PER_DAY + 1)
+            assertEquals(StepDay.MAX_STEPS_PER_DAY, repository.today.value.steps)
+        }
+
+    @Test
+    fun `manual correction keeps the raw counter baseline`() =
+        runTest {
+            val repository = repository()
+            repository.initialize()
+            advanceUntilIdle()
+
+            repository.onRawCounter(1_000f)
+            repository.onRawCounter(1_042f)
+            repository.setTodaySteps(500)
+
+            assertEquals(508, repository.onRawCounter(1_050f))
+            assertEquals(508, repository.today.value.steps)
+        }
+
+    @Test
+    fun `manual correction after midnight does not overwrite yesterday`() =
         runTest {
             val repository = repository()
             repository.initialize()
@@ -97,12 +141,12 @@ class StepRepositoryTest {
             advanceUntilIdle()
 
             clock.date = TODAY.plusDays(1)
-            repository.resetToday()
+            repository.setTodaySteps(500)
             advanceUntilIdle()
 
             assertEquals(300, dao.stored()[TODAY.toString()]?.steps)
-            assertEquals(0, dao.stored()[TODAY.plusDays(1).toString()]?.steps)
-            assertEquals(0, repository.today.value.steps)
+            assertEquals(500, dao.stored()[TODAY.plusDays(1).toString()]?.steps)
+            assertEquals(500, repository.today.value.steps)
         }
 
     @Test

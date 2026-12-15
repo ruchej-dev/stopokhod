@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
@@ -388,6 +390,23 @@ class SettingsRepositoryTest {
                 AppLanguageVariant.APP_LANGUAGE_VARIANT_RUSSIAN,
                 storedFile().appLanguage,
             )
+        }
+
+    @Test
+    fun `map provider and route detail default and persist`() =
+        runTest {
+            repository.initialize()
+
+            assertEquals(MapProvider.OPEN_STREET_MAP, repository.current().mapProvider)
+            assertEquals(RouteDetail.NORMAL, repository.current().routeDetail)
+
+            assertTrue(repository.setMapProvider(MapProvider.CARTO_DARK).isSuccess)
+            assertTrue(repository.setRouteDetail(RouteDetail.DETAILED).isSuccess)
+
+            assertEquals(MapProvider.CARTO_DARK, repository.current().mapProvider)
+            assertEquals(RouteDetail.DETAILED, repository.current().routeDetail)
+            assertEquals(MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_DARK, storedFile().mapProvider)
+            assertEquals(RouteDetailVariant.ROUTE_DETAIL_VARIANT_DETAILED, storedFile().routeDetail)
         }
 
     private fun storedFile(): Settings = settingsFile.inputStream().use { Settings.parseFrom(it) }

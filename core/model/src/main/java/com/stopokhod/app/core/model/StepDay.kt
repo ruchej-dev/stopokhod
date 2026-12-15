@@ -15,4 +15,9 @@ data class StepDay(
     init {
         require(steps >= 0) { "steps must not be negative: $steps" }
     }
+
+    companion object {
+        /** Upper bound for a manually corrected daily count; shared by the UI and the repository. */
+        const val MAX_STEPS_PER_DAY = 1_000_000
+    }
 }

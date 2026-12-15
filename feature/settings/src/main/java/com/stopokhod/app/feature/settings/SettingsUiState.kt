@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.UserSettings
 
 /** Outcome of the last export or "delete all data" action, shown on the settings screen. */
@@ -32,6 +34,10 @@ data class SettingsUiState(
     val analyticsOptIn: Boolean = false,
     val lastCrash: CrashReport? = null,
     val dataAction: DataActionState = DataActionState(),
+    /** Live step count for today, shown in the manual correction section. */
+    val todaySteps: Int = 0,
+    val mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
+    val routeDetail: RouteDetail = RouteDetail.NORMAL,
 ) {
     companion object {
         fun from(
@@ -41,6 +47,9 @@ data class SettingsUiState(
             lastCrash: CrashReport?,
             dataAction: DataActionState = DataActionState(),
             languageChangeFailed: Boolean = false,
+            todaySteps: Int = 0,
+            mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
+            routeDetail: RouteDetail = RouteDetail.NORMAL,
         ): SettingsUiState =
             SettingsUiState(
                 appIcon = settings.appIcon,
@@ -52,6 +61,9 @@ data class SettingsUiState(
                 analyticsOptIn = settings.analyticsOptIn,
                 lastCrash = lastCrash,
                 dataAction = dataAction,
+                todaySteps = todaySteps,
+                mapProvider = settings.mapProvider,
+                routeDetail = settings.routeDetail,
             )
     }
 }

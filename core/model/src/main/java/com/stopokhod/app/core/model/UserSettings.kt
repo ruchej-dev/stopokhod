@@ -27,4 +27,8 @@ data class UserSettings(
     val analyticsOptIn: Boolean = false,
     /** Selected UI language; first launch detects it from the system language. */
     val appLanguage: AppLanguage = AppLanguage.DEFAULT,
+    /** Tile map provider used for the workout route map. */
+    val mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
+    /** How often the workout route writes a location point. */
+    val routeDetail: RouteDetail = RouteDetail.NORMAL,
 )

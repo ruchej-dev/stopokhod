@@ -9,16 +9,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import kotlin.math.roundToInt
 
-/** Draws the determinate progress ring used by the Glance widget (Glance has no circular progress). */
+/** Draws the progress ring used by the Glance widget (Glance has no circular progress). */
 internal object WidgetRingBitmap {
     fun create(
         context: Context,
         progress: Float,
         primary: Color,
         track: Color,
+        center: Color,
     ): Bitmap {
         val density = context.resources.displayMetrics.density
-        val size = (RING_DP * density).roundToInt().coerceAtLeast(1)
+        val size = (BITMAP_SIZE_DP * density).roundToInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         bitmap.density = context.resources.displayMetrics.densityDpi
 
@@ -33,6 +34,13 @@ internal object WidgetRingBitmap {
                 strokeCap = Paint.Cap.ROUND
             }
 
+        // A translucent disc keeps the text readable on any wallpaper; outside the ring stays transparent.
+        Paint(Paint.ANTI_ALIAS_FLAG)
+            .apply {
+                style = Paint.Style.FILL
+                color = center.toArgb()
+            }.also { fill -> canvas.drawCircle(size / 2f, size / 2f, size / 2f, fill) }
+
         paint.color = track.toArgb()
         canvas.drawArc(oval, 0f, FULL_CIRCLE_DEGREES, false, paint)
 
@@ -44,9 +52,9 @@ internal object WidgetRingBitmap {
         return bitmap
     }
 
-    const val RING_DP = 64
+    private const val BITMAP_SIZE_DP = 160
 
-    private const val STROKE_DP = 7
+    private const val STROKE_DP = 14
     private const val FULL_CIRCLE_DEGREES = 360f
     private const val START_ANGLE_DEGREES = -90f
 }

@@ -35,4 +35,5 @@ sealed interface TrackingState {
 enum class TrackingFailure {
     START_REJECTED,
     MISSING_PERMISSION,
+    NO_SENSOR,
 }

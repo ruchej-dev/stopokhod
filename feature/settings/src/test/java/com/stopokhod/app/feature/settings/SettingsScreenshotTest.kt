@@ -58,7 +58,7 @@ class SettingsScreenshotTest {
                     state = SettingsUiState(),
                     onBack = {},
                     onAppIconSelect = {},
-                    onResetToday = {},
+                    onSetTodaySteps = {},
                 )
             }
         }
@@ -74,7 +74,7 @@ class SettingsScreenshotTest {
                     state = SettingsUiState(analyticsOptIn = true, lastCrash = SAMPLE_CRASH),
                     onBack = {},
                     onAppIconSelect = {},
-                    onResetToday = {},
+                    onSetTodaySteps = {},
                     onCrashReportsOptOutChange = {},
                     onAnalyticsOptInChange = {},
                     onClearCrashReport = {},

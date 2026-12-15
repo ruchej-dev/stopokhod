@@ -8,6 +8,8 @@ import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,8 +42,9 @@ class SettingsViewModel
             combine(
                 settings.settings,
                 crashReporting.lastReport,
+                steps.today,
                 local,
-            ) { userSettings, lastCrash, localState ->
+            ) { userSettings, lastCrash, today, localState ->
                 SettingsUiState.from(
                     settings = userSettings,
                     saveFailed = localState.saveFailed,
@@ -49,6 +52,7 @@ class SettingsViewModel
                     lastCrash = lastCrash,
                     dataAction = localState.dataAction,
                     languageChangeFailed = localState.languageChangeFailed,
+                    todaySteps = today.steps,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
@@ -67,7 +71,8 @@ class SettingsViewModel
             }
         }
 
-        fun resetToday() = steps.resetToday()
+        /** Replaces today's step count with a manually entered value. */
+        fun setTodaySteps(steps: Int) = this.steps.setTodaySteps(steps)
 
         fun setCrashReportsOptOut(optOut: Boolean) {
             viewModelScope.launch {
@@ -78,6 +83,10 @@ class SettingsViewModel
         }
 
         fun setAnalyticsOptIn(optIn: Boolean) = save { settings.setAnalyticsOptIn(optIn) }
+
+        fun setMapProvider(provider: MapProvider) = save { settings.setMapProvider(provider) }
+
+        fun setRouteDetail(detail: RouteDetail) = save { settings.setRouteDetail(detail) }
 
         fun clearCrashReport() = crashReporting.clear()
 
@@ -132,6 +141,7 @@ class SettingsViewModel
                 lastCrash = crashReporting.lastReport.value,
                 dataAction = local.value.dataAction,
                 languageChangeFailed = local.value.languageChangeFailed,
+                todaySteps = steps.today.value.steps,
             )
 
         private data class LocalState(

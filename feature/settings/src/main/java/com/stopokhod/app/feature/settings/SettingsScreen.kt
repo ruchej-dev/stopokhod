@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,9 +55,14 @@ import com.stopokhod.app.core.data.diagnostics.CrashComponent
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
+import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatTimestamp
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
+import com.stopokhod.app.core.model.StepDay
+import java.util.Locale
 
 @Composable
 fun SettingsRoute(
@@ -70,12 +79,14 @@ fun SettingsRoute(
         onBack = onBack,
         onAppIconSelect = viewModel::setAppIcon,
         onLanguageSelect = viewModel::setAppLanguage,
-        onResetToday = viewModel::resetToday,
+        onSetTodaySteps = viewModel::setTodaySteps,
         onCrashReportsOptOutChange = viewModel::setCrashReportsOptOut,
         onAnalyticsOptInChange = viewModel::setAnalyticsOptIn,
         onClearCrashReport = viewModel::clearCrashReport,
         onExportCsv = { exportLauncher.launch(viewModel.suggestedExportFileName()) },
         onDeleteAllData = viewModel::deleteAllData,
+        onMapProviderSelect = viewModel::setMapProvider,
+        onRouteDetailSelect = viewModel::setRouteDetail,
     )
 }
 
@@ -84,13 +95,15 @@ fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
     onAppIconSelect: (AppIcon) -> Unit,
-    onResetToday: () -> Unit,
+    onSetTodaySteps: (Int) -> Unit,
     onLanguageSelect: (AppLanguage) -> Unit = {},
     onCrashReportsOptOutChange: (Boolean) -> Unit = {},
     onAnalyticsOptInChange: (Boolean) -> Unit = {},
     onClearCrashReport: () -> Unit = {},
     onExportCsv: () -> Unit = {},
     onDeleteAllData: () -> Unit = {},
+    onMapProviderSelect: (MapProvider) -> Unit = {},
+    onRouteDetailSelect: (RouteDetail) -> Unit = {},
 ) {
     val locale = currentLocale()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -116,6 +129,14 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(8.dp))
+
+        MapSettingsSection(
+            state = state,
+            onMapProviderSelect = onMapProviderSelect,
+            onRouteDetailSelect = onRouteDetailSelect,
+        )
+
+        Spacer(Modifier.height(16.dp))
 
         LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
 
@@ -164,6 +185,14 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        TodayStepsSection(
+            todaySteps = state.todaySteps,
+            locale = locale,
+            onConfirm = onSetTodaySteps,
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         DiagnosticsSection(
             state = state,
             locale = locale,
@@ -171,15 +200,6 @@ fun SettingsScreen(
             onAnalyticsOptInChange = onAnalyticsOptInChange,
             onClearCrashReport = onClearCrashReport,
         )
-
-        Spacer(Modifier.height(16.dp))
-
-        OutlinedButton(
-            onClick = onResetToday,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_reset_today"),
-        ) {
-            Text(stringResource(R.string.action_reset_today))
-        }
     }
 
     if (confirmDelete) {
@@ -244,6 +264,153 @@ private fun LanguageSection(
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.testTag("settings_language_error"),
             )
+        }
+    }
+}
+
+@Composable
+private fun TodayStepsSection(
+    todaySteps: Int,
+    locale: Locale,
+    onConfirm: (Int) -> Unit,
+) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var input by rememberSaveable { mutableStateOf("") }
+
+    SectionCard(
+        title = stringResource(R.string.settings_section_today_steps),
+        modifier = Modifier.testTag("settings_today_steps"),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_today_steps_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        if (editing) {
+            TodayStepsEditor(
+                input = input,
+                onInputChange = { input = it },
+                locale = locale,
+                onCancel = { editing = false },
+                onConfirm = { steps ->
+                    editing = false
+                    onConfirm(steps)
+                },
+            )
+        } else {
+            TodayStepsSummary(
+                todaySteps = todaySteps,
+                locale = locale,
+                onEdit = {
+                    input = todaySteps.toString()
+                    editing = true
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodayStepsSummary(
+    todaySteps: Int,
+    locale: Locale,
+    onEdit: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_today_steps_current),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = formatInt(todaySteps, locale),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("settings_today_steps_value"),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        OutlinedButton(
+            onClick = onEdit,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_edit_today"),
+        ) {
+            Text(stringResource(R.string.action_edit))
+        }
+    }
+}
+
+@Composable
+private fun TodayStepsEditor(
+    input: String,
+    onInputChange: (String) -> Unit,
+    locale: Locale,
+    onCancel: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val parsed = input.toIntOrNull()
+    val error =
+        when {
+            input.isEmpty() -> {
+                stringResource(R.string.settings_today_steps_error_empty)
+            }
+
+            parsed == null || parsed > StepDay.MAX_STEPS_PER_DAY -> {
+                stringResource(
+                    R.string.settings_today_steps_error_range,
+                    formatInt(StepDay.MAX_STEPS_PER_DAY, locale),
+                )
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    OutlinedTextField(
+        value = input,
+        onValueChange = { value -> onInputChange(value.filter(Char::isDigit).take(MAX_STEP_INPUT_DIGITS)) },
+        label = { Text(stringResource(R.string.settings_today_steps_input_label)) },
+        singleLine = true,
+        isError = error != null,
+        supportingText =
+            error?.let { message ->
+                {
+                    Text(
+                        text = message,
+                        modifier = Modifier.testTag("settings_today_steps_error"),
+                    )
+                }
+            },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().testTag("settings_today_steps_input"),
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        TextButton(
+            onClick = onCancel,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_today_steps_cancel"),
+        ) {
+            Text(stringResource(R.string.action_cancel))
+        }
+        Spacer(Modifier.width(8.dp))
+        Button(
+            onClick = {
+                val steps = parsed?.takeIf { it in 0..StepDay.MAX_STEPS_PER_DAY }
+                if (steps != null) onConfirm(steps)
+            },
+            enabled = error == null,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_today_steps_save"),
+        ) {
+            Text(stringResource(R.string.action_save))
         }
     }
 }
@@ -501,3 +668,4 @@ private fun ToggleRow(
 
 private const val MAX_CRASH_REPORT_LINES = 12
 private const val CSV_MIME_TYPE = "text/csv"
+private val MAX_STEP_INPUT_DIGITS = StepDay.MAX_STEPS_PER_DAY.toString().length

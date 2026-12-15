@@ -47,6 +47,7 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 fun TodayRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDebug: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,6 +55,7 @@ fun TodayRoute(
         state = state,
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
+        onOpenDebug = onOpenDebug,
         onStartTracking = viewModel::startTracking,
         onStopTracking = viewModel::stopTracking,
         onAddSteps = viewModel::addSteps,
@@ -65,6 +67,7 @@ fun TodayScreen(
     state: TodayUiState,
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenDebug: () -> Unit = {},
     onStartTracking: () -> Unit,
     onStopTracking: () -> Unit,
     onAddSteps: (Int) -> Unit = {},
@@ -86,6 +89,7 @@ fun TodayScreen(
         ScreenHeader(
             title = stringResource(R.string.nav_today),
             onInfo = onOpenInfo,
+            onInfoLongClick = onOpenDebug,
             onSettings = onOpenSettings,
         )
 

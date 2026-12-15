@@ -46,6 +46,12 @@ message Settings {
   // App UI language. 0 means "not chosen yet": the first launch detects it from the system
   // language (Russian, or English for anything else) and persists the detected value.
   AppLanguageVariant app_language = 10;
+
+  // Tile map provider for the workout route map; 0 means the default (OpenStreetMap).
+  MapProviderVariant map_provider = 11;
+
+  // Route recording frequency: affects battery use and route smoothness; 0 means NORMAL.
+  RouteDetailVariant route_detail = 12;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the
@@ -55,6 +61,21 @@ enum AppLanguageVariant {
   APP_LANGUAGE_VARIANT_UNSPECIFIED = 0;
   APP_LANGUAGE_VARIANT_ENGLISH = 1;
   APP_LANGUAGE_VARIANT_RUSSIAN = 2;
+}
+
+enum MapProviderVariant {
+  MAP_PROVIDER_VARIANT_UNSPECIFIED = 0;
+  MAP_PROVIDER_VARIANT_OPEN_STREET_MAP = 1;
+  MAP_PROVIDER_VARIANT_OPEN_TOPO_MAP = 2;
+  MAP_PROVIDER_VARIANT_CARTO_LIGHT = 3;
+  MAP_PROVIDER_VARIANT_CARTO_DARK = 4;
+}
+
+enum RouteDetailVariant {
+  ROUTE_DETAIL_VARIANT_UNSPECIFIED = 0;
+  ROUTE_DETAIL_VARIANT_ECONOMY = 1;
+  ROUTE_DETAIL_VARIANT_NORMAL = 2;
+  ROUTE_DETAIL_VARIANT_DETAILED = 3;
 }
 
 enum AppIconVariant {

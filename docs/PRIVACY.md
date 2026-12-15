@@ -9,6 +9,9 @@ explicitly starts in **Info → About**; everything else stays on the device.
 | Data | Where | Why |
 |---|---|---|
 | Daily step counts (last 365 days) | Room database (`steps_day`) | Today screen, weekly and monthly report |
+| Workout sessions (start/end, steps, distance, speed, laps, chart samples) | Room database (`workout_session`, `workout_lap`, `workout_sample`) | Workout tab history; stays on the device |
+| Workout route points (latitude, longitude, elapsed time, accuracy), only when the user enables route recording | Room database (`workout_track_point`) | Show the route on the map; stays on the device |
+| Cached map tiles (images only) | App-private cache directory `files/map-tiles` | Offline route map; cleared by "Delete all data" |
 | Profile (goal, weight, step length, sensitivity) and Settings (icon, language, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
 | Launcher icon choice | Proto DataStore + `PackageManager` aliases | Restore the chosen icon after an update |
 | Last crash report (optional, see below) | App-private file `files/crash_reports/last_crash.txt` | Show what went wrong in the app or in the step service |
@@ -65,12 +68,24 @@ compared with the installed version and shown on screen; it is not stored.
   background;
 - `RECEIVE_BOOT_COMPLETED` — restore tracking after a reboot if the user has not paused it.
 
-The app does not request location, contacts, camera or storage permissions.
+- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — optional workout route recording (and GPS
+  distance/speed in a free workout), requested only when the user enables the route switch; the
+  app works without it;
+- `FOREGROUND_SERVICE_LOCATION` — foreground service type `location` while a workout records the
+  route.
+
+The app does not request contacts, camera or storage permissions. Route coordinates never leave
+the device. When the route map is opened, the app downloads map tiles from the selected tile
+provider (OpenStreetMap, OpenTopoMap or CARTO — chosen in Settings → Map); those requests contain
+only the tile coordinates of the visible map area plus the usual IP address and User-Agent, and
+no route coordinates, account or identifiers. Without internet the route is drawn without a
+basemap.
 
 ## Backup
 
-Android cloud backup and device-to-device transfer are limited to the step history database
-(`stopokhod.db`) and the settings file (`datastore/settings.pb`). Crash reports and legacy
+Android cloud backup and device-to-device transfer are limited to the step and workout history
+database (`stopokhod.db`, including recorded route points when present) and the settings file
+(`datastore/settings.pb`). Crash reports and legacy
 `SharedPreferences` files are excluded by `dataExtractionRules` and `fullBackupContent`.
 
 ## Export and deletion
@@ -78,6 +93,10 @@ Android cloud backup and device-to-device transfer are limited to the step histo
 **Settings → Data → Export CSV** saves the full step history (date and step count per day) to a
 file the user picks through the system document picker (`text/csv`). The app writes only to that
 document; it has no storage permissions.
+
+**Settings → Data → Delete all data** wipes the daily step history, the workout history (sessions,
+laps, chart samples and recorded route points), the cached map tiles, settings, the launcher icon
+choice, diagnostics and legacy files after a confirmation dialog.
 
 **Settings → Data → Delete all data** (with a confirmation dialog) removes:
 

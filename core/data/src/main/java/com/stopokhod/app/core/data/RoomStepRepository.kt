@@ -148,13 +148,16 @@ class RoomStepRepository
             }
 
         /**
-         * Resets today's counter. The previous day is closed first so that resetting after midnight
-         * cannot overwrite yesterday's result in the history (docs/AUDIT.md B17).
+         * Replaces today's count with a manually entered value. The previous day is closed first so
+         * that editing after midnight cannot overwrite yesterday's result in the history
+         * (docs/AUDIT.md B17). [lastRaw] stays untouched: the next cumulative counter event adds only
+         * the delta since the previous event, so the corrected value is not overwritten by a jump.
          */
-        override fun resetToday() {
+        override fun setTodaySteps(steps: Int) {
             syncDay()
+            val safeSteps = steps.coerceIn(0, StepDay.MAX_STEPS_PER_DAY)
             synchronized(lock) {
-                _today.value = _today.value.copy(steps = 0)
+                _today.value = _today.value.copy(steps = safeSteps)
             }
             signalPersist()
         }

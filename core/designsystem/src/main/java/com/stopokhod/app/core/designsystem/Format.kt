@@ -37,6 +37,30 @@ fun formatDate(
     locale: Locale,
 ): String = date.format(DateTimeFormatter.ofPattern("d MMM", locale))
 
+/** Locale-aware short date and time for session lists and details. */
+fun formatShortDateTime(
+    epochMs: Long,
+    locale: Locale,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): String =
+    DateTimeFormatter
+        .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(locale)
+        .withZone(zoneId)
+        .format(Instant.ofEpochMilli(epochMs))
+
+/** Locale-aware time of day without seconds, used in compact debug event rows. */
+fun formatTimeOfDay(
+    epochMs: Long,
+    locale: Locale,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): String =
+    DateTimeFormatter
+        .ofLocalizedTime(FormatStyle.MEDIUM)
+        .withLocale(locale)
+        .withZone(zoneId)
+        .format(Instant.ofEpochMilli(epochMs))
+
 /** Locale-aware date and time for timestamps such as crash reports. */
 fun formatTimestamp(
     instant: Instant,

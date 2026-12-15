@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_notification_channel_name">Workout</string>
+    <string name="workout_notification_channel_description">Active workout and step counting</string>
+    <string name="workout_notification_title">Workout in progress</string>
+    <string name="workout_notification_paused">Paused</string>
+    <string name="workout_notification_calibration_title">Counting steps</string>
+    <string name="workout_notification_text">%1$s · %2$s · %3$s km</string>
+    <string name="workout_notification_action_finish">Finish</string>
+    <plurals name="workout_notification_steps">
+        <item quantity="one">%1$s step</item>
+        <item quantity="other">%1$s steps</item>
+    </plurals>
+</resources>

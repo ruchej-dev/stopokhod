@@ -5,10 +5,13 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.StepSourceType
@@ -37,6 +40,7 @@ class TodayScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var started = 0
     private var stopped = 0
+    private var debugOpened = 0
 
     private fun setState(state: TodayUiState) {
         rule.setContent {
@@ -44,12 +48,25 @@ class TodayScreenTest {
                 TodayScreen(
                     state = state,
                     onOpenSettings = {},
+                    onOpenDebug = { debugOpened++ },
                     onStartTracking = { started++ },
                     onStopTracking = { stopped++ },
                     onAddSteps = {},
                 )
             }
         }
+    }
+
+    @Test
+    fun `a long press on the Info icon opens the secret debug screen`() {
+        setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule
+            .onNodeWithContentDescription(
+                context.getString(com.stopokhod.app.core.designsystem.R.string.action_info),
+            ).performTouchInput { longClick() }
+
+        assertEquals(1, debugOpened)
     }
 
     @Test

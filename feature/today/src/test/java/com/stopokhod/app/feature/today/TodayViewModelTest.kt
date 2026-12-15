@@ -154,7 +154,7 @@ class TodayViewModelTest {
             return updated.steps
         }
 
-        override fun resetToday() = Unit
+        override fun setTodaySteps(steps: Int) = Unit
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
@@ -170,6 +170,10 @@ class TodayViewModelTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
+            MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
+        override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
+            MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
 
         fun change(updated: UserSettings) {
             settingsFlow.value = updated
@@ -192,6 +196,12 @@ class TodayViewModelTest {
         override suspend fun setCrashReportsOptOut(optOut: Boolean) = Result.success(Unit)
 
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
+
+        override suspend fun setMapProvider(provider: com.stopokhod.app.core.model.MapProvider): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun setRouteDetail(detail: com.stopokhod.app.core.model.RouteDetail): Result<Unit> =
+            Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
 

@@ -16,7 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -25,16 +28,23 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.stopokhod.app.feature.info.DebugRoute
 import com.stopokhod.app.feature.info.InfoRoute
 import com.stopokhod.app.feature.profile.ProfileRoute
 import com.stopokhod.app.feature.report.ReportRoute
 import com.stopokhod.app.feature.settings.SettingsRoute
 import com.stopokhod.app.feature.today.TodayRoute
+import com.stopokhod.app.feature.workout.CalibrationRoute
+import com.stopokhod.app.feature.workout.RouteMapRoute
+import com.stopokhod.app.feature.workout.WorkoutRoute
 import com.stopokhod.app.ui.components.PermissionCard
 import kotlinx.serialization.Serializable
+import com.stopokhod.app.core.workout.R as WorkoutCoreR
 import com.stopokhod.app.feature.profile.R as ProfileR
 import com.stopokhod.app.feature.report.R as ReportR
 import com.stopokhod.app.feature.today.R as TodayR
+import com.stopokhod.app.feature.workout.R as WorkoutR
 
 /** Type-safe destinations; no string routes remain (docs/AUDIT.md A7). */
 @Serializable
@@ -42,6 +52,17 @@ data object TodayDestination
 
 @Serializable
 data object ReportDestination
+
+@Serializable
+data object WorkoutDestination
+
+@Serializable
+data object CalibrationDestination
+
+@Serializable
+data class RouteMapDestination(
+    val sessionId: Long,
+)
 
 @Serializable
 data object ProfileDestination
@@ -52,17 +73,45 @@ data object SettingsDestination
 @Serializable
 data object InfoDestination
 
+@Serializable
+data object DebugDestination
+
 private data class TabItem(
     val route: Any,
     @StringRes val labelRes: Int,
-    val icon: ImageVector,
+    val icon: TabIcon,
 )
+
+/** Bottom-bar icons: Material vectors for standard tabs, a resource for the custom turtle. */
+private sealed interface TabIcon {
+    data class Vector(
+        val image: ImageVector,
+    ) : TabIcon
+
+    data class Resource(
+        val id: Int,
+    ) : TabIcon
+}
+
+private val fullScreenDestinations =
+    listOf(
+        SettingsDestination::class,
+        InfoDestination::class,
+        DebugDestination::class,
+        CalibrationDestination::class,
+        RouteMapDestination::class,
+    )
 
 private val tabs =
     listOf(
-        TabItem(TodayDestination, TodayR.string.nav_today, Icons.Filled.Home),
-        TabItem(ReportDestination, ReportR.string.nav_report, Icons.Filled.DateRange),
-        TabItem(ProfileDestination, ProfileR.string.nav_profile, Icons.Filled.Person),
+        TabItem(TodayDestination, TodayR.string.nav_today, TabIcon.Vector(Icons.Filled.Home)),
+        TabItem(ReportDestination, ReportR.string.nav_report, TabIcon.Vector(Icons.Filled.DateRange)),
+        TabItem(
+            WorkoutDestination,
+            WorkoutR.string.nav_workout,
+            TabIcon.Resource(WorkoutCoreR.drawable.ic_workout_run),
+        ),
+        TabItem(ProfileDestination, ProfileR.string.nav_profile, TabIcon.Vector(Icons.Filled.Person)),
     )
 
 @Composable
@@ -70,14 +119,17 @@ fun MainScreen(
     permissionState: PermissionUiState = PermissionUiState(activityRecognitionGranted = true),
     onGrantPermission: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
+    onRequestLocation: () -> Unit = {},
     openToday: Boolean = false,
     onOpenTodayHandled: () -> Unit = {},
+    openWorkout: Boolean = false,
+    onOpenWorkoutHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val onSettings = currentDestination?.hasRoute(SettingsDestination::class) == true
-    val onInfo = currentDestination?.hasRoute(InfoDestination::class) == true
+    val showBottomBar =
+        fullScreenDestinations.none { route -> currentDestination?.hasRoute(route) == true }
 
     // Notification tap deep-links to Today even when another tab is open (docs/REFACTOR_PLAN.md R3.5).
     LaunchedEffect(openToday) {
@@ -90,9 +142,20 @@ fun MainScreen(
         onOpenTodayHandled()
     }
 
+    // Workout notification tap opens the Workout tab.
+    LaunchedEffect(openWorkout) {
+        if (!openWorkout) return@LaunchedEffect
+        navController.navigate(WorkoutDestination) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        onOpenWorkoutHandled()
+    }
+
     Scaffold(
         bottomBar = {
-            if (!onSettings && !onInfo) {
+            if (showBottomBar) {
                 BottomBar(navController = navController, currentDestination = currentDestination)
             }
         },
@@ -108,6 +171,9 @@ fun MainScreen(
             AppNavHost(
                 navController = navController,
                 modifier = Modifier.weight(1f),
+                locationGranted = permissionState.locationGranted,
+                onRequestLocation = onRequestLocation,
+                onOpenLocationSettings = onOpenAppSettings,
             )
         }
     }
@@ -132,7 +198,7 @@ private fun BottomBar(
                         restoreState = true
                     }
                 },
-                icon = { Icon(tab.icon, contentDescription = null) },
+                icon = { Icon(painter = tabIconPainter(tab.icon), contentDescription = null) },
                 label = { Text(stringResource(tab.labelRes)) },
             )
         }
@@ -140,13 +206,30 @@ private fun BottomBar(
 }
 
 @Composable
+private fun tabIconPainter(icon: TabIcon): Painter =
+    when (icon) {
+        is TabIcon.Vector -> rememberVectorPainter(icon.image)
+        is TabIcon.Resource -> painterResource(icon.id)
+    }
+
+@Composable
 private fun AppNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    locationGranted: Boolean = true,
+    onRequestLocation: () -> Unit = {},
+    onOpenLocationSettings: () -> Unit = {},
 ) {
     fun openSettings() = navController.navigate(SettingsDestination) { launchSingleTop = true }
 
     fun openInfo() = navController.navigate(InfoDestination) { launchSingleTop = true }
+
+    fun openDebug() = navController.navigate(DebugDestination) { launchSingleTop = true }
+
+    fun openCalibration() = navController.navigate(CalibrationDestination) { launchSingleTop = true }
+
+    fun openRouteMap(sessionId: Long) =
+        navController.navigate(RouteMapDestination(sessionId)) { launchSingleTop = true }
 
     NavHost(
         navController = navController,
@@ -154,19 +237,41 @@ private fun AppNavHost(
         modifier = modifier,
     ) {
         composable<TodayDestination> {
-            TodayRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings)
+            TodayRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
         }
         composable<ReportDestination> {
-            ReportRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings)
+            ReportRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
+        }
+        composable<WorkoutDestination> {
+            WorkoutRoute(
+                onOpenInfo = ::openInfo,
+                onOpenSettings = ::openSettings,
+                onOpenCalibration = ::openCalibration,
+                onOpenDebug = ::openDebug,
+                locationGranted = locationGranted,
+                onRequestLocation = onRequestLocation,
+                onOpenLocationSettings = onOpenLocationSettings,
+                onOpenRoute = ::openRouteMap,
+            )
+        }
+        composable<CalibrationDestination> {
+            CalibrationRoute(onBack = { navController.popBackStack() })
+        }
+        composable<RouteMapDestination> { entry ->
+            val destination = entry.toRoute<RouteMapDestination>()
+            RouteMapRoute(sessionId = destination.sessionId, onBack = { navController.popBackStack() })
         }
         composable<ProfileDestination> {
-            ProfileRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings)
+            ProfileRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
         }
         composable<SettingsDestination> {
             SettingsRoute(onBack = { navController.popBackStack() })
         }
         composable<InfoDestination> {
             InfoRoute(onBack = { navController.popBackStack() })
+        }
+        composable<DebugDestination> {
+            DebugRoute(onBack = { navController.popBackStack() })
         }
     }
 }

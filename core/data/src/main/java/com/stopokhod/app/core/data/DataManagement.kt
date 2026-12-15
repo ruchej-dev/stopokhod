@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.util.Log
 import androidx.core.net.toUri
+import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.local.StepDayDao
 import com.stopokhod.app.core.data.local.toStepDay
@@ -31,7 +32,7 @@ interface DataManagement {
     /** Writes the full history as CSV into the document URI the user picked. Returns exported days. */
     suspend fun exportHistoryCsv(documentUri: String): Result<Int>
 
-    /** Deletes step history, settings, legacy files and the local crash report. */
+    /** Deletes step history, workout history, map tile cache, settings, legacy files and crash report. */
     suspend fun deleteAllData(): Result<Unit>
 }
 
@@ -45,10 +46,13 @@ interface DataManagement {
 internal class RoomDataManagement(
     private val dao: StepDayDao,
     private val steps: StepRepository,
+    private val workouts: WorkoutRepository,
+    private val mapTiles: MapTileRepository,
     private val settings: SettingsRepository,
     private val legacySteps: LegacySteps,
     private val legacySettings: LegacySettings,
     private val crashReporting: CrashReporting,
+    private val debug: StepDebugRepository,
     private val clock: Clock,
     context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -81,8 +85,13 @@ internal class RoomDataManagement(
         try {
             val stepsResult = steps.deleteAll()
             if (stepsResult.isFailure) return stepsResult
+            val workoutsResult = workouts.deleteAll()
+            if (workoutsResult.isFailure) return workoutsResult
+            mapTiles.clearCache()
             val settingsResult = settings.resetToDefaults()
             if (settingsResult.isFailure) return settingsResult
+            val debugResult = debug.clear()
+            if (debugResult.isFailure) return debugResult
             legacySteps.clear()
             legacySettings.clear()
             crashReporting.clear()

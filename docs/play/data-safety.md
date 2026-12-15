@@ -1,8 +1,10 @@
 # Play Data Safety answers
 
 App: Stopokhod (`com.stopokhod.app`). No third-party SDKs, no server of its own and no user
-accounts. The `INTERNET` permission is used only for the user-triggered GitHub Releases update
-check in Info → About (public release metadata, no user data sent).
+accounts. The `INTERNET` permission is used for the user-triggered GitHub Releases update
+check in Info → About (public release metadata, no user data sent) and for map tiles of the
+optional workout route map (visible tiles only, fetched from the provider selected in Settings →
+Map and cached on the device).
 
 ## Data collection and sharing
 
@@ -26,6 +28,7 @@ Declare the following under **Data accessed** (not collected, not shared):
 | Category | Data type | Purpose | Notes |
 |---|---|---|---|
 | Health and fitness | Activity / fitness (step counts) | App functionality | Stored locally in Room for 365 days; exportable as CSV by the user; deleted by "Delete all data" |
+| Location | Precise / approximate location (optional workout route) | App functionality | Only when the user enables "Record route (GPS)" before a workout; points stay in the local Room database, are never uploaded, and are deleted by "Delete all data"; used on-device to draw the route map and, if enabled, to compute GPS distance/speed |
 | App activity | Other app actions (tracking start/stop, report opened, app opened) | Analytics (optional, local) | Off by default, opt-in in Settings → Diagnostics; only local logcat event names, never transmitted |
 
 Personal info (weight, step length) stays on the device, is not transmitted and is reset by

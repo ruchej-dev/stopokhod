@@ -7,6 +7,7 @@
 <string name="permission_open_settings">Открыть настройки приложения</string>
 <string name="widget_label">Шаги за сегодня</string>
 <string name="widget_description">Шаги за сегодня и прогресс к цели</string>
-<string name="widget_goal">Цель %1$s</string>
+<string name="widget_compact_label">Шаги компактно</string>
+<string name="widget_compact_description">Шаги за сегодня и процент от цели компактными числами</string>
 <string name="widget_a11y">%1$s шагов сегодня, %2$d%% от цели %3$s шагов</string>
 </resources>

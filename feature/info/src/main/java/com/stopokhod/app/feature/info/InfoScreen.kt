@@ -73,6 +73,10 @@ fun InfoScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        WorkoutHelpSection()
+
+        Spacer(Modifier.height(16.dp))
+
         DeviceSection(capabilities = capabilities, source = source)
 
         Spacer(Modifier.height(16.dp))
@@ -278,4 +282,27 @@ private fun AboutMessage(
         color = color,
         modifier = Modifier.testTag(testTag),
     )
+}
+
+@Composable
+private fun WorkoutHelpSection() {
+    SectionCard(
+        title = stringResource(R.string.info_section_workout),
+        modifier = Modifier.testTag("info_workout_help"),
+    ) {
+        listOf(
+            R.string.info_workout_modes,
+            R.string.info_workout_calibration,
+            R.string.info_workout_route,
+            R.string.info_workout_gps_distance,
+            R.string.info_workout_map,
+        ).forEachIndexed { index, textRes ->
+            if (index > 0) Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(textRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }

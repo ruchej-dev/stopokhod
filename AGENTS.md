@@ -16,7 +16,7 @@ refactor backlog live in `docs/AUDIT.md` and `docs/REFACTOR_PLAN.md`.
 | Build | Gradle 9.9.4 (wrapper + checksum), AGP 9.5.3 (built-in Kotlin), Kotlin 2.5.0, version catalog `gradle/libs.versions.toml`, JDK 17 toolchain |
 | SDK | `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26` |
 | Min SDK | 26 (`java.time` available, no desugaring needed; `targetSdk 36` is the current Play requirement) |
-| Modules | `:app` (composition root), `:core:{model,data,sensor,tracking,designsystem}`, `:feature:{today,report,profile,settings}` (R3.1) |
+| Modules | `:app` (composition root), `:core:{model,data,sensor,tracking,workout,designsystem}`, `:feature:{today,report,workout,profile,settings,info}` (R3.1, R6.9) |
 | Tests | JUnit4 unit tests in each module (`src/test`); pure model tests run with `:core:model:test` |
 
 Sources of truth, in order: this file → `docs/REFACTOR_PLAN.md` → `docs/AUDIT.md` → `README.md`.

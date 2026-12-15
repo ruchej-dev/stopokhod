@@ -4,7 +4,14 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [StepDayEntity::class, MetaEntity::class],
+    entities = [
+        StepDayEntity::class,
+        MetaEntity::class,
+        WorkoutSessionEntity::class,
+        WorkoutLapEntity::class,
+        WorkoutSampleEntity::class,
+        WorkoutTrackPointEntity::class,
+    ],
     version = StopokhodDatabase.VERSION,
     exportSchema = true,
 )
@@ -13,8 +20,10 @@ internal abstract class StopokhodDatabase : RoomDatabase() {
 
     abstract fun metaDao(): MetaDao
 
+    abstract fun workoutDao(): WorkoutDao
+
     companion object {
-        const val VERSION = 1
+        const val VERSION = 4
         const val NAME = "stopokhod.db"
     }
 }

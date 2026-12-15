@@ -57,10 +57,16 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 fun ReportRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDebug: () -> Unit = {},
     viewModel: ReportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ReportScreen(state = state, onOpenInfo = onOpenInfo, onOpenSettings = onOpenSettings)
+    ReportScreen(
+        state = state,
+        onOpenInfo = onOpenInfo,
+        onOpenSettings = onOpenSettings,
+        onOpenDebug = onOpenDebug,
+    )
 }
 
 @Composable
@@ -68,6 +74,7 @@ fun ReportScreen(
     state: ReportUiState,
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenDebug: () -> Unit = {},
 ) {
     val locale = currentLocale()
 
@@ -80,6 +87,7 @@ fun ReportScreen(
             ScreenHeader(
                 title = stringResource(R.string.report_title),
                 onInfo = onOpenInfo,
+                onInfoLongClick = onOpenDebug,
                 onSettings = onOpenSettings,
             )
         }

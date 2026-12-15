@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
@@ -64,6 +66,10 @@ class DataStoreSettingsRepository
         override val crashReportsOptOut: StateFlow<Boolean> = derived { it.crashReportsOptOut }
 
         override val analyticsOptIn: StateFlow<Boolean> = derived { it.analyticsOptIn }
+
+        override val mapProvider: StateFlow<MapProvider> = derived { it.mapProvider }
+
+        override val routeDetail: StateFlow<RouteDetail> = derived { it.routeDetail }
 
         /**
          * Imports the legacy `SharedPreferences` values and restores the stored launcher icon.
@@ -126,6 +132,12 @@ class DataStoreSettingsRepository
 
         override suspend fun setAnalyticsOptIn(optIn: Boolean): Result<Unit> =
             update { it.copy(analyticsOptIn = optIn) }
+
+        override suspend fun setMapProvider(provider: MapProvider): Result<Unit> =
+            update { it.copy(mapProvider = provider) }
+
+        override suspend fun setRouteDetail(detail: RouteDetail): Result<Unit> =
+            update { it.copy(routeDetail = detail) }
 
         /**
          * Switches the launcher icon and remembers the choice.

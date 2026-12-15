@@ -13,7 +13,6 @@
     <string name="icon_badge">Badge</string>
     <string name="icon_chibi">Chibi</string>
     <string name="icon_head">Portrait</string>
-    <string name="action_reset_today">Reset today\'s counter</string>
     <string name="settings_section_diagnostics">Diagnostics</string>
     <string name="settings_privacy_summary">Crash reports are stored only on this device: exception class names, stack trace, app version and time. Step counts, settings and personal data never get into them, and nothing is sent anywhere. Analytics stays off unless you turn it on.</string>
     <string name="settings_crash_reports_title">Save crash reports</string>
@@ -25,6 +24,15 @@
     <string name="settings_crash_component_app">App</string>
     <string name="settings_crash_component_service">Step service</string>
     <string name="settings_crash_clear">Delete crash report</string>
+    <string name="settings_section_today_steps">Today\'s steps</string>
+    <string name="settings_today_steps_desc">Set today\'s step count manually if the sensor counted wrong. Previous days stay unchanged.</string>
+    <string name="settings_today_steps_current">Current count</string>
+    <string name="action_edit">Edit</string>
+    <string name="settings_today_steps_dialog_title">Edit today\'s steps</string>
+    <string name="settings_today_steps_input_label">Steps</string>
+    <string name="settings_today_steps_error_empty">Enter a step count</string>
+    <string name="settings_today_steps_error_range">Enter a number from 0 to %1$s</string>
+    <string name="action_save">Save</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_data_desc">Step history and settings are stored only on this device. Export a CSV copy or delete everything.</string>
     <string name="action_export_csv">Export CSV</string>
@@ -37,4 +45,15 @@
     <string name="settings_delete_error">Some data could not be deleted. Please try again.</string>
     <string name="settings_delete_confirm_title">Delete all data?</string>
     <string name="settings_delete_confirm_body">Step history, settings, the chosen icon and diagnostics will be reset. This cannot be undone.</string>
+    <string name="settings_section_map">Map</string>
+    <string name="settings_map_desc">The workout route is drawn on tiles of the selected provider. Tiles are fetched over the internet and cached on the device; no API key is needed. OpenStreetMap, OpenTopoMap and CARTO require attribution, which is shown on the map.</string>
+    <string name="map_provider_osm">OpenStreetMap</string>
+    <string name="map_provider_opentopo">OpenTopoMap</string>
+    <string name="map_provider_carto_light">CARTO Light</string>
+    <string name="map_provider_carto_dark">CARTO Dark</string>
+    <string name="settings_section_route">Route recording</string>
+    <string name="settings_route_desc">How often a GPS point is written during a workout with the route switch on. Coarser intervals save battery and mobile traffic but make the line rougher; finer intervals draw a smoother route and use more battery.</string>
+    <string name="route_detail_economy">Economical — every 10 s / 20 m</string>
+    <string name="route_detail_normal">Normal — every 5 s / 10 m</string>
+    <string name="route_detail_detailed">Detailed — every 2 s / 5 m</string>
 </resources>

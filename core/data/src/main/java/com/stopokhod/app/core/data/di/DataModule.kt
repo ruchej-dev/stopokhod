@@ -3,10 +3,14 @@ package com.stopokhod.app.core.data.di
 import android.content.Context
 import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.LegacySteps
+import com.stopokhod.app.core.data.MapTileRepository
 import com.stopokhod.app.core.data.RoomDataManagement
 import com.stopokhod.app.core.data.RoomStepRepository
 import com.stopokhod.app.core.data.SharedPreferencesLegacySteps
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.WorkoutRepository
+import com.stopokhod.app.core.data.debug.FileStepDebugRepository
+import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.local.MetaDao
 import com.stopokhod.app.core.data.local.StepDayDao
@@ -62,22 +66,41 @@ internal object DataModule {
     internal fun dataManagement(
         dao: StepDayDao,
         stepRepository: StepRepository,
+        workoutRepository: WorkoutRepository,
+        mapTiles: MapTileRepository,
         settingsRepository: SettingsRepository,
         legacySteps: LegacySteps,
         legacySettings: LegacySettings,
         crashReporting: CrashReporting,
+        debug: StepDebugRepository,
         clock: Clock,
         @ApplicationContext context: Context,
     ): DataManagement =
         RoomDataManagement(
             dao = dao,
             steps = stepRepository,
+            workouts = workoutRepository,
+            mapTiles = mapTiles,
             settings = settingsRepository,
             legacySteps = legacySteps,
             legacySettings = legacySettings,
             crashReporting = crashReporting,
+            debug = debug,
             clock = clock,
             context = context,
+        )
+
+    @Provides
+    @Singleton
+    internal fun stepDebugRepository(
+        @ApplicationContext context: Context,
+        clock: Clock,
+        @ApplicationScope scope: CoroutineScope,
+    ): StepDebugRepository =
+        FileStepDebugRepository(
+            context = context,
+            clock = clock,
+            scope = scope,
         )
 
     @Provides

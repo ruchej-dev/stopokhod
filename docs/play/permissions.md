@@ -4,16 +4,28 @@
 
 | Permission | Why | Runtime prompt |
 |---|---|---|
-| `INTERNET` | Only the user-triggered GitHub Releases update check in Info → About; no background network use | Not a runtime permission |
+| `INTERNET` | User-triggered GitHub Releases update check in Info → About, and map tiles for the optional workout route map (visible tiles only, cached) | Not a runtime permission |
 | `ACTIVITY_RECOGNITION` | Read `TYPE_STEP_COUNTER`, `TYPE_STEP_DETECTOR` and the accelerometer to count steps; required by the `health` foreground service type on Android 14+ | Requested once on first launch; rationale card and "Open app settings" after denial |
 | `POST_NOTIFICATIONS` | Ongoing tracking notification with today's steps and Start/Stop action | Requested together with activity recognition on Android 13+ |
 | `FOREGROUND_SERVICE` | Keep step counting alive while the app is in the background | Not a runtime permission |
 | `FOREGROUND_SERVICE_HEALTH` | Foreground service type `health` for step counting | Not a runtime permission |
 | `RECEIVE_BOOT_COMPLETED` | Restore tracking after reboot unless the user paused it | Not a runtime permission |
+| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Optional route recording during a workout and GPS distance/speed in a free workout; requested only when the user enables the route switch | Requested on demand from the Workout screen; the app works without it |
+| `FOREGROUND_SERVICE_LOCATION` | Foreground service type `location` while a workout records the route | Not a runtime permission |
 
-No location, camera, contacts, storage or `QUERY_ALL_PACKAGES` permissions. `INTERNET` is used
-only for the explicit GitHub update check. CSV export uses the Storage Access Framework document
-picker, so no storage permission is needed.
+No camera, contacts, storage or `QUERY_ALL_PACKAGES` permissions. Location is optional and used
+only for the workout route map and the optional GPS distance/speed switch; route points stay on the
+device. `INTERNET` is used for the explicit GitHub update check and for downloading map tiles of
+the visible area from the provider selected in Settings → Map (OpenStreetMap, OpenTopoMap or
+CARTO). CSV export uses the Storage Access Framework document picker, so no storage permission is
+needed.
+
+## Location declaration (Play Console → App content → Location)
+
+Location access is optional and requested only when the user turns on "Record route (GPS)" before
+a workout. It is used to record the workout route, draw it on the map on the device and (if the
+user enables the switch) to compute distance and speed of a free workout. Coordinates are stored
+only in the local Room database, are never uploaded, and are deleted by "Delete all data".
 
 ## `ACTIVITY_RECOGNITION` declaration (Play Console → App content → Health)
 
@@ -27,8 +39,9 @@ Suggested text:
 
 ## Foreground service declaration
 
-- Type: `health` (step counting is a fitness/activity tracking use case covered by
-  `ACTIVITY_RECOGNITION`).
+- Types: `health` (step counting is a fitness/activity tracking use case covered by
+  `ACTIVITY_RECOGNITION`) and `location` only while a workout records the route with location
+  permission granted.
 - Started from the app UI, from `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` only when
   `ACTIVITY_RECOGNITION` is granted, and from the notification Start action.
 - Can be stopped by the user from the Today screen and the notification; the pause choice survives

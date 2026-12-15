@@ -2,6 +2,7 @@ package com.stopokhod.app.core.tracking
 
 import android.os.Looper
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.debug.StepDebugSink
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.sensor.StepOutput
 
@@ -15,14 +16,18 @@ internal class StepRecorder(
     private val steps: StepRepository,
     private val sensitivity: () -> Sensitivity,
     private val buffer: StepBuffer,
+    private val debug: StepDebugSink? = null,
 ) : StepOutput {
     override fun onRawCounter(raw: Float) {
         checkSensorThread()
-        buffer.notifyCounter(steps.onRawCounter(raw, sensitivity()))
+        val today = steps.onRawCounter(raw, sensitivity())
+        debug?.recordRawCounter(raw, today)
+        buffer.notifyCounter(today)
     }
 
     override fun onSteps(delta: Int) {
         checkSensorThread()
+        debug?.recordStepDelta(delta, steps.today.value.steps)
         buffer.addSteps(delta)
     }
 

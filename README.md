@@ -34,15 +34,29 @@ and the foreground notification uses the turtle-head silhouette in the status ba
   with calendar-style vertical dividers, a 30-day calendar heatmap colored by goal
   progress, a top-3 days rating with gold / silver / bronze turtle-head medals and
   the day's calories, and the last 30 days as a list with bars.
+- **Workout** — a separate session in one of two modes: **Free** (distance estimated from
+  steps) or **Laps** (distance from completed laps of a manually entered lap length,
+  default 400 m, with an optional lap goal; the app counts laps automatically and a manual
+  Lap button is always available). Shows time, steps, distance, speed (km/h and m/min),
+  cadence (steps/min), a distance/speed chart and a saved history with per-session details.
+  Sensors run only while a session is active and are released on finish; the tab also opens
+  **step length calibration** (walk a known distance, repeat 2+ rounds, save the median or
+  reset to the default). Before starting you can turn on **Record route (GPS)** (optional,
+  needs location permission) and, for a free workout, **Use GPS for distance and speed**;
+  the saved session gets a **Show route** button that opens the recorded polyline on a map.
+  The map provider (OpenStreetMap, OpenTopoMap, CARTO Light/Dark — free tiles, no API keys)
+  and the route point frequency (economical/normal/detailed) are selected in Settings.
 - **Profile** — editable personal parameters: daily step goal, step length, weight
   and sensitivity, set with sliders and saved immediately.
 - **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone
   capabilities (which sensors exist), the app version and a GitHub update check.
 - **Settings** (gear icon in the header) — UI language (English / Русский), app icon
-  choice, CSV export, "delete all data", reset of today's counter and local
-  diagnostics.
-- **Home-screen widget** (2×2) — today's steps, a progress ring with percent and the
-  daily goal; a tap opens the app, colors follow the light/dark theme.
+  choice, manual correction of today's step count, CSV export, "delete all data" and
+  local diagnostics.
+- **Home-screen widgets** — a square 2×2 tile with a full-size progress ring and today's
+  steps, goal and percent on a translucent inner disc, plus a compact 2×1 tile with a large
+  step count and a small percent on a slightly translucent plate; the area outside stays
+  transparent, a tap opens the app and colors follow the light/dark theme.
 
 ## Icon and how it is selected
 
@@ -74,6 +88,41 @@ The generator scales the foreground by its **silhouette**, not by its bounding b
 every drawn pixel stays inside the adaptive-icon safe circle (66 dp of 108 dp) and the
 launcher mask cannot cut the turtle. The `-circle` / `-squircle` previews and the icon
 previews in Settings show exactly what the launcher shows (the central 72 dp).
+
+## Workout and calibration
+
+The **Workout** tab records a bounded session separately from the all-day counter:
+steps, speed (km/h and m/min) and cadence (steps/min) are derived from step timestamps
+over a sliding window, and the session kind decides where distance comes from:
+
+- **Free** — no lap length: distance is `steps × step length`, laps (if any) are manual
+  splits only.
+- **Laps** — the user enters the lap length in meters (default 400 m) and an optional lap
+  goal. The app closes a lap automatically once the estimated distance reaches the lap
+  length (so the phone counts laps by itself) and snaps the lap distance to the exact lap
+  length; a manual Lap button corrects a lap at any time. A lap's average speed is
+  `lap length / lap time`, independent of step-length calibration; total distance is
+  `completed laps × lap length` plus the estimated partial lap.
+
+Optional route recording (off by default) stores GPS points only while the route switch is on
+and the workout is running; points stay in Room (`workout_track_point`). The route map is
+opened from the session details, uses free tile providers chosen in **Settings → Map** (tiles
+are cached; without internet the route is drawn without a basemap) and shows the provider
+attribution. The **Settings → Route recording** option controls how often points are written
+(coarser saves battery, finer gives a smoother line). In a Free workout the GPS distance/speed
+switch replaces step-based estimates with GPS; Laps mode always keeps exact lap distance and
+speed. Help on all of this is in the Info screen.
+
+Finished sessions are stored in Room with kind, lap length, goal, laps, chart samples and,
+when recorded, route points, and are shown in history. The foreground service unregisters the sensors as soon as the
+session is paused or finished. There is no GPS in this version, so free-workout distance
+and instantaneous speed are estimates derived from steps.
+
+**Step length calibration** asks the user to enter a known distance in meters, walks and
+counts steps, and derives `step length = distance / steps`. At least two rounds are
+required; the median is saved into the existing step length setting and the spread
+between rounds is shown. **Reset to default** returns the step length to 75 cm, the value
+used before calibration existed.
 
 ## How the step source is chosen
 
@@ -136,11 +185,13 @@ core/
 │                                  #   AppLanguageGateway and the GitHub update checker
 ├── sensor/                        # SensorGateway, DeviceCapabilities, step source strategies
 ├── tracking/                      # foreground service, notification, day-change/boot receivers
+├── workout/                       # workout/calibration foreground service, state store, controller
 └── designsystem/                  # Material 3 theme, shared components and formatters
 
 feature/
 ├── today/                         # Today screen, ViewModel, UiState
 ├── report/                        # Report screen, ViewModel, UiState, weekly chart
+├── workout/                       # Workout tab, live session, chart, history, calibration screen
 ├── profile/                       # Profile screen: editable personal parameters
 ├── settings/                      # Settings screen: language, icon, data, diagnostics
 └── info/                          # Info screen: how it works, capabilities, about/update check
@@ -303,6 +354,10 @@ absent in release.
   and the settings file; crash reports and legacy preferences are excluded.
 - The update check relies on public GitHub Releases in `ruchej-dev/stopokhod`; it only
   runs when you tap **Check for updates** in **Info → About**.
+- Free-workout distance and speed are estimated from steps and the (calibrated) step length
+  unless the GPS switch is enabled; Laps mode distance/speed are exact from laps and time.
+  Route recording is optional and uses GPS; the route map needs internet for map tiles
+  (otherwise the line is drawn without a basemap).
 
 ## Privacy
 

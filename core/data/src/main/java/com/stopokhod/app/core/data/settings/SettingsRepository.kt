@@ -3,6 +3,8 @@ package com.stopokhod.app.core.data.settings
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
@@ -36,6 +38,10 @@ interface SettingsRepository {
 
     val analyticsOptIn: StateFlow<Boolean>
 
+    val mapProvider: StateFlow<MapProvider>
+
+    val routeDetail: StateFlow<RouteDetail>
+
     /** Imports legacy settings and restores the stored launcher icon; call once per process. */
     suspend fun initialize()
 
@@ -55,6 +61,10 @@ interface SettingsRepository {
     suspend fun setCrashReportsOptOut(optOut: Boolean): Result<Unit>
 
     suspend fun setAnalyticsOptIn(optIn: Boolean): Result<Unit>
+
+    suspend fun setMapProvider(provider: MapProvider): Result<Unit>
+
+    suspend fun setRouteDetail(detail: RouteDetail): Result<Unit>
 
     /** Switches the launcher icon and remembers the choice only after the platform applied it. */
     suspend fun setAppIcon(icon: AppIcon): Result<Unit>

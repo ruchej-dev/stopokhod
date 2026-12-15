@@ -23,6 +23,8 @@ import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.tracking.TrackingIntents
 import com.stopokhod.app.core.tracking.TrackingPermissions
+import com.stopokhod.app.core.workout.WorkoutIntents
+import com.stopokhod.app.core.workout.WorkoutPermissions
 import com.stopokhod.app.di.AppEntryPoint
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.AndroidEntryPoint
@@ -40,12 +42,17 @@ class MainActivity : AppCompatActivity() {
 
     private var permissionState by mutableStateOf(PermissionUiState())
     private var openToday by mutableStateOf(false)
+    private var openWorkout by mutableStateOf(false)
     private var requestedAutomatically = false
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             refreshPermissionState()
             startTrackingIfAllowed()
+        }
+    private val locationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            refreshPermissionState()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,14 +63,18 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         refreshPermissionState()
         openToday = consumeOpenToday(intent)
+        openWorkout = consumeOpenWorkout(intent)
         setContent {
             StopokhodTheme {
                 MainScreen(
                     permissionState = permissionState,
                     onGrantPermission = ::requestMissingPermissions,
                     onOpenAppSettings = ::openAppSettings,
+                    onRequestLocation = ::requestLocationPermissions,
                     openToday = openToday,
                     onOpenTodayHandled = { openToday = false },
+                    openWorkout = openWorkout,
+                    onOpenWorkoutHandled = { openWorkout = false },
                 )
             }
         }
@@ -80,6 +91,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (consumeOpenToday(intent)) openToday = true
+        if (consumeOpenWorkout(intent)) openWorkout = true
     }
 
     override fun onResume() {
@@ -97,6 +109,12 @@ class MainActivity : AppCompatActivity() {
         return open
     }
 
+    private fun consumeOpenWorkout(intent: Intent?): Boolean {
+        val open = intent?.getBooleanExtra(WorkoutIntents.EXTRA_OPEN_WORKOUT, false) == true
+        if (open) intent?.removeExtra(WorkoutIntents.EXTRA_OPEN_WORKOUT)
+        return open
+    }
+
     private fun refreshPermissionState() {
         permissionState =
             PermissionUiState(
@@ -104,6 +122,7 @@ class MainActivity : AppCompatActivity() {
                 canRequestActivityRecognition =
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                         shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION),
+                locationGranted = WorkoutPermissions.hasLocation(this),
             )
     }
 
@@ -112,6 +131,15 @@ class MainActivity : AppCompatActivity() {
         if (missing.isNotEmpty()) {
             permissionLauncher.launch(missing.toTypedArray())
         }
+    }
+
+    private fun requestLocationPermissions() {
+        locationPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+        )
     }
 
     private fun openAppSettings() {

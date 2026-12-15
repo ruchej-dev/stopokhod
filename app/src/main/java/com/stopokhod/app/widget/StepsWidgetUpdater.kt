@@ -3,7 +3,7 @@ package com.stopokhod.app.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.di.ApplicationScope
 import com.stopokhod.app.core.data.settings.SettingsRepository
@@ -14,14 +14,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Refreshes the home-screen widget while the process is alive (foreground service or UI).
+ * Refreshes the home-screen widgets while the process is alive (foreground service or UI).
  *
- * Updates are conflated and throttled: the widget shows the latest steps at most once per
+ * Updates are conflated and throttled: the widgets show the latest steps at most once per
  * [UPDATE_THROTTLE_MS], so a walking session does not rebuild RemoteViews on every step.
  */
 @Singleton
@@ -34,6 +36,7 @@ class StepsWidgetUpdater
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val started = AtomicBoolean(false)
+        private val updateMutex = Mutex()
 
         fun start() {
             if (!started.compareAndSet(false, true)) return
@@ -56,15 +59,22 @@ class StepsWidgetUpdater
 
         /** Pushes the latest data into all placed widgets; a no-op when there are none. */
         suspend fun updateWidgets() {
-            if (!hasWidgets()) return
-            StepsWidget().updateAll(context)
+            updateMutex.withLock {
+                val appWidgetManager = AppWidgetManager.getInstance(context)
+                val glanceManager = GlanceAppWidgetManager(context)
+                widgetTargets.forEach { (widget, receiver) ->
+                    val ids =
+                        appWidgetManager.getAppWidgetIds(ComponentName(context, receiver))
+                    ids.forEach { id -> widget.update(context, glanceManager.getGlanceIdBy(id)) }
+                }
+            }
         }
 
-        private fun hasWidgets(): Boolean {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, StepsWidgetReceiver::class.java))
-            return ids.isNotEmpty()
-        }
+        private val widgetTargets =
+            listOf(
+                StepsWidget() to StepsWidgetReceiver::class.java,
+                StepsCompactWidget() to StepsCompactWidgetReceiver::class.java,
+            )
 
         private companion object {
             const val UPDATE_THROTTLE_MS = 10_000L

@@ -105,6 +105,10 @@ class ProfileViewModelTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
+            MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
+        override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
+            MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
         var failNext = false
 
         override suspend fun initialize() = Unit
@@ -134,6 +138,12 @@ class ProfileViewModelTest {
         override suspend fun setCrashReportsOptOut(optOut: Boolean) = write { it.copy(crashReportsOptOut = optOut) }
 
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = write { it.copy(analyticsOptIn = optIn) }
+
+        override suspend fun setMapProvider(provider: com.stopokhod.app.core.model.MapProvider): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun setRouteDetail(detail: com.stopokhod.app.core.model.RouteDetail): Result<Unit> =
+            Result.success(Unit)
 
         override suspend fun setAppIcon(icon: AppIcon) = write { it.copy(appIcon = icon) }
 

@@ -35,8 +35,13 @@ interface StepRepository {
         sensitivity: Sensitivity = Sensitivity.Default,
     ): Int
 
-    /** Resets today's counter without touching the previous day. */
-    fun resetToday()
+    /**
+     * Replaces today's step count without touching the previous day.
+     *
+     * The value is clamped to `0..StepDay.MAX_STEPS_PER_DAY`. The raw counter baseline is kept,
+     * so subsequent sensor events continue counting from the new value instead of jumping.
+     */
+    fun setTodaySteps(steps: Int)
 
     /** Deletes the whole step history and resets today's live counter to zero. */
     suspend fun deleteAll(): Result<Unit>

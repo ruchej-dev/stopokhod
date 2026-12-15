@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_notification_channel_name">Тренировка</string>
+    <string name="workout_notification_channel_description">Активная тренировка и подсчёт шагов</string>
+    <string name="workout_notification_title">Идёт тренировка</string>
+    <string name="workout_notification_paused">Пауза</string>
+    <string name="workout_notification_calibration_title">Подсчёт шагов</string>
+    <string name="workout_notification_text">%1$s · %2$s · %3$s км</string>
+    <string name="workout_notification_action_finish">Завершить</string>
+    <plurals name="workout_notification_steps">
+        <item quantity="one">%1$s шаг</item>
+        <item quantity="few">%1$s шага</item>
+        <item quantity="many">%1$s шагов</item>
+        <item quantity="other">%1$s шага</item>
+    </plurals>
+</resources>

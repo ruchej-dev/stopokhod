@@ -43,11 +43,65 @@ class DatabaseMigrationTest {
     fun `a fresh database migrates to the latest version with no pending migrations`() {
         helper.createDatabase(TEST_DB, 1).close()
 
-        val migrated = helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true)
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
 
         migrated.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'").use { cursor ->
             assertTrue(cursor.moveToFirst())
         }
+        migrated.close()
+    }
+
+    @Test
+    fun `migration from version 1 keeps steps and adds the workout tables`() {
+        val v1 = helper.createDatabase(TEST_DB, 1)
+        v1.execSQL("INSERT INTO steps_day (date, steps, updatedAtEpochMs) VALUES ('2024-05-15', 1234, 0)")
+        v1.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
+
+        migrated.query("SELECT steps FROM steps_day WHERE date = '2024-05-15'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1234, cursor.getInt(0))
+        }
+        listOf("workout_session", "workout_lap", "workout_sample").forEach { table ->
+            migrated.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '$table'").use { cursor ->
+                assertTrue("missing table $table", cursor.moveToFirst())
+            }
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun `migration from version 2 keeps sessions and defaults them to free workouts`() {
+        val v2 = helper.createDatabase(TEST_DB, 2)
+        v2.execSQL(
+            "INSERT INTO workout_session " +
+                "(started_at_ms, ended_at_ms, active_duration_ms, steps, distance_m, " +
+                "average_speed_kmh, max_speed_kmh, step_length_cm, sensor_source) " +
+                "VALUES (1000, 2000, 1000, 10, 7.5, 27.0, 30.0, 75.0, 'STEP_COUNTER')",
+        )
+        v2.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
+
+        migrated
+            .query("SELECT steps, kind, lap_length_m, goal_laps, uses_gps_distance FROM workout_session")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(10, cursor.getInt(0))
+                assertTrue(cursor.isNull(1))
+                assertTrue(cursor.isNull(2))
+                assertTrue(cursor.isNull(3))
+                assertTrue(cursor.isNull(4))
+            }
+        migrated
+            .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workout_track_point'")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+            }
         migrated.close()
     }
 

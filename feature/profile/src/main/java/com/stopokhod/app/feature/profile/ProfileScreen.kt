@@ -28,6 +28,7 @@ import com.stopokhod.app.core.designsystem.formatInt
 fun ProfileRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDebug: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -35,6 +36,7 @@ fun ProfileRoute(
         state = state,
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
+        onOpenDebug = onOpenDebug,
         onGoalChange = viewModel::setGoal,
         onStepLengthChange = viewModel::setStepLength,
         onWeightChange = viewModel::setWeight,
@@ -47,6 +49,7 @@ fun ProfileScreen(
     state: ProfileUiState,
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenDebug: () -> Unit = {},
     onGoalChange: (Int) -> Unit = {},
     onStepLengthChange: (Float) -> Unit = {},
     onWeightChange: (Float) -> Unit = {},
@@ -66,6 +69,7 @@ fun ProfileScreen(
         ScreenHeader(
             title = stringResource(R.string.profile_title),
             onInfo = onOpenInfo,
+            onInfoLongClick = onOpenDebug,
             onSettings = onOpenSettings,
         )
 

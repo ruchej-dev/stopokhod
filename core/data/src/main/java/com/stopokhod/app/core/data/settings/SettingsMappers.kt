@@ -3,6 +3,8 @@ package com.stopokhod.app.core.data.settings
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
@@ -27,6 +29,8 @@ internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage
         crashReportsOptOut = crashReportsOptOut,
         analyticsOptIn = analyticsOptIn,
         appLanguage = appLanguage.toDomain() ?: fallbackLanguage,
+        mapProvider = mapProvider.toDomain(),
+        routeDetail = routeDetail.toDomain(),
     )
 
 internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA_VERSION): Settings =
@@ -42,6 +46,8 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setCrashReportsOptOut(crashReportsOptOut)
         .setAnalyticsOptIn(analyticsOptIn)
         .setAppLanguage(appLanguage.toProtoVariant())
+        .setMapProvider(mapProvider.toProtoVariant())
+        .setRouteDetail(routeDetail.toProtoVariant())
         .build()
 
 internal fun AppLanguage.toProtoVariant(): AppLanguageVariant =
@@ -77,4 +83,34 @@ private fun AppIconVariant.toDomain(): AppIcon =
 
         // UNSPECIFIED (fresh file) and UNRECOGNIZED (written by a newer version).
         else -> AppIcon.DEFAULT
+    }
+
+internal fun MapProvider.toProtoVariant(): MapProviderVariant =
+    when (this) {
+        MapProvider.OPEN_STREET_MAP -> MapProviderVariant.MAP_PROVIDER_VARIANT_OPEN_STREET_MAP
+        MapProvider.OPEN_TOPO_MAP -> MapProviderVariant.MAP_PROVIDER_VARIANT_OPEN_TOPO_MAP
+        MapProvider.CARTO_LIGHT -> MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_LIGHT
+        MapProvider.CARTO_DARK -> MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_DARK
+    }
+
+private fun MapProviderVariant.toDomain(): MapProvider =
+    when (this) {
+        MapProviderVariant.MAP_PROVIDER_VARIANT_OPEN_TOPO_MAP -> MapProvider.OPEN_TOPO_MAP
+        MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_LIGHT -> MapProvider.CARTO_LIGHT
+        MapProviderVariant.MAP_PROVIDER_VARIANT_CARTO_DARK -> MapProvider.CARTO_DARK
+        else -> MapProvider.OPEN_STREET_MAP
+    }
+
+internal fun RouteDetail.toProtoVariant(): RouteDetailVariant =
+    when (this) {
+        RouteDetail.ECONOMY -> RouteDetailVariant.ROUTE_DETAIL_VARIANT_ECONOMY
+        RouteDetail.NORMAL -> RouteDetailVariant.ROUTE_DETAIL_VARIANT_NORMAL
+        RouteDetail.DETAILED -> RouteDetailVariant.ROUTE_DETAIL_VARIANT_DETAILED
+    }
+
+private fun RouteDetailVariant.toDomain(): RouteDetail =
+    when (this) {
+        RouteDetailVariant.ROUTE_DETAIL_VARIANT_ECONOMY -> RouteDetail.ECONOMY
+        RouteDetailVariant.ROUTE_DETAIL_VARIANT_DETAILED -> RouteDetail.DETAILED
+        else -> RouteDetail.NORMAL
     }

@@ -10,6 +10,8 @@ import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.MapProvider
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
@@ -123,11 +125,22 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `resetting today goes to the step repository`() {
-        viewModel.resetToday()
+    fun `manual correction of today's steps goes to the step repository`() {
+        viewModel.setTodaySteps(1_234)
 
-        assertEquals(1, steps.resets)
+        assertEquals(1_234, steps.lastSetSteps)
     }
+
+    @Test
+    fun `the state mirrors today's step count`() =
+        runTest {
+            steps.todayFlow.value = StepDay(LocalDate.of(2024, 5, 15), 4_320)
+
+            viewModel.uiState.test {
+                assertEquals(4_320, awaitItem().todaySteps)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
     @Test
     fun `opting out of crash reports saves the flag and deletes the report`() =
@@ -153,6 +166,19 @@ class SettingsViewModelTest {
 
                 viewModel.setAnalyticsOptIn(true)
                 assertTrue(awaitItem().analyticsOptIn)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `map provider and route detail changes are stored and shown`() =
+        runTest {
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.setMapProvider(MapProvider.OPEN_TOPO_MAP)
+                assertEquals(MapProvider.OPEN_TOPO_MAP, awaitItem().mapProvider)
+                viewModel.setRouteDetail(RouteDetail.ECONOMY)
+                assertEquals(RouteDetail.ECONOMY, awaitItem().routeDetail)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -314,6 +340,10 @@ class SettingsViewModelTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
+            MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
+        override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
+            MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
         var failNext = false
         var failIcon = false
         var failLanguage = false
@@ -350,6 +380,10 @@ class SettingsViewModelTest {
 
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = write { it.copy(analyticsOptIn = optIn) }
 
+        override suspend fun setMapProvider(provider: MapProvider) = write { it.copy(mapProvider = provider) }
+
+        override suspend fun setRouteDetail(detail: RouteDetail) = write { it.copy(routeDetail = detail) }
+
         override suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
             if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))
             return write { it.copy(appIcon = icon) }
@@ -364,9 +398,10 @@ class SettingsViewModelTest {
     }
 
     private class FakeSettingsSteps : StepRepository {
-        override val today: StateFlow<StepDay> = MutableStateFlow(StepDay(LocalDate.of(2024, 5, 15), 0))
+        val todayFlow = MutableStateFlow(StepDay(LocalDate.of(2024, 5, 15), 0))
+        override val today: StateFlow<StepDay> = todayFlow
         override val history: StateFlow<List<StepDay>> = MutableStateFlow(emptyList())
-        var resets = 0
+        var lastSetSteps: Int? = null
 
         override fun initialize() = Unit
 
@@ -382,8 +417,8 @@ class SettingsViewModelTest {
             sensitivity: Sensitivity,
         ): Int = 0
 
-        override fun resetToday() {
-            resets++
+        override fun setTodaySteps(steps: Int) {
+            lastSetSteps = steps
         }
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)

@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.tracking
 
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.debug.StepDebugSink
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +67,20 @@ class StepRecorderTest {
     }
 
     @Test
+    fun `step events are forwarded to the debug sink`() {
+        val debug = FakeDebugSink()
+        val recordingRecorder = StepRecorder(steps, { Sensitivity.Default }, buffer, debug)
+
+        onSensorThread {
+            recordingRecorder.onRawCounter(1_500f)
+            recordingRecorder.onSteps(4)
+        }
+
+        assertEquals(listOf(1_500f to 1_500), debug.rawEvents)
+        assertEquals(listOf(4), debug.deltas)
+    }
+
+    @Test
     fun `a callback on the main thread is rejected in debug builds`() {
         assertThrows(IllegalStateException::class.java) {
             recorder.onSteps(1)
@@ -79,6 +94,27 @@ class StepRecorderTest {
         } finally {
             executor.shutdownNow()
         }
+    }
+
+    private class FakeDebugSink : StepDebugSink {
+        val rawEvents = mutableListOf<Pair<Float, Int>>()
+        val deltas = mutableListOf<Int>()
+
+        override fun recordRawCounter(
+            raw: Float,
+            todaySteps: Int,
+        ) {
+            rawEvents += raw to todaySteps
+        }
+
+        override fun recordStepDelta(
+            delta: Int,
+            todaySteps: Int,
+        ) {
+            deltas += delta
+        }
+
+        override fun recordMotion(deviationMps2: Float) = Unit
     }
 
     private class FakeTrackingSteps : StepRepository {
@@ -106,7 +142,7 @@ class StepRecorderTest {
             sensitivity: Sensitivity,
         ): Int = 0
 
-        override fun resetToday() = Unit
+        override fun setTodaySteps(steps: Int) = Unit
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }

@@ -13,7 +13,6 @@
     <string name="icon_badge">Эмблема</string>
     <string name="icon_chibi">Чиби</string>
     <string name="icon_head">Портрет</string>
-    <string name="action_reset_today">Сбросить счётчик за сегодня</string>
     <string name="settings_section_diagnostics">Диагностика</string>
     <string name="settings_privacy_summary">Отчёты о падениях хранятся только на этом устройстве: имена классов исключений, стек, версия приложения и время. Число шагов, настройки и личные данные в них не попадают, и никуда они не отправляются. Аналитика выключена, пока вы её не включите.</string>
     <string name="settings_crash_reports_title">Сохранять отчёты о падениях</string>
@@ -25,6 +24,15 @@
     <string name="settings_crash_component_app">Приложение</string>
     <string name="settings_crash_component_service">Служба шагов</string>
     <string name="settings_crash_clear">Удалить отчёт о падении</string>
+    <string name="settings_section_today_steps">Шаги за сегодня</string>
+    <string name="settings_today_steps_desc">Задайте количество шагов за сегодня вручную, если датчик посчитал неверно. Прошлые дни не изменятся.</string>
+    <string name="settings_today_steps_current">Сейчас</string>
+    <string name="action_edit">Изменить</string>
+    <string name="settings_today_steps_dialog_title">Изменить шаги за сегодня</string>
+    <string name="settings_today_steps_input_label">Шаги</string>
+    <string name="settings_today_steps_error_empty">Введите количество шагов</string>
+    <string name="settings_today_steps_error_range">Введите число от 0 до %1$s</string>
+    <string name="action_save">Сохранить</string>
     <string name="settings_section_data">Данные</string>
     <string name="settings_data_desc">История шагов и настройки хранятся только на этом устройстве. Можно экспортировать копию в CSV или удалить все данные.</string>
     <string name="action_export_csv">Экспорт CSV</string>
@@ -37,4 +45,15 @@
     <string name="settings_delete_error">Не удалось удалить данные полностью. Попробуйте ещё раз.</string>
     <string name="settings_delete_confirm_title">Удалить все данные?</string>
     <string name="settings_delete_confirm_body">История шагов, настройки, выбранная иконка и диагностика будут сброшены. Отменить это действие нельзя.</string>
+    <string name="settings_section_map">Карта</string>
+    <string name="settings_map_desc">Маршрут тренировки рисуется на тайлах выбранного провайдера. Тайлы загружаются из интернета и кешируются на устройстве; API-ключ не нужен. OpenStreetMap, OpenTopoMap и CARTO требуют указания авторства — оно показывается на карте.</string>
+    <string name="map_provider_osm">OpenStreetMap</string>
+    <string name="map_provider_opentopo">OpenTopoMap</string>
+    <string name="map_provider_carto_light">CARTO светлая</string>
+    <string name="map_provider_carto_dark">CARTO тёмная</string>
+    <string name="settings_section_route">Запись маршрута</string>
+    <string name="settings_route_desc">Как часто записывается точка GPS во время тренировки с включённой галочкой маршрута. Реже — экономит батарею и мобильный трафик, но линия грубее; чаще — линия плавнее, расход выше.</string>
+    <string name="route_detail_economy">Экономно — каждые 10 с / 20 м</string>
+    <string name="route_detail_normal">Обычно — каждые 5 с / 10 м</string>
+    <string name="route_detail_detailed">Подробно — каждые 2 с / 5 м</string>
 </resources>

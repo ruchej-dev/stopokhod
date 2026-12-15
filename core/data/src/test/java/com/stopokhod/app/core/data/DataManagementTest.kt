@@ -3,6 +3,7 @@ package com.stopokhod.app.core.data
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.local.FakeStepDayDao
@@ -14,9 +15,12 @@ import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepDebugEvent
+import com.stopokhod.app.core.model.StepDebugState
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,19 +53,25 @@ class DataManagementTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val dao = FakeStepDayDao()
     private val steps = FakeManagementSteps()
+    private val workouts = FakeManagementWorkouts()
+    private val mapTiles = FakeMapTiles()
     private val settings = FakeManagementSettings()
     private val legacySteps = FakeLegacySteps()
     private val legacySettings = FakeLegacySettings()
     private val crash = FakeCrashReporting()
+    private val debug = FakeManagementDebug()
 
     private fun management() =
         RoomDataManagement(
             dao = dao,
             steps = steps,
+            workouts = workouts,
+            mapTiles = mapTiles,
             settings = settings,
             legacySteps = legacySteps,
             legacySettings = legacySettings,
             crashReporting = crash,
+            debug = debug,
             clock = FixedClock(),
             context = context,
             ioDispatcher = Dispatchers.Unconfined,
@@ -110,16 +120,19 @@ class DataManagementTest {
         }
 
     @Test
-    fun `deleteAllData wipes steps settings legacy files and the crash report`() =
+    fun `deleteAllData wipes steps workouts settings legacy files and the crash report`() =
         runTest {
             val result = management().deleteAllData()
 
             assertTrue(result.isSuccess)
             assertEquals(1, steps.deletes)
+            assertEquals(1, workouts.deletes)
+            assertEquals(1, mapTiles.clears)
             assertEquals(1, settings.resets)
             assertTrue(legacySteps.cleared)
             assertTrue(legacySettings.cleared)
             assertEquals(1, crash.calls)
+            assertEquals(1, debug.clears)
         }
 
     @Test
@@ -130,6 +143,21 @@ class DataManagementTest {
             val result = management().deleteAllData()
 
             assertTrue(result.isFailure)
+            assertEquals(0, workouts.deletes)
+            assertEquals(0, settings.resets)
+            assertFalse(legacySteps.cleared)
+            assertEquals(0, crash.calls)
+        }
+
+    @Test
+    fun `a failed workout wipe stops the deletion instead of pretending success`() =
+        runTest {
+            workouts.failDelete = true
+
+            val result = management().deleteAllData()
+
+            assertTrue(result.isFailure)
+            assertEquals(1, steps.deletes)
             assertEquals(0, settings.resets)
             assertFalse(legacySteps.cleared)
             assertEquals(0, crash.calls)
@@ -167,11 +195,39 @@ class DataManagementTest {
             sensitivity: Sensitivity,
         ): Int = 0
 
-        override fun resetToday() = Unit
+        override fun setTodaySteps(steps: Int) = Unit
 
         override suspend fun deleteAll(): Result<Unit> {
             deletes++
             return if (failDelete) Result.failure(IOException("disk locked")) else Result.success(Unit)
+        }
+    }
+
+    private class FakeManagementWorkouts : WorkoutRepository {
+        override val sessions: StateFlow<List<WorkoutSession>> = MutableStateFlow(emptyList())
+        var deletes = 0
+        var failDelete = false
+
+        override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
+
+        override suspend fun deleteAll(): Result<Unit> {
+            deletes++
+            return if (failDelete) Result.failure(IOException("disk locked")) else Result.success(Unit)
+        }
+    }
+
+    private class FakeMapTiles : MapTileRepository {
+        var clears = 0
+
+        override suspend fun tile(
+            provider: com.stopokhod.app.core.model.MapProvider,
+            zoom: Int,
+            x: Int,
+            y: Int,
+        ): Result<ByteArray> = Result.success(ByteArray(0))
+
+        override suspend fun clearCache() {
+            clears++
         }
     }
 
@@ -186,6 +242,10 @@ class DataManagementTest {
         override val trackingPaused: StateFlow<Boolean> = MutableStateFlow(false)
         override val crashReportsOptOut: StateFlow<Boolean> = MutableStateFlow(false)
         override val analyticsOptIn: StateFlow<Boolean> = MutableStateFlow(false)
+        override val mapProvider: StateFlow<com.stopokhod.app.core.model.MapProvider> =
+            MutableStateFlow(com.stopokhod.app.core.model.MapProvider.OPEN_STREET_MAP)
+        override val routeDetail: StateFlow<com.stopokhod.app.core.model.RouteDetail> =
+            MutableStateFlow(com.stopokhod.app.core.model.RouteDetail.NORMAL)
         var resets = 0
 
         override suspend fun initialize() = Unit
@@ -206,6 +266,12 @@ class DataManagementTest {
 
         override suspend fun setAnalyticsOptIn(optIn: Boolean) = Result.success(Unit)
 
+        override suspend fun setMapProvider(provider: com.stopokhod.app.core.model.MapProvider): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun setRouteDetail(detail: com.stopokhod.app.core.model.RouteDetail): Result<Unit> =
+            Result.success(Unit)
+
         override suspend fun setAppIcon(icon: AppIcon) = Result.success(Unit)
 
         override suspend fun setAppLanguage(language: com.stopokhod.app.core.model.AppLanguage): Result<Unit> =
@@ -216,6 +282,38 @@ class DataManagementTest {
             flow.value = UserSettings()
             return Result.success(Unit)
         }
+    }
+
+    private class FakeManagementDebug : StepDebugRepository {
+        override val state: StateFlow<StepDebugState> = MutableStateFlow(StepDebugState())
+        var clears = 0
+
+        override fun initialize() = Unit
+
+        override fun recordRawCounter(
+            raw: Float,
+            todaySteps: Int,
+        ) = Unit
+
+        override fun recordStepDelta(
+            delta: Int,
+            todaySteps: Int,
+        ) = Unit
+
+        override fun recordMotion(deviationMps2: Float) = Unit
+
+        override suspend fun setEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
+
+        override suspend fun clear(): Result<Unit> {
+            clears++
+            return Result.success(Unit)
+        }
+
+        override suspend fun recentEvents(limit: Int): List<StepDebugEvent> = emptyList()
+
+        override fun suggestedExportFileName(): String = "debug.csv"
+
+        override suspend fun exportCsv(documentUri: String): Result<Int> = Result.success(0)
     }
 
     private class FakeLegacySteps : LegacySteps {

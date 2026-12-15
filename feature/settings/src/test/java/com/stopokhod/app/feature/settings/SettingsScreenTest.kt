@@ -2,11 +2,13 @@ package com.stopokhod.app.feature.settings
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
 import com.stopokhod.app.core.data.diagnostics.CrashReport
@@ -36,7 +38,7 @@ class SettingsScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var selectedIcon: AppIcon? = null
-    private var resets = 0
+    private var editedSteps: Int? = null
     private var crashOptOut: Boolean? = null
     private var analyticsOptIn: Boolean? = null
     private var clearedCrashes = 0
@@ -51,7 +53,7 @@ class SettingsScreenTest {
                     state = state,
                     onBack = {},
                     onAppIconSelect = { selectedIcon = it },
-                    onResetToday = { resets++ },
+                    onSetTodaySteps = { editedSteps = it },
                     onLanguageSelect = { selectedLanguage = it },
                     onCrashReportsOptOutChange = { crashOptOut = it },
                     onAnalyticsOptInChange = { analyticsOptIn = it },
@@ -71,8 +73,8 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings_language").assertIsDisplayed()
         rule.onNodeWithTag("settings_icon_${AppIcon.DEFAULT.name}").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_today_steps").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_diagnostics").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("settings_reset_today").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -100,14 +102,44 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `selecting an icon and resetting today reach their callbacks`() {
+    fun `selecting an icon reaches its callback`() {
         setState(SettingsUiState())
 
         rule.onNodeWithTag("settings_icon_${AppIcon.CHIBI.name}").performScrollTo().performClick()
         assertEquals(AppIcon.CHIBI, selectedIcon)
+    }
 
-        rule.onNodeWithTag("settings_reset_today").performScrollTo().performClick()
-        assertEquals(1, resets)
+    @Test
+    fun `editing today's steps validates the input and sends the new count`() {
+        setState(SettingsUiState(todaySteps = 500))
+
+        rule.onNodeWithTag("settings_edit_today").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_today_steps_input").assertIsDisplayed()
+
+        rule.onNodeWithTag("settings_today_steps_input").performTextReplacement("")
+        rule.onNodeWithTag("settings_today_steps_input").performScrollTo()
+        rule.onNodeWithTag("settings_today_steps_error", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("settings_today_steps_save").performScrollTo().assertIsNotEnabled()
+        assertEquals(null, editedSteps)
+
+        rule.onNodeWithTag("settings_today_steps_input").performTextReplacement("1234")
+        rule.onNodeWithTag("settings_today_steps_save").performScrollTo().performClick()
+
+        assertEquals(1_234, editedSteps)
+        rule.onNodeWithTag("settings_today_steps_input").assertDoesNotExist()
+    }
+
+    @Test
+    fun `cancelling the step edit sends nothing`() {
+        setState(SettingsUiState(todaySteps = 500))
+
+        rule.onNodeWithTag("settings_edit_today").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_today_steps_input").performTextReplacement("900")
+        rule.onNodeWithTag("settings_today_steps_cancel").performScrollTo().performClick()
+
+        assertEquals(null, editedSteps)
+        rule.onNodeWithTag("settings_today_steps_input").assertDoesNotExist()
+        rule.onNodeWithTag("settings_today_steps_value").assertIsDisplayed()
     }
 
     @Test

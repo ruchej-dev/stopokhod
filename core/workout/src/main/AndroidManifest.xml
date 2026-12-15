@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Runs only while a workout or a calibration round is active; sensors are unregistered
+             as soon as the session stops. -->
+        <service
+            android:name="com.stopokhod.app.core.workout.WorkoutService"
+            android:exported="false"
+            android:foregroundServiceType="health|location" />
+    </application>
+</manifest>

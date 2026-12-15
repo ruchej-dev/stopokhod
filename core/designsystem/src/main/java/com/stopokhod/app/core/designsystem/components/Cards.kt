@@ -1,6 +1,9 @@
 package com.stopokhod.app.core.designsystem.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -8,7 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
@@ -22,8 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.R
@@ -137,6 +147,7 @@ fun ScreenHeader(
     title: String,
     onBack: (() -> Unit)? = null,
     onInfo: (() -> Unit)? = null,
+    onInfoLongClick: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
 ) {
     Row(
@@ -158,8 +169,17 @@ fun ScreenHeader(
             modifier = Modifier.weight(1f),
         )
         if (onInfo != null) {
-            IconButton(onClick = onInfo) {
-                Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.action_info))
+            val description = stringResource(R.string.action_info)
+            if (onInfoLongClick != null) {
+                InfoHeaderButton(
+                    label = description,
+                    onClick = onInfo,
+                    onLongClick = onInfoLongClick,
+                )
+            } else {
+                IconButton(onClick = onInfo) {
+                    Icon(Icons.Filled.Info, contentDescription = description)
+                }
             }
         }
         if (onSettings != null) {
@@ -167,5 +187,29 @@ fun ScreenHeader(
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.action_settings))
             }
         }
+    }
+}
+
+/** Info action that also supports a hidden long press (opens the secret step debug screen). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun InfoHeaderButton(
+    label: String,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .semantics {
+                    contentDescription = label
+                    role = Role.Button
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Filled.Info, contentDescription = null)
     }
 }

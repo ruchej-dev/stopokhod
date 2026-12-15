@@ -8,4 +8,6 @@ data class PermissionUiState(
      * False after a permanent denial: the user has to change it in the app settings.
      */
     val canRequestActivityRecognition: Boolean = false,
+    /** Location access for optional workout route recording; does not block step counting. */
+    val locationGranted: Boolean = true,
 )
