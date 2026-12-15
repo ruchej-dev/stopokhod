@@ -25,11 +25,50 @@ class RouteLinksTest {
     }
 
     @Test
-    fun `google waypoints are capped at nine`() {
-        val longRoute = (0..100).map { RoutePoint(55.75 + it * 0.0001, 37.62 + it * 0.0001, it * 1000L) }
-        val url = RouteLinks.googleMapsUrl(longRoute)!!
+    fun `google waypoints are capped at nine even for a zigzag route`() {
+        val zigzag =
+            (0..100).map { index ->
+                RoutePoint(
+                    latitude = 55.75 + index * 0.0001,
+                    longitude = 37.62 + if (index % 2 == 0) 0.001 else -0.001,
+                    elapsedMs = index * 1000L,
+                )
+            }
+        val url = RouteLinks.googleMapsUrl(zigzag)!!
         val waypoints = url.substringAfter("waypoints=").substringBefore("&").split("%7C")
         assertEquals(9, waypoints.size)
+    }
+
+    @Test
+    fun `straight noisy route is simplified to its endpoints`() {
+        val noisy =
+            (0..50).map { index ->
+                RoutePoint(
+                    latitude = 55.75 + index * 0.0001,
+                    longitude = 37.62 + (index % 2) * 0.000005,
+                    elapsedMs = index * 1000L,
+                )
+            }
+        val simplified = RouteLinks.simplify(noisy, toleranceMeters = 15.0)
+
+        assertEquals(2, simplified.size)
+        assertEquals(noisy.first(), simplified.first())
+        assertEquals(noisy.last(), simplified.last())
+    }
+
+    @Test
+    fun `simplification keeps a real turn`() {
+        val corner =
+            listOf(
+                RoutePoint(55.7500, 37.6200, 0L),
+                RoutePoint(55.7550, 37.6200, 1_000L),
+                RoutePoint(55.7550, 37.6250, 2_000L),
+            )
+        val simplified = RouteLinks.simplify(corner)
+        assertEquals(3, simplified.size)
+        val url = RouteLinks.yandexMapsUrl(corner)!!
+        assertTrue(url.contains("55.75000%2C37.62000"))
+        assertTrue(url.contains("55.75500%2C37.62500"))
     }
 
     @Test

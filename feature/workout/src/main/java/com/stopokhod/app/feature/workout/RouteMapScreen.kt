@@ -191,8 +191,8 @@ private fun RouteMapSharingBar(
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
     var routeName by rememberSaveable { mutableStateOf(defaultName) }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         RouteShareButtons(
             state = state,
@@ -225,43 +225,96 @@ private fun RouteShareButtons(
     shareText: String,
     onSaveClick: () -> Unit,
 ) {
-    Button(
-        onClick = { actions.onShareRoute(shareText) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("route_map_share_button"),
-    ) {
-        MapActionText(stringResource(R.string.route_map_share))
-    }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedButton(
-            onClick = { state.googleMapsUrl?.let(actions.onOpenUrl) },
+        CompactRouteButton(
+            description = stringResource(R.string.route_map_share),
+            tag = "route_map_share_button",
+            onClick = { actions.onShareRoute(shareText) },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_share),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        CompactRouteButton(
+            description = stringResource(R.string.route_map_copy),
+            tag = "route_map_copy_button",
+            onClick = { actions.onCopyRoute(shareText) },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_copy),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        CompactRouteButton(
+            description = stringResource(R.string.route_map_open_google),
+            tag = "route_map_google_button",
             enabled = state.googleMapsUrl != null,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("route_map_google_button"),
+            onClick = { state.googleMapsUrl?.let(actions.onOpenUrl) },
         ) {
-            MapActionText(stringResource(R.string.route_map_open_google))
+            CompactLetterIcon(stringResource(R.string.route_icon_google))
         }
-        OutlinedButton(
-            onClick = { state.yandexMapsUrl?.let(actions.onOpenUrl) },
+        CompactRouteButton(
+            description = stringResource(R.string.route_map_open_yandex),
+            tag = "route_map_yandex_button",
             enabled = state.yandexMapsUrl != null,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("route_map_yandex_button"),
+            onClick = { state.yandexMapsUrl?.let(actions.onOpenUrl) },
         ) {
-            MapActionText(stringResource(R.string.route_map_open_yandex))
+            CompactLetterIcon(stringResource(R.string.route_icon_yandex))
+        }
+        CompactRouteButton(
+            description = stringResource(R.string.route_map_save),
+            tag = "route_map_save_button",
+            onClick = onSaveClick,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_save),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
-    OutlinedButton(
-        onClick = { actions.onCopyRoute(shareText) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("route_map_copy_button"),
+}
+
+@Composable
+private fun CompactRouteButton(
+    description: String,
+    tag: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
-        MapActionText(stringResource(R.string.route_map_copy))
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier =
+                Modifier
+                    .testTag(tag)
+                    .semantics { contentDescription = description },
+        ) {
+            content()
+        }
     }
-    OutlinedButton(
-        onClick = onSaveClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("route_map_save_button"),
-    ) {
-        MapActionText(stringResource(R.string.route_map_save))
-    }
+}
+
+@Composable
+private fun CompactLetterIcon(letter: String) {
+    Text(
+        text = letter,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+    )
 }
 
 @Composable

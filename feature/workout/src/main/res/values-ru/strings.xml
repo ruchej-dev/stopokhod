@@ -117,4 +117,6 @@
     <string name="route_save_confirm">Сохранить</string>
     <string name="route_save_success">Маршрут сохранён: %1$s</string>
     <string name="route_save_error">Не удалось сохранить маршрут. Попробуйте ещё раз.</string>
+    <string name="route_icon_google" translatable="false">G</string>
+    <string name="route_icon_yandex" translatable="false">Я</string>
 </resources>

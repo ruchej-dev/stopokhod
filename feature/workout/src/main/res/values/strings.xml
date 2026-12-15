@@ -115,4 +115,6 @@
     <string name="route_save_confirm">Save</string>
     <string name="route_save_success">Route saved: %1$s</string>
     <string name="route_save_error">The route could not be saved. Try again.</string>
+    <string name="route_icon_google" translatable="false">G</string>
+    <string name="route_icon_yandex" translatable="false">Y</string>
 </resources>

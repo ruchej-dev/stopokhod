@@ -21,6 +21,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   API) require your own key, entered in Settings → Map; the screen links to the key page,
   explains the free tier/billing and stores the key only on the device. Route screen offers
   Share, Copy link, open in Google Maps / Yandex Maps, and Save route as a named GPX file.
+  Shared map links simplify the track with Douglas-Peucker so external maps get a few key
+  waypoints instead of every GPS sample.
 - **Collapsible long texts** in Info and Settings (`Show more` / `Show less`), keeping the
   screens compact at 100% and 200% font scale.
 - **Debug build only**: a "Map test routes" panel on the Workout tab adds two sample GPS routes
