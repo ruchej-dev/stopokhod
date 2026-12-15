@@ -33,13 +33,14 @@ import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.theme.Spacing
+import com.stopokhod.app.core.designsystem.theme.extendedColors
 import java.util.Locale
 
 /**
- * Distance and speed curves over the session time.
- *
- * Both series are scaled to 0..1 in [WorkoutChartUi]; this composable only draws paths and legends
- * (docs/AGENTS.md §4 rule 3).
+ * Distance and speed over the session time, drawn as two separate sparklines with their own scale
+ * and legend. Keeping the series apart avoids the misleading crossing of independently normalized
+ * curves (docs/UI_AUDIT.md §3.4).
  */
 @Composable
 fun WorkoutChart(
@@ -59,22 +60,29 @@ fun WorkoutChart(
             return@Column
         }
         val description = stringResource(R.string.workout_chart_a11y)
-        val distanceColor = MaterialTheme.colorScheme.primary
-        val speedColor = MaterialTheme.colorScheme.secondary
-        ChartCanvas(chart = chart, description = description)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ChartLegend(
+        val distanceColor = MaterialTheme.extendedColors.chartDistance
+        val speedColor = MaterialTheme.extendedColors.chartSpeed
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("workout_chart")
+                    .semantics(mergeDescendants = true) { contentDescription = description },
+        ) {
+            Sparkline(
+                fractions = chart.points.map { it.distanceFraction },
                 color = distanceColor,
-                text =
+                label =
                     stringResource(
                         R.string.workout_chart_legend_distance,
                         formatDecimal(chart.maxDistanceKm, locale),
                     ),
             )
-            ChartLegend(
+            Spacer(Modifier.height(Spacing.md))
+            Sparkline(
+                fractions = chart.points.map { it.speedFraction },
                 color = speedColor,
-                text = speedLegendText(chart = chart, speedUnit = speedUnit, locale = locale),
+                label = speedLegendText(chart = chart, speedUnit = speedUnit, locale = locale),
             )
         }
     }
@@ -103,46 +111,35 @@ private fun speedLegendText(
     }
 
 @Composable
-private fun ChartCanvas(
-    chart: WorkoutChartUi,
-    description: String,
+private fun Sparkline(
+    fractions: List<Float>,
+    color: Color,
+    label: String,
 ) {
-    val distanceColor = MaterialTheme.colorScheme.primary
-    val speedColor = MaterialTheme.colorScheme.secondary
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(160.dp)
-                .testTag("workout_chart")
-                .semantics(mergeDescendants = true) { contentDescription = description },
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val strokeWidth = 2.dp.toPx()
-            drawLine(
-                color = gridColor,
-                start = Offset(0f, size.height),
-                end = Offset(size.width, size.height),
-                strokeWidth = 1.dp.toPx(),
-            )
-            val distancePath = Path()
-            val speedPath = Path()
-            chart.points.forEachIndexed { index, point ->
-                val x = point.x * size.width
-                val distanceY = size.height - point.distanceFraction * size.height
-                val speedY = size.height - point.speedFraction * size.height
-                if (index == 0) {
-                    distancePath.moveTo(x, distanceY)
-                    speedPath.moveTo(x, speedY)
-                } else {
-                    distancePath.lineTo(x, distanceY)
-                    speedPath.lineTo(x, speedY)
+    Column(Modifier.fillMaxWidth()) {
+        ChartLegend(color = color, text = label)
+        Spacer(Modifier.height(Spacing.xs))
+        val gridColor = color.copy(alpha = GRID_ALPHA)
+        Box(modifier = Modifier.fillMaxWidth().height(SPARKLINE_HEIGHT)) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, size.height),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                val path = Path()
+                fractions.forEachIndexed { index, fraction ->
+                    val x = if (fractions.size > 1) index.toFloat() / (fractions.size - 1) * size.width else 0f
+                    val y = size.height - fraction.coerceIn(0f, 1f) * size.height
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
+                drawPath(
+                    path = path,
+                    color = color,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
             }
-            val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(speedPath, speedColor, style = stroke)
-            drawPath(distancePath, distanceColor, style = stroke)
         }
     }
 }
@@ -152,7 +149,7 @@ private fun ChartLegend(
     color: Color,
     text: String,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Start) {
         Box(
             modifier =
                 Modifier
@@ -160,7 +157,7 @@ private fun ChartLegend(
                     .clip(CircleShape)
                     .background(color),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Spacing.xs + Spacing.xxs))
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
@@ -169,4 +166,6 @@ private fun ChartLegend(
     }
 }
 
+private val SPARKLINE_HEIGHT = 96.dp
+private const val GRID_ALPHA = 0.15f
 private const val MIN_CHART_POINTS = 2

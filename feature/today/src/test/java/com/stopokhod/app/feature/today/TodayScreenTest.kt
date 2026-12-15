@@ -3,6 +3,7 @@ package com.stopokhod.app.feature.today
 import android.content.Context
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
@@ -42,6 +44,8 @@ class TodayScreenTest {
     private var stopped = 0
     private var debugOpened = 0
     private var supportOpened = 0
+    private var profileOpened = 0
+    private var editedSteps: Int? = null
 
     private fun setState(state: TodayUiState) {
         rule.setContent {
@@ -49,10 +53,12 @@ class TodayScreenTest {
                 TodayScreen(
                     state = state,
                     onOpenSettings = {},
+                    onOpenProfile = { profileOpened++ },
                     onOpenDebug = { debugOpened++ },
                     onOpenSupport = { supportOpened++ },
                     onStartTracking = { started++ },
                     onStopTracking = { stopped++ },
+                    onSetTodaySteps = { editedSteps = it },
                     onAddSteps = {},
                 )
             }
@@ -82,6 +88,40 @@ class TodayScreenTest {
             .performClick()
 
         assertEquals(1, supportOpened)
+    }
+
+    @Test
+    fun `tapping the progress ring opens the profile to change the goal`() {
+        setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule.onNodeWithTag("today_progress").performClick()
+
+        assertEquals(1, profileOpened)
+    }
+
+    @Test
+    fun `today steps can be edited from the screen with validation`() {
+        setState(TodayUiState(steps = 500, tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule.onNodeWithTag("today_edit_steps").performClick()
+        rule.onNodeWithTag("today_edit_steps_input").performTextReplacement("")
+        rule.onNodeWithTag("today_edit_steps_save").assertIsNotEnabled()
+        rule.onNodeWithTag("today_edit_steps_input").performTextReplacement("1234")
+        rule.onNodeWithTag("today_edit_steps_save").performClick()
+
+        assertEquals(1_234, editedSteps)
+    }
+
+    @Test
+    fun `cancelling the step edit sends nothing`() {
+        setState(TodayUiState(steps = 500, tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule.onNodeWithTag("today_edit_steps").performClick()
+        rule.onNodeWithTag("today_edit_steps_input").performTextReplacement("900")
+        rule.onNodeWithTag("today_edit_steps_cancel").performClick()
+
+        assertEquals(null, editedSteps)
+        rule.onNodeWithTag("today_edit_steps_input").assertDoesNotExist()
     }
 
     @Test

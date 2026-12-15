@@ -3,12 +3,9 @@
     <string name="nav_report">Report</string>
     <string name="report_title">Report</string>
     <string name="report_week_summary">Last 7 days</string>
-    <string name="report_week_total">steps total</string>
-    <string name="report_week_average">daily average</string>
-    <string name="report_best_day">best day</string>
-    <string name="report_best_day_when">when</string>
-    <string name="report_average_speed">average speed</string>
-    <string name="report_speed_value">%1$s steps/min</string>
+    <string name="report_week_total">Steps total</string>
+    <string name="report_week_average">Daily average</string>
+    <string name="report_best_day">Best day</string>
     <string name="report_week_chart">Steps per day this week</string>
     <string name="report_last_30_days">Last 30 days</string>
     <string name="report_top_days_title">Top 3 days</string>
@@ -16,9 +13,7 @@
     <string name="report_top_place_2">2nd place</string>
     <string name="report_top_place_3">3rd place</string>
     <string name="report_kcal_unit">kcal</string>
-    <string name="report_week_chart_a11y">Step chart for the last 7 days</string>
-    <string name="report_calendar_title">Month calendar</string>
-    <string name="report_calendar_a11y">Calendar heatmap for the last 30 days</string>
+    <string name="report_week_chart_a11y">Step chart for the last 7 days with the daily goal line</string>
     <string name="report_calendar_legend_none">0</string>
     <string name="report_calendar_legend_low" formatted="false">&lt;50%</string>
     <string name="report_calendar_legend_mid" formatted="false">50–99%</string>
@@ -36,7 +31,7 @@
         <item quantity="other">%1$s: %2$s steps, %3$s%% of goal</item>
     </plurals>
     <string name="report_empty_title">No data yet</string>
-    <string name="report_empty_body">Walk a little with tracking on and the days will appear here.</string>
+    <string name="report_empty_body">Turn on step counting on Today and walk a little — days will appear here.</string>
     <string name="report_day_steps">Steps</string>
     <string name="report_day_distance">Distance</string>
     <string name="report_day_calories">Burned</string>
@@ -50,4 +45,7 @@
     <string name="report_day_edit_error_range">Enter a number from 0 to %1$s</string>
     <string name="report_day_save_error">The change could not be saved. Please try again.</string>
     <string name="report_show_empty_days">Show days with 0 steps</string>
+    <string name="report_best_day_detail">Best day · %1$s</string>
+    <string name="report_open_today">Open Today</string>
+    <string name="report_days_title">Days</string>
 </resources>

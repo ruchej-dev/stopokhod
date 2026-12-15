@@ -39,7 +39,6 @@ class SettingsScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var selectedIcon: AppIcon? = null
-    private var editedSteps: Int? = null
     private var crashOptOut: Boolean? = null
     private var analyticsOptIn: Boolean? = null
     private var clearedCrashes = 0
@@ -61,7 +60,6 @@ class SettingsScreenTest {
                     state = state,
                     onBack = {},
                     onAppIconSelect = { selectedIcon = it },
-                    onSetTodaySteps = { editedSteps = it },
                     onLanguageSelect = { selectedLanguage = it },
                     onMapProviderSelect = { selectedMapProvider = it },
                     onCrashReportsOptOutChange = { crashOptOut = it },
@@ -88,8 +86,9 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings_language").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_icon_${AppIcon.DEFAULT.name}").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("settings_today_steps").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_map").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_diagnostics").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_today_steps").assertDoesNotExist()
     }
 
     @Test
@@ -105,6 +104,7 @@ class SettingsScreenTest {
     fun `carto provider shows the api key field and saves the entered key`() {
         setState(SettingsUiState(mapProvider = MapProvider.CARTO_LIGHT))
 
+        rule.onNodeWithTag("settings_map_toggle").performScrollTo().performClick()
         rule.onNodeWithTag("settings_map_api_key_missing").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_map_api_key_input").performScrollTo().performTextReplacement("my-key")
         rule.onNodeWithTag("settings_map_api_key_save").performScrollTo().performClick()
@@ -115,6 +115,7 @@ class SettingsScreenTest {
     fun `google provider shows its own key field and link`() {
         setState(SettingsUiState(mapProvider = MapProvider.GOOGLE_MAPS))
 
+        rule.onNodeWithTag("settings_map_toggle").performScrollTo().performClick()
         rule.onNodeWithTag("settings_map_dropdown").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_map_api_key_help").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_map_api_key_link").performScrollTo().assertIsDisplayed()
@@ -124,6 +125,7 @@ class SettingsScreenTest {
     fun `the map dropdown lists providers and reports the choice`() {
         setState(SettingsUiState())
 
+        rule.onNodeWithTag("settings_map_toggle").performScrollTo().performClick()
         rule.onNodeWithTag("settings_map_dropdown").performScrollTo().performClick()
         rule.onNodeWithTag("settings_map_GOOGLE_MAPS").assertIsDisplayed().performClick()
 
@@ -151,9 +153,10 @@ class SettingsScreenTest {
     @Test
     fun `save and icon failures are visible`() {
         setState(SettingsUiState(saveFailed = true, iconChangeFailed = true))
+        rule.waitForIdle()
 
-        rule.onNodeWithText(context.getString(R.string.settings_save_error)).assertIsDisplayed()
-        rule.onNodeWithText(context.getString(R.string.settings_icon_error)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_save_error").assertExists()
+        rule.onNodeWithTag("settings_icon_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -162,39 +165,6 @@ class SettingsScreenTest {
 
         rule.onNodeWithTag("settings_icon_${AppIcon.CHIBI.name}").performScrollTo().performClick()
         assertEquals(AppIcon.CHIBI, selectedIcon)
-    }
-
-    @Test
-    fun `editing today's steps validates the input and sends the new count`() {
-        setState(SettingsUiState(todaySteps = 500))
-
-        rule.onNodeWithTag("settings_edit_today").performScrollTo().performClick()
-        rule.onNodeWithTag("settings_today_steps_input").assertIsDisplayed()
-
-        rule.onNodeWithTag("settings_today_steps_input").performTextReplacement("")
-        rule.onNodeWithTag("settings_today_steps_input").performScrollTo()
-        rule.onNodeWithTag("settings_today_steps_error", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithTag("settings_today_steps_save").performScrollTo().assertIsNotEnabled()
-        assertEquals(null, editedSteps)
-
-        rule.onNodeWithTag("settings_today_steps_input").performTextReplacement("1234")
-        rule.onNodeWithTag("settings_today_steps_save").performScrollTo().performClick()
-
-        assertEquals(1_234, editedSteps)
-        rule.onNodeWithTag("settings_today_steps_input").assertDoesNotExist()
-    }
-
-    @Test
-    fun `cancelling the step edit sends nothing`() {
-        setState(SettingsUiState(todaySteps = 500))
-
-        rule.onNodeWithTag("settings_edit_today").performScrollTo().performClick()
-        rule.onNodeWithTag("settings_today_steps_input").performTextReplacement("900")
-        rule.onNodeWithTag("settings_today_steps_cancel").performScrollTo().performClick()
-
-        assertEquals(null, editedSteps)
-        rule.onNodeWithTag("settings_today_steps_input").assertDoesNotExist()
-        rule.onNodeWithTag("settings_today_steps_value").assertIsDisplayed()
     }
 
     @Test
@@ -233,6 +203,16 @@ class SettingsScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         rule.onNodeWithTag("settings_delete_error").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `data actions have visible text labels`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.action_export_csv)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.action_import_csv)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.action_delete_all_data)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -309,9 +289,9 @@ class SettingsScreenTest {
 
         rule.onNodeWithTag("settings_diagnostics_toggle").performScrollTo().performClick()
         rule.onNodeWithText(context.getString(R.string.settings_privacy_summary)).assertExists()
-        rule.onNodeWithTag("settings_crash_reports_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_crash_reports").performScrollTo().performClick()
         assertEquals(true, crashOptOut)
-        rule.onNodeWithTag("settings_analytics_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_analytics").performScrollTo().performClick()
         assertEquals(true, analyticsOptIn)
     }
 

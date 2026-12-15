@@ -3,7 +3,6 @@ package com.stopokhod.app.feature.report
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stopokhod.app.core.data.StepRepository
-import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
 import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
@@ -13,7 +12,6 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
-import com.stopokhod.app.core.model.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,7 +35,6 @@ class ReportViewModel
     constructor(
         private val steps: StepRepository,
         private val settings: SettingsRepository,
-        private val workouts: WorkoutRepository,
         private val analytics: AnalyticsTracker,
     ) : ViewModel() {
         private val buildReport = BuildReport()
@@ -71,8 +68,8 @@ class ReportViewModel
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialData())
 
         private val data: StateFlow<ReportData> =
-            combine(baseData, workouts.sessions, settings.showEmptyDays) { current, sessions, showEmptyDays ->
-                current.copy(sessions = sessions, showEmptyDays = showEmptyDays)
+            combine(baseData, settings.showEmptyDays) { current, showEmptyDays ->
+                current.copy(showEmptyDays = showEmptyDays)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialData())
 
         val uiState: StateFlow<ReportUiState> =
@@ -118,7 +115,6 @@ class ReportViewModel
                 goal = settings.goal.value,
                 weight = settings.weight.value,
                 stepLength = settings.stepLength.value,
-                sessions = workouts.sessions.value,
                 showEmptyDays = settings.showEmptyDays.value,
             )
         }
@@ -131,7 +127,6 @@ class ReportViewModel
             val goal: Goal,
             val weight: Weight,
             val stepLength: StepLength,
-            val sessions: List<WorkoutSession> = emptyList(),
             val showEmptyDays: Boolean = false,
         ) {
             fun toUiState(
@@ -139,9 +134,7 @@ class ReportViewModel
                 saveFailed: Boolean = false,
             ): ReportUiState {
                 val base =
-                    report.toUiState(goal, weight, stepLength, showEmptyDays = showEmptyDays).copy(
-                        averageCadenceSpm = averageCadenceSpm(sessions),
-                    )
+                    report.toUiState(goal, weight, stepLength, showEmptyDays = showEmptyDays)
                 if (selectedDate == null) return base
                 return base.copy(
                     selectedDay =

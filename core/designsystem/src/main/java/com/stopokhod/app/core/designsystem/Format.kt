@@ -57,8 +57,7 @@ fun formatShortDateTime(
     zoneId: ZoneId = ZoneId.systemDefault(),
 ): String =
     DateTimeFormatter
-        .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(locale)
+        .ofPattern("d MMM yyyy, HH:mm", locale)
         .withZone(zoneId)
         .format(Instant.ofEpochMilli(epochMs))
 

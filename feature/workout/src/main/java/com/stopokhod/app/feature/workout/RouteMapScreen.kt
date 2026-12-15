@@ -16,11 +16,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -66,7 +70,9 @@ import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatDuration
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
+import com.stopokhod.app.core.designsystem.theme.extendedColors
 import com.stopokhod.app.core.model.MapProvider
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.roundToInt
@@ -154,7 +160,7 @@ fun RouteMapScreen(
         Text(
             text =
                 stringResource(R.string.route_map_route_length, formatDecimal(state.routeLengthKm, locale)) +
-                    " · " + formatDuration(state.durationMs),
+                    " · " + stringResource(R.string.route_map_duration, formatDuration(state.durationMs)),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -225,96 +231,103 @@ private fun RouteShareButtons(
     shareText: String,
     onSaveClick: () -> Unit,
 ) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompactRouteButton(
-            description = stringResource(R.string.route_map_share),
+        RouteLabeledButton(
+            text = stringResource(R.string.route_map_share),
+            iconRes = R.drawable.ic_route_share,
             tag = "route_map_share_button",
             onClick = { actions.onShareRoute(shareText) },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_route_share),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        CompactRouteButton(
-            description = stringResource(R.string.route_map_copy),
-            tag = "route_map_copy_button",
-            onClick = { actions.onCopyRoute(shareText) },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_route_copy),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        CompactRouteButton(
-            description = stringResource(R.string.route_map_open_google),
-            tag = "route_map_google_button",
-            enabled = state.googleMapsUrl != null,
-            onClick = { state.googleMapsUrl?.let(actions.onOpenUrl) },
-        ) {
-            CompactLetterIcon(stringResource(R.string.route_icon_google))
-        }
-        CompactRouteButton(
-            description = stringResource(R.string.route_map_open_yandex),
-            tag = "route_map_yandex_button",
-            enabled = state.yandexMapsUrl != null,
-            onClick = { state.yandexMapsUrl?.let(actions.onOpenUrl) },
-        ) {
-            CompactLetterIcon(stringResource(R.string.route_icon_yandex))
-        }
-        CompactRouteButton(
-            description = stringResource(R.string.route_map_save),
+        )
+        RouteLabeledButton(
+            text = stringResource(R.string.route_map_save),
+            iconRes = R.drawable.ic_route_save,
             tag = "route_map_save_button",
             onClick = onSaveClick,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_route_save),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box {
+            IconButton(
+                onClick = { menuOpen = true },
+                modifier = Modifier.testTag("route_map_more_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.route_map_more),
+                )
+            }
+            RouteOverflowMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                state = state,
+                actions = actions,
+                shareText = shareText,
             )
         }
     }
 }
 
 @Composable
-private fun CompactRouteButton(
-    description: String,
+private fun androidx.compose.foundation.layout.RowScope.RouteLabeledButton(
+    text: String,
+    iconRes: Int,
     tag: String,
     onClick: () -> Unit,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(tag),
     ) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier =
-                Modifier
-                    .testTag(tag)
-                    .semantics { contentDescription = description },
-        ) {
-            content()
-        }
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(Spacing.xs))
+        Text(text, maxLines = 1)
     }
 }
 
 @Composable
-private fun CompactLetterIcon(letter: String) {
-    Text(
-        text = letter,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-    )
+private fun RouteOverflowMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    state: RouteMapUiState,
+    actions: RouteMapActions,
+    shareText: String,
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.route_map_copy)) },
+            onClick = {
+                onDismiss()
+                actions.onCopyRoute(shareText)
+            },
+            modifier = Modifier.testTag("route_map_copy_button"),
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.route_map_open_google)) },
+            onClick = {
+                onDismiss()
+                state.googleMapsUrl?.let(actions.onOpenUrl)
+            },
+            enabled = state.googleMapsUrl != null,
+            modifier = Modifier.testTag("route_map_google_button"),
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.route_map_open_yandex)) },
+            onClick = {
+                onDismiss()
+                state.yandexMapsUrl?.let(actions.onOpenUrl)
+            },
+            enabled = state.yandexMapsUrl != null,
+            modifier = Modifier.testTag("route_map_yandex_button"),
+        )
+    }
 }
 
 @Composable
@@ -436,8 +449,8 @@ private fun MapCanvas(
     description: String,
 ) {
     val routeColor = MaterialTheme.colorScheme.primary
-    val startColor = MaterialTheme.colorScheme.secondary
-    val finishColor = MaterialTheme.colorScheme.error
+    val startColor = MaterialTheme.extendedColors.markerStart
+    val finishColor = MaterialTheme.extendedColors.markerFinish
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
         state.tiles.forEach { tile ->
             val bitmap = tile.bitmap ?: return@forEach
@@ -512,7 +525,7 @@ private fun MapNoticeCard(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag(textTag),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         OutlinedButton(
             onClick = onClick,
             modifier = Modifier.heightIn(min = 48.dp).testTag(buttonTag),
@@ -590,25 +603,50 @@ private fun MapFooter(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.background(Color(0xCCFFFFFF)).padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier =
+            modifier
+                .background(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = FOOTER_ALPHA),
+                    shape = RoundedCornerShape(topEnd = 8.dp),
+                ).padding(horizontal = Spacing.sm, vertical = Spacing.xs),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.route_map_legend_start),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.Black,
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            LegendDot(
+                color = MaterialTheme.extendedColors.markerStart,
+                label = stringResource(R.string.route_map_legend_start),
             )
-            Text(
-                text = stringResource(R.string.route_map_legend_finish),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.Black,
+            LegendDot(
+                color = MaterialTheme.extendedColors.markerFinish,
+                label = stringResource(R.string.route_map_legend_finish),
             )
         }
         Text(
             text = attributionText(provider),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.Black,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("route_map_attribution"),
+        )
+    }
+}
+
+@Composable
+private fun LegendDot(
+    color: androidx.compose.ui.graphics.Color,
+    label: String,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier =
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color),
+        )
+        Spacer(Modifier.width(Spacing.xs))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -683,3 +721,5 @@ private fun RouteMapScreenPreview(
 
 private const val GPX_MIME_TYPE = "application/gpx+xml"
 private const val MAX_ROUTE_NAME_LENGTH = 60
+
+private const val FOOTER_ALPHA = 0.88f

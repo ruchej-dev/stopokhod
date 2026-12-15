@@ -24,7 +24,7 @@ internal val SAMPLE_CRASH =
 class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> {
     override val values =
         sequenceOf(
-            SettingsUiState(todaySteps = 4_320),
+            SettingsUiState(),
             SettingsUiState(saveFailed = true, iconChangeFailed = true, languageChangeFailed = true),
             SettingsUiState(
                 crashReportsOptOut = true,
@@ -53,7 +53,6 @@ private fun SettingsScreenPreview(
             state = state,
             onBack = {},
             onAppIconSelect = {},
-            onSetTodaySteps = {},
         )
     }
 }
@@ -72,7 +71,6 @@ private fun SettingsDiagnosticsPreview() {
             state = SettingsUiState(analyticsOptIn = true, lastCrash = SAMPLE_CRASH),
             onBack = {},
             onAppIconSelect = {},
-            onSetTodaySteps = {},
             onCrashReportsOptOutChange = {},
             onAnalyticsOptInChange = {},
             onClearCrashReport = {},

@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,11 +37,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
+import com.stopokhod.app.core.designsystem.components.SwitchRow
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatShortDateTime
 import com.stopokhod.app.core.designsystem.formatTimeOfDay
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.StepDebugEvent
 import com.stopokhod.app.core.model.StepDebugEventKind
 import com.stopokhod.app.core.model.TrackingState
@@ -89,19 +90,19 @@ fun DebugScreen(
                 .padding(bottom = 24.dp),
     ) {
         ScreenHeader(title = stringResource(R.string.debug_title), onBack = onBack)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         DebugToggleCard(
             state = state,
             onEnabledChange = onEnabledChange,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
         DebugReportCard(
             state = state,
             locale = locale,
             onExportCsv = onExportCsv,
             onClearReport = { confirmClear = true },
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
         DebugEventsCard(events = state.events, locale = locale)
     }
 
@@ -143,31 +144,19 @@ private fun DebugToggleCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text =
-                    stringResource(
-                        if (state.enabled) R.string.debug_status_on else R.string.debug_status_off,
-                    ),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = state.enabled,
-                onCheckedChange = onEnabledChange,
-                enabled = state.loaded && !state.action.busy,
-                modifier = Modifier.testTag("debug_toggle"),
-            )
-        }
+        Spacer(Modifier.height(Spacing.md))
+        SwitchRow(
+            title =
+                stringResource(
+                    if (state.enabled) R.string.debug_status_on else R.string.debug_status_off,
+                ),
+            checked = state.enabled,
+            onCheckedChange = onEnabledChange,
+            enabled = state.loaded && !state.action.busy,
+            testTag = "debug_toggle",
+        )
         if (state.enabled && state.tracking !is TrackingState.Running) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             Text(
                 text = stringResource(R.string.debug_tracking_required),
                 style = MaterialTheme.typography.bodySmall,
@@ -176,7 +165,7 @@ private fun DebugToggleCard(
             )
         }
         if (state.action.saveFailed) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             Text(
                 text = stringResource(R.string.debug_save_error),
                 style = MaterialTheme.typography.bodySmall,
@@ -253,7 +242,7 @@ private fun DebugReportActions(
     onClearReport: () -> Unit,
 ) {
     DebugActionMessages(state.action)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     OutlinedButton(
         onClick = onExportCsv,
         enabled = !state.action.busy && state.eventsCount > 0,
@@ -261,7 +250,7 @@ private fun DebugReportActions(
     ) {
         Text(stringResource(R.string.debug_export_csv))
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     OutlinedButton(
         onClick = onClearReport,
         enabled = !state.action.busy && (state.eventsCount > 0 || state.enabled),
@@ -304,7 +293,7 @@ private fun DebugMessage(
     color: Color,
     testTag: String,
 ) {
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Spacing.xs))
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,

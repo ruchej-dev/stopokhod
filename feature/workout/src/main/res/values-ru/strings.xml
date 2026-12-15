@@ -2,14 +2,14 @@
 <resources>
     <string name="nav_workout">Тренировка</string>
     <string name="workout_start_title">Новая тренировка</string>
-    <string name="workout_start_desc">Считает шаги, расстояние и скорость по датчику шагов. Датчики отключаются сразу после завершения тренировки.</string>
+    <string name="workout_start_desc">Считает шаги, дистанцию и скорость по датчику шагов. При завершении датчики отключаются.</string>
     <string name="workout_step_length">Длина шага: %1$s см</string>
-    <string name="workout_step_length_hint">Расстояние считается по шагам и длине шага. Откалибруйте её в «Профиле» для большей точности.</string>
+    <string name="workout_step_length_hint">Дистанция считается по шагам и длине шага. Откалибруйте её в «Профиле» для точности.</string>
     <string name="workout_kind_title">Вид тренировки</string>
     <string name="workout_kind_free">Свободная</string>
     <string name="workout_kind_laps">По кругу</string>
     <string name="workout_kind_free_hint">Дистанция оценивается по шагам и длине шага.</string>
-    <string name="workout_kind_laps_hint">Дистанция считается по пройденным кругам указанной длины. Приложение закроет круг само, когда расчётная дистанция достигнет длины круга; кнопка «Круг» позволяет закрыть круг вручную.</string>
+    <string name="workout_kind_laps_hint">Дистанция считается по кругам указанной длины; кнопка «Круг» закрывает круг вручную.</string>
     <string name="workout_lap_length_label">Длина круга, м</string>
     <string name="workout_lap_length_error">Введите длину от %1$s до %2$s м</string>
     <string name="workout_goal_laps_label">Цель, кругов</string>
@@ -19,21 +19,16 @@
     <string name="workout_auto_lap_on">Вкл</string>
     <string name="workout_auto_lap_off">Выкл</string>
     <string name="workout_auto_lap_state">Автокруг: %1$s</string>
-    <string name="workout_lap_length_value">Длина круга: %1$s м</string>
     <string name="workout_mode_free">Свободная тренировка</string>
     <string name="workout_mode_laps">По кругу · %1$s м</string>
     <string name="workout_goal_progress">Пройдено: %1$s из %2$s</string>
-    <string name="workout_goal_value">Цель: %1$s</string>
     <string name="workout_goal_reached">Цель достигнута</string>
     <string name="workout_laps_progress">%1$s из %2$s</string>
-    <string name="workout_auto_lap_title">Автоматический круг</string>
     <string name="workout_start_button">Начать тренировку</string>
-    <string name="workout_metric_time">Время</string>
     <string name="workout_metric_steps">Шаги</string>
     <string name="workout_metric_distance">Дистанция</string>
     <string name="workout_metric_speed">Скорость</string>
     <string name="workout_metric_cadence">Темп шагов</string>
-    <string name="workout_metric_meters_per_minute">Скорость, м/мин</string>
     <string name="workout_metric_max_speed">Макс. скорость</string>
     <string name="workout_metric_avg_speed">Средняя скорость</string>
     <string name="workout_metric_laps">Круги</string>
@@ -51,7 +46,7 @@
     <string name="workout_failed_permission">Выдайте разрешение на физическую активность, чтобы начать тренировку.</string>
     <string name="workout_failed_no_sensor">На этом телефоне нет датчика шагов для тренировки.</string>
     <string name="workout_history_title">История</string>
-    <string name="workout_history_empty">Тренировок пока нет. Начните первую выше.</string>
+    <string name="workout_history_empty">Тренировок пока нет. Настройте и начните первую выше.</string>
     <string name="workout_history_clear">Очистить историю</string>
     <string name="workout_history_clear_title">Очистить историю тренировок?</string>
     <string name="workout_history_clear_body">Все сохранённые тренировки и маршруты будут удалены безвозвратно.</string>
@@ -74,7 +69,6 @@
     <string name="workout_unit_m">%1$s м</string>
     <string name="workout_unit_kmh">%1$s км/ч</string>
     <string name="workout_unit_spm">%1$s шаг/мин</string>
-    <string name="workout_unit_mpm">%1$s м/мин</string>
     <plurals name="workout_laps_count">
         <item quantity="one">%1$s круг</item>
         <item quantity="few">%1$s круга</item>
@@ -82,12 +76,12 @@
         <item quantity="other">%1$s круга</item>
     </plurals>
     <string name="workout_route_label">Записывать маршрут (GPS)</string>
-    <string name="workout_route_hint">Геолокация используется только для линии маршрута и остаётся на устройстве.</string>
+    <string name="workout_route_hint">Геолокация нужна только для линии маршрута и остаётся на устройстве.</string>
     <string name="workout_location_needed">Доступ к геолокации не выдан: маршрут записан не будет.</string>
     <string name="action_grant_location">Разрешить геолокацию</string>
     <string name="action_open_settings">Открыть настройки</string>
     <string name="workout_gps_distance_label">Дистанция и скорость по GPS</string>
-    <string name="workout_gps_distance_hint">Точнее для свободной тренировки; шаги и темп шагов считаются как обычно.</string>
+    <string name="workout_gps_distance_hint">Обычно точнее; шаги и темп шагов считаются как обычно.</string>
     <string name="workout_gps_laps_note">В режиме «По кругу» дистанция и скорость кругов точные — по кругам и времени; GPS используется только для маршрута.</string>
     <string name="workout_speed_unit_kmh">км/ч</string>
     <string name="workout_speed_unit_spm">шаг/мин</string>
@@ -110,25 +104,25 @@
     <string name="route_map_attribution_opentopo">© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)</string>
     <string name="route_map_attribution_carto">© OpenStreetMap contributors · © CARTO</string>
     <string name="route_map_missing">У этой тренировки нет записанного маршрута.</string>
-    <string name="route_map_route_length">Длина маршрута: %1$s км</string>
+    <string name="route_map_route_length">Длина: %1$s км</string>
     <string name="route_map_legend_start">Старт</string>
     <string name="route_map_legend_finish">Финиш</string>
     <string name="route_map_retry">Повторить</string>
-    <string name="route_map_api_key_needed">Для этой карты нужен API-ключ. Добавьте его в «Настройки → Карта».</string>
+    <string name="route_map_api_key_needed">Для этой карты нужен API-ключ в «Настройки → Карта и маршрут».</string>
     <string name="route_map_open_settings">Открыть настройки</string>
-    <string name="route_map_share">Поделиться маршрутом</string>
+    <string name="route_map_share">Поделиться</string>
     <string name="route_map_copy">Скопировать ссылку</string>
     <string name="route_map_open_google">Google Карты</string>
     <string name="route_map_open_yandex">Яндекс Карты</string>
     <string name="route_share_body">Маршрут тренировки, %1$s км\nGoogle Карты: %2$s\nЯндекс Карты: %3$s\nOpenStreetMap: %4$s</string>
     <string name="route_map_attribution_google">Картографические данные © Google</string>
-    <string name="route_map_save">Сохранить маршрут</string>
+    <string name="route_map_save">Сохранить</string>
     <string name="route_save_title">Сохранить маршрут</string>
     <string name="route_save_name_label">Название маршрута</string>
     <string name="route_save_name_default">Мой маршрут</string>
     <string name="route_save_confirm">Сохранить</string>
     <string name="route_save_success">Маршрут сохранён: %1$s</string>
     <string name="route_save_error">Не удалось сохранить маршрут. Попробуйте ещё раз.</string>
-    <string name="route_icon_google" translatable="false">G</string>
-    <string name="route_icon_yandex" translatable="false">Я</string>
+    <string name="route_map_duration">Время: %1$s</string>
+    <string name="route_map_more">Ещё</string>
 </resources>

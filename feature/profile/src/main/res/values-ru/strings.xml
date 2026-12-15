@@ -4,18 +4,18 @@
     <string name="profile_title">Профиль</string>
     <string name="profile_section_goal">Цель и параметры</string>
     <string name="profile_goal_title">Количество шагов в день</string>
-    <string name="profile_goal_desc">Дневная цель, от неё считается прогресс на главном экране.</string>
+    <string name="profile_goal_desc">Дневная цель, от неё считается прогресс на экране «Сегодня».</string>
     <string name="profile_step_length_title">Длина шага, см</string>
-    <string name="profile_step_length_desc">Нужна для расчёта дистанции: 75 см — среднее значение для взрослого.</string>
+    <string name="profile_step_length_desc">Нужна для дистанции: 75 см — среднее значение для взрослого.</string>
     <string name="profile_weight_title">Вес, кг</string>
     <string name="profile_weight_desc">По весу и дистанции оцениваются сожжённые калории.</string>
     <string name="profile_section_sensitivity">Чувствительность</string>
     <string name="profile_sensitivity_level">Уровень чувствительности</string>
-    <string name="profile_sensitivity_low">Низкая: шаги засчитываются только при явной ходьбе, случайные покачивания телефона игнорируются.</string>
+    <string name="profile_sensitivity_low">Низкая: засчитывается только явная ходьба, случайные покачивания телефона игнорируются.</string>
     <string name="profile_sensitivity_medium">Средняя: обычный баланс точности и помехоустойчивости.</string>
     <string name="profile_sensitivity_high">Высокая: засчитываются даже лёгкие шаги, но выше риск ложных срабатываний.</string>
-    <string name="profile_sensitivity_note">Влияет на расчёт по акселерометру и на фильтр «мусорных» значений аппаратного счётчика. Применяется сразу, перезапуск не нужен.</string>
-    <string name="profile_save_error">Не удалось сохранить изменение. Проверьте свободное место на устройстве и попробуйте ещё раз.</string>
+    <string name="profile_sensitivity_note">Влияет на расчёт по акселерометру и фильтр «мусорных» значений счётчика. Применяется сразу.</string>
+    <string name="profile_save_error">Не удалось сохранить изменение. Проверьте свободное место и попробуйте ещё раз.</string>
     <string name="profile_calibration_button">Калибровать длину шага</string>
     <string name="calibration_title">Калибровка длины шага</string>
     <string name="calibration_intro">Пройдите известное расстояние, укажите его ниже и начните счёт. Приложение посчитает шаги и вычислит среднюю длину шага. Повторите проход минимум дважды для точного результата.</string>
@@ -57,4 +57,9 @@
     <string name="calibration_error_no_sensor">На этом телефоне нет датчика шагов.</string>
     <string name="calibration_error_save">Не удалось сохранить длину шага. Попробуйте ещё раз.</string>
     <string name="action_cancel">Отмена</string>
+    <string name="profile_open_settings">Настройки</string>
+    <string name="profile_open_settings_desc">Оформление, данные, карта и диагностика</string>
+    <string name="profile_open_info">Помощь и информация</string>
+    <string name="profile_open_info_desc">Как идёт подсчёт, возможности телефона, обновления</string>
+    <string name="profile_section_more">Ещё</string>
 </resources>

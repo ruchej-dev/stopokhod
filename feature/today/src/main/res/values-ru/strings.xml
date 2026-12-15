@@ -3,13 +3,12 @@
 <string name="nav_today">Сегодня</string>
 <string name="today_metric_distance">Дистанция</string>
 <string name="today_metric_calories">Сожжено</string>
-<string name="today_source_title">Откуда берутся шаги</string>
 <string name="today_no_sensor">На этом телефоне нет ни счётчика шагов, ни детектора, ни акселерометра — считать шаги нечем.</string>
-<string name="today_tracking_title">Подсчёт шагов</string>
+    <string name="today_tracking_title">Подсчёт шагов</string>
 <string name="today_tracking_stopped_body">Подсчёт шагов приостановлен. Запустите его, чтобы продолжить.</string>
 <string name="today_tracking_permission_body">Выдайте разрешение на физическую активность, чтобы считать шаги.</string>
 <string name="today_progress_a11y">%1$d%% дневной цели</string>
-<string name="today_history_note">Шаги, сделанные до того как «Стопоход» начал считать в новый день, восстановить нельзя: Android не сообщает их задним числом.</string>
+    <string name="today_history_note">Шаги до начала подсчёта сегодня восстановить нельзя: Android не сообщает их задним числом.</string>
     <string name="today_goal_reached">Цель выполнена!</string>
     <plurals name="today_streak_days">
         <item quantity="one">%1$d день подряд</item>
@@ -18,4 +17,11 @@
         <item quantity="other">%1$d дня подряд</item>
     </plurals>
     <string name="today_support">Поддержать проект</string>
+    <string name="today_edit_steps">Изменить шаги</string>
+    <string name="today_edit_steps_title">Шаги за сегодня</string>
+    <string name="today_edit_steps_input_label">Шаги</string>
+    <string name="today_edit_steps_error_empty">Введите количество шагов</string>
+    <string name="today_edit_steps_error_range">Введите число от 0 до %1$s</string>
+    <string name="today_edit_steps_save_error">Не удалось сохранить шаги. Попробуйте ещё раз.</string>
+    <string name="today_change_goal">Изменить дневную цель</string>
 </resources>

@@ -40,6 +40,7 @@ import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.CalibrateStepLength
 import com.stopokhod.app.core.model.TrackingFailure
 
@@ -92,9 +93,9 @@ fun CalibrationScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         CurrentLengthCard(state = state, onReset = actions.onReset)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         if (state.running) {
             RunningCard(state = state, onFinish = actions.onFinishRound)
         } else {
@@ -102,7 +103,7 @@ fun CalibrationScreen(
         }
         StatusMessages(state = state)
         if (state.rounds.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Spacing.md))
             RoundsCard(state = state, onSave = actions.onSave)
         }
     }
@@ -133,7 +134,7 @@ private fun CurrentLengthCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         OutlinedButton(
             onClick = { confirmReset = true },
             enabled = !state.isDefault && !state.running,
@@ -210,13 +211,13 @@ private fun RunningCard(
             text = stringResource(R.string.calibration_running_time, formatDuration(state.runElapsedMs)),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         Text(
             text = stringResource(R.string.calibration_running_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         Button(
             onClick = onFinish,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("calibration_finish_button"),
@@ -256,7 +257,7 @@ private fun InputCard(
                 modifier = Modifier.testTag("calibration_distance_error"),
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         Button(
             onClick = actions.onStartRound,
             enabled = !state.distanceInvalid && state.distanceInput.isNotEmpty(),
@@ -272,7 +273,7 @@ private fun StatusMessages(state: CalibrationUiState) {
     val locale = currentLocale()
     val error = state.error
     if (error != null) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         Text(
             text = errorMessage(error, locale),
             style = MaterialTheme.typography.bodyMedium,
@@ -281,7 +282,7 @@ private fun StatusMessages(state: CalibrationUiState) {
         )
     }
     if (state.saved) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         Text(
             text =
                 stringResource(
@@ -294,7 +295,7 @@ private fun StatusMessages(state: CalibrationUiState) {
         )
     }
     if (state.resetDone) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         Text(
             text =
                 stringResource(
@@ -365,7 +366,7 @@ private fun RoundsCard(
                 modifier = Modifier.padding(vertical = 4.dp),
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         val summary = state.summary
         if (summary != null) {
             RoundSummaryBlock(summary = summary, locale = locale, onSave = onSave)
@@ -406,7 +407,7 @@ private fun RoundSummaryBlock(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Spacing.md))
     Button(
         onClick = onSave,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("calibration_save_button"),

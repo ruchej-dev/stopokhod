@@ -10,6 +10,7 @@ import com.stopokhod.app.core.model.BuildGoalStreak
 import com.stopokhod.app.core.model.CalculateMetrics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +38,7 @@ class TodayViewModel
     ) : ViewModel() {
         private val metrics = CalculateMetrics()
         private val streak = BuildGoalStreak()
+        private val saveFailed = MutableStateFlow(false)
         private val _events = MutableSharedFlow<TodayEvent>(extraBufferCapacity = 1)
 
         /** One-shot events: the goal-reached celebration is triggered by a transition, not by state. */
@@ -48,13 +50,15 @@ class TodayViewModel
                 steps.today,
                 settings.settings,
                 trackingState.state,
-            ) { history, today, userSettings, state ->
+                saveFailed,
+            ) { history, today, userSettings, state, failed ->
                 TodayUiState.from(
                     today = today,
                     settings = userSettings,
                     tracking = state,
                     metrics = metrics,
                     streakDays = streak.of(history, today, userSettings.goal),
+                    saveFailed = failed,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
@@ -78,6 +82,13 @@ class TodayViewModel
             viewModelScope.launch { tracking.stop() }
         }
 
+        /** Replaces today's step count with a manually entered value. */
+        fun setTodaySteps(value: Int) {
+            viewModelScope.launch {
+                saveFailed.value = steps.setDaySteps(steps.today.value.date, value).isFailure
+            }
+        }
+
         /** Feeds synthetic steps from the debug-only demo panel; a no-op in release builds. */
         fun addSteps(delta: Int) = debugControls.addSteps(delta)
 
@@ -90,6 +101,7 @@ class TodayViewModel
                 tracking = trackingState.state.value,
                 metrics = metrics,
                 streakDays = streak.of(steps.history.value, today, userSettings.goal),
+                saveFailed = saveFailed.value,
             )
         }
 

@@ -235,11 +235,14 @@ class RouteMapTest {
         }
 
         rule.onNodeWithTag("route_map_share_button").performClick()
-        rule.onNodeWithTag("route_map_copy_button").performClick()
-        rule.onNodeWithTag("route_map_google_button").performClick()
         assertTrue(shared?.contains("https://www.google.com/maps/dir/?api=1") == true)
+        rule.onNodeWithTag("route_map_more_button").performClick()
+        rule.onNodeWithTag("route_map_copy_button").performClick()
         assertEquals(shared, copied)
+        rule.onNodeWithTag("route_map_more_button").performClick()
+        rule.onNodeWithTag("route_map_google_button").performClick()
         assertEquals("https://www.google.com/maps/dir/?api=1", opened)
+        rule.onNodeWithTag("route_map_save_button").assertIsDisplayed()
     }
 
     @Test

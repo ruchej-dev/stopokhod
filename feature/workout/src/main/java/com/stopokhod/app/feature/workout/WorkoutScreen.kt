@@ -3,6 +3,7 @@ package com.stopokhod.app.feature.workout
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,11 +48,14 @@ import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.StatTile
+import com.stopokhod.app.core.designsystem.components.SwitchRow
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatShortDateTime
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.titleRes
 import com.stopokhod.app.core.model.TrackingFailure
 import com.stopokhod.app.core.model.WorkoutKind
@@ -81,9 +86,6 @@ data class WorkoutPlanActions(
 
 @Composable
 fun WorkoutRoute(
-    onOpenInfo: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenDebug: () -> Unit = {},
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
@@ -130,9 +132,6 @@ fun WorkoutRoute(
         state = state,
         actions = actions,
         planActions = planActions,
-        onOpenInfo = onOpenInfo,
-        onOpenSettings = onOpenSettings,
-        onOpenDebug = onOpenDebug,
         locationGranted = locationGranted,
         onRequestLocation = onRequestLocation,
         onOpenLocationSettings = onOpenLocationSettings,
@@ -145,9 +144,6 @@ fun WorkoutScreen(
     state: WorkoutUiState,
     actions: WorkoutActions,
     planActions: WorkoutPlanActions = WorkoutPlanActions(),
-    onOpenInfo: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onOpenDebug: () -> Unit = {},
     locationGranted: Boolean = true,
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
@@ -155,107 +151,51 @@ fun WorkoutScreen(
 ) {
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var confirmClearHistory by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("workout_screen"),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "header") {
-            ScreenHeader(
-                title = stringResource(R.string.nav_workout),
-                onInfo = onOpenInfo,
-                onInfoLongClick = onOpenDebug,
-                onSettings = onOpenSettings,
-            )
+    val active = state.active
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().testTag("workout_screen"),
+            contentPadding =
+                PaddingValues(
+                    start = Dimensions.screenHorizontal,
+                    end = Dimensions.screenHorizontal,
+                    bottom = if (active != null) ACTIVE_CONTROLS_SPACE else Spacing.xxl,
+                ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            item(key = "header") {
+                ScreenHeader(title = stringResource(R.string.nav_workout))
+            }
+            item(key = "debug_routes") { DebugRouteSection(onAddTestRoutes = onAddTestRoutes) }
+            if (active != null) {
+                activeItems(active, actions)
+            } else {
+                idleItems(
+                    state = state,
+                    actions = actions,
+                    planActions = planActions,
+                    locationGranted = locationGranted,
+                    onRequestLocation = onRequestLocation,
+                    onOpenLocationSettings = onOpenLocationSettings,
+                    onDeleteClick = { pendingDeleteId = it },
+                    onClearHistoryClick = { confirmClearHistory = true },
+                )
+            }
         }
-        item(key = "debug_routes") { DebugRouteSection(onAddTestRoutes = onAddTestRoutes) }
-        val active = state.active
         if (active != null) {
-            activeItems(active, actions)
-        } else {
-            idleItems(
-                state = state,
+            ActiveControls(
+                paused = active.paused,
                 actions = actions,
-                planActions = planActions,
-                locationGranted = locationGranted,
-                onRequestLocation = onRequestLocation,
-                onOpenLocationSettings = onOpenLocationSettings,
-                onDeleteClick = { pendingDeleteId = it },
-                onClearHistoryClick = { confirmClearHistory = true },
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
-    pendingDeleteId?.let { id ->
-        DeleteWorkoutDialog(
-            confirmTag = "workout_delete_confirm",
-            cancelTag = "workout_delete_cancel",
-            onConfirm = {
-                pendingDeleteId = null
-                actions.onDeleteSession(id)
-            },
-            onDismiss = { pendingDeleteId = null },
-        )
-    }
-    if (confirmClearHistory) {
-        ClearHistoryDialog(
-            onConfirm = {
-                confirmClearHistory = false
-                actions.onDeleteAll()
-            },
-            onDismiss = { confirmClearHistory = false },
-        )
-    }
-}
-
-@Composable
-internal fun DeleteWorkoutDialog(
-    confirmTag: String,
-    cancelTag: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.workout_delete_title)) },
-        text = { Text(stringResource(R.string.workout_delete_body)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(confirmTag)) {
-                Text(stringResource(R.string.workout_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag(cancelTag)) {
-                Text(stringResource(R.string.workout_cancel))
-            }
-        },
-    )
-}
-
-@Composable
-private fun ClearHistoryDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.workout_history_clear_title)) },
-        text = { Text(stringResource(R.string.workout_history_clear_body)) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.testTag("workout_history_clear_confirm"),
-            ) {
-                Text(stringResource(R.string.workout_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("workout_history_clear_cancel"),
-            ) {
-                Text(stringResource(R.string.workout_cancel))
-            }
-        },
+    WorkoutDialogs(
+        pendingDeleteId = pendingDeleteId,
+        confirmClearHistory = confirmClearHistory,
+        actions = actions,
+        onDismissDelete = { pendingDeleteId = null },
+        onDismissClear = { confirmClearHistory = false },
     )
 }
 
@@ -273,7 +213,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.activeItems(
     if (active.laps.isNotEmpty()) {
         item(key = "active_laps") { LapsCard(laps = active.laps) }
     }
-    item(key = "active_controls") { ActiveControls(paused = active.paused, actions = actions) }
 }
 
 @Suppress("LongParameterList")
@@ -380,7 +319,7 @@ private fun ActiveWorkoutCard(active: ActiveWorkoutUi) {
                 modifier = Modifier.fillMaxWidth().testTag("workout_paused"),
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         ActiveMetricTiles(active = active, locale = locale)
     }
 }
@@ -396,26 +335,14 @@ private fun ActiveMetricTiles(
         secondValue = formatInt(active.steps, locale),
         secondLabel = stringResource(R.string.workout_metric_steps),
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     MetricRow(
         firstValue = stringResource(R.string.workout_unit_kmh, formatDecimal(active.speedKmh, locale)),
         firstLabel = stringResource(R.string.workout_metric_speed),
         secondValue = stringResource(R.string.workout_unit_spm, formatInt(active.cadenceSpm, locale)),
         secondLabel = stringResource(R.string.workout_metric_cadence),
     )
-    Spacer(Modifier.height(8.dp))
-    MetricRow(
-        firstValue =
-            stringResource(
-                R.string.workout_unit_mpm,
-                formatDecimal(active.metersPerMinute, locale, decimals = 0),
-            ),
-        firstLabel = stringResource(R.string.workout_metric_meters_per_minute),
-        secondValue =
-            stringResource(R.string.workout_unit_kmh, formatDecimal(active.maxSpeedKmh, locale)),
-        secondLabel = stringResource(R.string.workout_metric_max_speed),
-    )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     Text(
         text = modeSummary(active.kind, active.lapLengthMeters, locale),
         style = MaterialTheme.typography.bodySmall,
@@ -500,7 +427,7 @@ private fun CurrentLapCard(
                     modifier = Modifier.testTag("workout_goal_reached"),
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.xs))
         }
         InfoRow(
             title = stringResource(R.string.workout_metric_distance),
@@ -514,7 +441,7 @@ private fun CurrentLapCard(
             title = stringResource(R.string.workout_metric_duration),
             value = formatDuration(active.currentLapDurationMs),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         OutlinedButton(
             onClick = onLap,
             enabled = !active.paused,
@@ -529,23 +456,34 @@ private fun CurrentLapCard(
 private fun ActiveControls(
     paused: Boolean,
     actions: WorkoutActions,
+    modifier: Modifier = Modifier,
 ) {
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        shadowElevation = 4.dp,
     ) {
-        OutlinedButton(
-            onClick = if (paused) actions.onResume else actions.onPause,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("workout_pause_button"),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimensions.screenHorizontal, vertical = Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Text(stringResource(if (paused) R.string.workout_resume else R.string.workout_pause))
-        }
-        Button(
-            onClick = { confirmFinish = true },
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("workout_finish_button"),
-        ) {
-            Text(stringResource(R.string.workout_finish))
+            OutlinedButton(
+                onClick = if (paused) actions.onResume else actions.onPause,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("workout_pause_button"),
+            ) {
+                Text(stringResource(if (paused) R.string.workout_resume else R.string.workout_pause))
+            }
+            Button(
+                onClick = { confirmFinish = true },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("workout_finish_button"),
+            ) {
+                Text(stringResource(R.string.workout_finish))
+            }
         }
     }
     if (confirmFinish) {
@@ -592,7 +530,7 @@ private fun StartWorkoutCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         Text(
             text =
                 stringResource(
@@ -608,9 +546,21 @@ private fun StartWorkoutCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
         WorkoutPlanSection(state = state, planActions = planActions)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.lg))
+        Button(
+            onClick = onStart,
+            enabled = state.canStart,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimensions.touchTarget)
+                    .testTag("workout_start_button"),
+        ) {
+            Text(stringResource(R.string.workout_start_button))
+        }
+        Spacer(Modifier.height(Spacing.md))
         RouteOptions(
             state = state,
             planActions = planActions,
@@ -618,14 +568,6 @@ private fun StartWorkoutCard(
             onRequestLocation = onRequestLocation,
             onOpenLocationSettings = onOpenLocationSettings,
         )
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = onStart,
-            enabled = state.canStart,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("workout_start_button"),
-        ) {
-            Text(stringResource(R.string.workout_start_button))
-        }
     }
 }
 
@@ -782,3 +724,5 @@ private fun LapRow(
                 speedText,
     )
 }
+
+private val ACTIVE_CONTROLS_SPACE = 112.dp

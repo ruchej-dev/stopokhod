@@ -3,12 +3,9 @@
     <string name="nav_report">Отчёт</string>
     <string name="report_title">Отчёт</string>
     <string name="report_week_summary">Итоги за 7 дней</string>
-    <string name="report_week_total">шагов всего</string>
-    <string name="report_week_average">в среднем в день</string>
-    <string name="report_best_day">лучший день</string>
-    <string name="report_best_day_when">когда</string>
-    <string name="report_average_speed">средняя скорость</string>
-    <string name="report_speed_value">%1$s шаг/мин</string>
+    <string name="report_week_total">Всего шагов</string>
+    <string name="report_week_average">В среднем в день</string>
+    <string name="report_best_day">Лучший день</string>
     <string name="report_week_chart">По дням за неделю</string>
     <string name="report_last_30_days">Последние 30 дней</string>
     <string name="report_top_days_title">Топ-3 дня</string>
@@ -16,9 +13,7 @@
     <string name="report_top_place_2">2-е место</string>
     <string name="report_top_place_3">3-е место</string>
     <string name="report_kcal_unit">ккал</string>
-    <string name="report_week_chart_a11y">График шагов за последние 7 дней</string>
-    <string name="report_calendar_title">Календарь месяца</string>
-    <string name="report_calendar_a11y">Календарь-хитмап за последние 30 дней</string>
+    <string name="report_week_chart_a11y">График шагов за последние 7 дней с линией дневной цели</string>
     <string name="report_calendar_legend_none">0</string>
     <string name="report_calendar_legend_low" formatted="false">&lt;50%</string>
     <string name="report_calendar_legend_mid" formatted="false">50–99%</string>
@@ -42,7 +37,7 @@
         <item quantity="other">%1$s: %2$s шага, %3$s%% от цели</item>
     </plurals>
     <string name="report_empty_title">Пока нет данных</string>
-    <string name="report_empty_body">Походите немного с включённым подсчётом — дни появятся здесь.</string>
+    <string name="report_empty_body">Включите подсчёт на экране «Сегодня» и немного походите — дни появятся здесь.</string>
     <string name="report_day_steps">Шаги</string>
     <string name="report_day_distance">Дистанция</string>
     <string name="report_day_calories">Сожжено</string>
@@ -56,4 +51,7 @@
     <string name="report_day_edit_error_range">Введите число от 0 до %1$s</string>
     <string name="report_day_save_error">Не удалось сохранить изменение. Попробуйте ещё раз.</string>
     <string name="report_show_empty_days">Показывать дни с 0 шагов</string>
+    <string name="report_best_day_detail">Лучший день · %1$s</string>
+    <string name="report_open_today">Открыть «Сегодня»</string>
+    <string name="report_days_title">Дни</string>
 </resources>

@@ -8,12 +8,13 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
-import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 /**
  * One bar of the report.
@@ -74,12 +75,14 @@ data class ReportUiState(
     val week: ImmutableList<ReportBar> = persistentListOf(),
     val month: ImmutableList<ReportBar> = persistentListOf(),
     val topDays: ImmutableList<TopDay> = persistentListOf(),
-    /** Monday-first grid of the 30-day window, padded with blanks to full weeks. */
+    /** Calendar grid of the 30-day window ordered by [weekdayOrder], padded with blanks. */
     val calendar: ImmutableList<CalendarCell> = persistentListOf(),
+    /** Weekday columns in the locale's first-day-of-week order. */
+    val weekdayOrder: ImmutableList<DayOfWeek> = DayOfWeek.entries.toImmutableList(),
+    /** Height of the daily goal line on the week chart, relative to its full height. */
+    val goalFraction: Float = 0f,
     val weekTotal: Int = 0,
     val weekAverage: Int = 0,
-    /** Average cadence of all saved workouts in steps per minute; null when there are none. */
-    val averageCadenceSpm: Int? = null,
     val bestDay: ReportDay? = null,
     /** True when there is not a single recorded step in the visible month. */
     val isEmpty: Boolean = false,
@@ -102,7 +105,14 @@ fun StepReport.toUiState(
     weight: Weight,
     stepLength: StepLength,
     showEmptyDays: Boolean = false,
+    locale: Locale = Locale.getDefault(),
 ): ReportUiState {
+    val firstDay = WeekFields.of(locale).firstDayOfWeek
+    val weekdayOrder =
+        (0..DAYS_IN_WEEK - 1)
+            .map { offset ->
+                DayOfWeek.of(((firstDay.value - 1 + offset) % DAYS_IN_WEEK) + 1)
+            }.toImmutableList()
     val chartMax = maxOf(week.maxOfOrNull { it.steps } ?: 0, goal.steps).coerceAtLeast(1)
     val monthMax = month.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
     val monthBars = month.asReversed().map { it.toBar(max = monthMax, minVisible = MIN_MONTH_BAR) }.toImmutableList()
@@ -111,7 +121,9 @@ fun StepReport.toUiState(
         week = week.map { it.toBar(max = chartMax, minVisible = MIN_CHART_BAR) }.toImmutableList(),
         month = monthBars,
         topDays = month.topDays(goal = goal, weight = weight, stepLength = stepLength),
-        calendar = month.calendar(goal = goal, weight = weight, stepLength = stepLength),
+        calendar = month.calendar(goal = goal, weight = weight, stepLength = stepLength, firstDay = firstDay),
+        weekdayOrder = weekdayOrder,
+        goalFraction = goal.steps.toFloat() / chartMax,
         weekTotal = weekTotal,
         weekAverage = weekAverage,
         bestDay = bestDay,
@@ -151,15 +163,6 @@ fun dayDetailOf(
     )
 }
 
-/** Average cadence across saved workout sessions, weighted by their active duration. */
-internal fun averageCadenceSpm(sessions: List<WorkoutSession>): Int? {
-    val timed = sessions.filter { it.activeDurationMs > 0L }
-    val totalDurationMs = timed.sumOf { it.activeDurationMs }
-    if (timed.isEmpty() || totalDurationMs <= 0L) return null
-    val totalSteps = timed.sumOf { it.steps.toLong() }
-    return (totalSteps * MILLIS_PER_MINUTE / totalDurationMs).toInt()
-}
-
 /** The three busiest days with at least one step; a tie is resolved in favour of the later day. */
 private fun List<ReportDay>.topDays(
     goal: Goal,
@@ -180,15 +183,16 @@ private fun List<ReportDay>.topDays(
         }.toImmutableList()
 }
 
-/** Monday-first heatmap grid; blanks align the first day to its weekday column. */
+/** Heatmap grid starting on [firstDay] of the week; blanks align the first day to its weekday column. */
 private fun List<ReportDay>.calendar(
     goal: Goal,
     weight: Weight,
     stepLength: StepLength,
+    firstDay: DayOfWeek,
 ): ImmutableList<CalendarCell> {
     if (isEmpty()) return persistentListOf()
     val metrics = CalculateMetrics()
-    val leading = (first().date.dayOfWeek.value - DayOfWeek.MONDAY.value + DAYS_IN_WEEK) % DAYS_IN_WEEK
+    val leading = (first().date.dayOfWeek.value - firstDay.value + DAYS_IN_WEEK) % DAYS_IN_WEEK
     val cells = ArrayList<CalendarCell>(leading + size + DAYS_IN_WEEK)
     repeat(leading) { cells += CalendarCell() }
     for (day in this) {
@@ -230,10 +234,9 @@ private fun ReportDay.toBar(
     )
 
 /** A day with a few steps must still look different from a day with none. */
-private const val MIN_CHART_BAR = 0.05f
+private const val MIN_CHART_BAR = 0.02f
 private const val MIN_MONTH_BAR = 0.02f
 private const val TOP_DAYS_COUNT = 3
 private const val DAYS_IN_WEEK = 7
 private const val HALF_GOAL_PERCENT = 50
 private const val FULL_GOAL_PERCENT = 100
-private const val MILLIS_PER_MINUTE = 60_000L

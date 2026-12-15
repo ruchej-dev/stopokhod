@@ -2,14 +2,14 @@
 <resources>
     <string name="nav_workout">Workout</string>
     <string name="workout_start_title">New workout</string>
-    <string name="workout_start_desc">Counts steps, distance and speed from the step sensor. Sensors stop as soon as the workout ends.</string>
+    <string name="workout_start_desc">Counts steps, distance and speed from the step sensor. Sensors stop when the workout ends.</string>
     <string name="workout_step_length">Step length: %1$s cm</string>
-    <string name="workout_step_length_hint">Distance is estimated from steps and the step length. Calibrate it in Profile for better accuracy.</string>
+    <string name="workout_step_length_hint">Distance is estimated from steps and step length. Calibrate it in Profile for better accuracy.</string>
     <string name="workout_kind_title">Workout type</string>
     <string name="workout_kind_free">Free</string>
     <string name="workout_kind_laps">Laps</string>
-    <string name="workout_kind_free_hint">Distance is estimated from steps and the step length.</string>
-    <string name="workout_kind_laps_hint">Distance comes from completed laps of the entered length. The app closes a lap automatically when the estimated distance reaches it; the Lap button corrects a lap manually.</string>
+    <string name="workout_kind_free_hint">Distance is estimated from steps and step length.</string>
+    <string name="workout_kind_laps_hint">Distance comes from completed laps of the entered length; the Lap button corrects a lap manually.</string>
     <string name="workout_lap_length_label">Lap length, m</string>
     <string name="workout_lap_length_error">Enter a length from %1$s to %2$s m</string>
     <string name="workout_goal_laps_label">Goal, laps</string>
@@ -19,21 +19,16 @@
     <string name="workout_auto_lap_on">On</string>
     <string name="workout_auto_lap_off">Off</string>
     <string name="workout_auto_lap_state">Auto lap: %1$s</string>
-    <string name="workout_lap_length_value">Lap length: %1$s m</string>
     <string name="workout_mode_free">Free workout</string>
     <string name="workout_mode_laps">Laps · %1$s m</string>
     <string name="workout_goal_progress">Completed: %1$s of %2$s</string>
-    <string name="workout_goal_value">Goal: %1$s</string>
     <string name="workout_goal_reached">Goal reached</string>
     <string name="workout_laps_progress">%1$s of %2$s</string>
-    <string name="workout_auto_lap_title">Automatic lap</string>
     <string name="workout_start_button">Start workout</string>
-    <string name="workout_metric_time">Time</string>
     <string name="workout_metric_steps">Steps</string>
     <string name="workout_metric_distance">Distance</string>
     <string name="workout_metric_speed">Speed</string>
     <string name="workout_metric_cadence">Cadence</string>
-    <string name="workout_metric_meters_per_minute">Speed, m/min</string>
     <string name="workout_metric_max_speed">Max speed</string>
     <string name="workout_metric_avg_speed">Average speed</string>
     <string name="workout_metric_laps">Laps</string>
@@ -51,7 +46,7 @@
     <string name="workout_failed_permission">Allow physical activity access to start a workout.</string>
     <string name="workout_failed_no_sensor">This device has no step sensor to count a workout.</string>
     <string name="workout_history_title">History</string>
-    <string name="workout_history_empty">No workouts yet. Start your first one above.</string>
+    <string name="workout_history_empty">No workouts yet. Configure and start your first one above.</string>
     <string name="workout_history_clear">Clear history</string>
     <string name="workout_history_clear_title">Clear workout history?</string>
     <string name="workout_history_clear_body">All saved workouts and routes will be deleted permanently.</string>
@@ -74,7 +69,6 @@
     <string name="workout_unit_m">%1$s m</string>
     <string name="workout_unit_kmh">%1$s km/h</string>
     <string name="workout_unit_spm">%1$s steps/min</string>
-    <string name="workout_unit_mpm">%1$s m/min</string>
     <plurals name="workout_laps_count">
         <item quantity="one">%1$s lap</item>
         <item quantity="other">%1$s laps</item>
@@ -85,7 +79,7 @@
     <string name="action_grant_location">Allow location</string>
     <string name="action_open_settings">Open settings</string>
     <string name="workout_gps_distance_label">GPS distance and speed</string>
-    <string name="workout_gps_distance_hint">More accurate for a free workout; steps and cadence are still counted.</string>
+    <string name="workout_gps_distance_hint">Usually more accurate; steps and cadence are still counted.</string>
     <string name="workout_gps_laps_note">In Laps mode distance and lap speed are exact from laps and time; GPS is used only for the route.</string>
     <string name="workout_speed_unit_kmh">km/h</string>
     <string name="workout_speed_unit_spm">steps/min</string>
@@ -108,25 +102,25 @@
     <string name="route_map_attribution_opentopo">© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)</string>
     <string name="route_map_attribution_carto">© OpenStreetMap contributors · © CARTO</string>
     <string name="route_map_missing">This workout has no recorded route.</string>
-    <string name="route_map_route_length">Route length: %1$s km</string>
+    <string name="route_map_route_length">Length: %1$s km</string>
     <string name="route_map_legend_start">Start</string>
     <string name="route_map_legend_finish">Finish</string>
     <string name="route_map_retry">Retry</string>
-    <string name="route_map_api_key_needed">This map needs an API key. Add your key in Settings → Map.</string>
+    <string name="route_map_api_key_needed">This map needs an API key in Settings → Map and route.</string>
     <string name="route_map_open_settings">Open Settings</string>
-    <string name="route_map_share">Share route</string>
-    <string name="route_map_copy">Copy route link</string>
+    <string name="route_map_share">Share</string>
+    <string name="route_map_copy">Copy link</string>
     <string name="route_map_open_google">Google Maps</string>
     <string name="route_map_open_yandex">Yandex Maps</string>
     <string name="route_share_body">Workout route, %1$s km\nGoogle Maps: %2$s\nYandex Maps: %3$s\nOpenStreetMap: %4$s</string>
     <string name="route_map_attribution_google">Map data © Google</string>
-    <string name="route_map_save">Save route</string>
+    <string name="route_map_save">Save</string>
     <string name="route_save_title">Save route</string>
     <string name="route_save_name_label">Route name</string>
     <string name="route_save_name_default">My route</string>
     <string name="route_save_confirm">Save</string>
     <string name="route_save_success">Route saved: %1$s</string>
     <string name="route_save_error">The route could not be saved. Try again.</string>
-    <string name="route_icon_google" translatable="false">G</string>
-    <string name="route_icon_yandex" translatable="false">Y</string>
+    <string name="route_map_duration">Time: %1$s</string>
+    <string name="route_map_more">More</string>
 </resources>

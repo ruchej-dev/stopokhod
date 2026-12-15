@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ fun SettingSlider(
 ) {
     var local by remember { mutableFloatStateOf(value) }
     LaunchedEffect(value) { local = value }
+    val formatted = format(local)
 
     Column(Modifier.fillMaxWidth().let { if (testTag != null) it.testTag(testTag) else it }) {
         Row(
@@ -52,7 +55,7 @@ fun SettingSlider(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = format(local),
+                text = formatted,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -67,6 +70,10 @@ fun SettingSlider(
             onValueChangeFinished = { onValueChange(local) },
             valueRange = spec.range,
             steps = spec.sliderSteps,
+            modifier =
+                Modifier
+                    .semantics { stateDescription = formatted }
+                    .let { if (testTag != null) it.testTag("${testTag}_slider") else it },
         )
         if (description != null) {
             Text(

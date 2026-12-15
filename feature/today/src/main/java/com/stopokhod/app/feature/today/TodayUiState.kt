@@ -27,6 +27,8 @@ data class TodayUiState(
     val streakDays: Int = 0,
     /** True once today's steps reach the daily goal. */
     val goalReached: Boolean = false,
+    /** True when the last manual correction of today's steps could not be saved. */
+    val saveFailed: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -35,6 +37,7 @@ data class TodayUiState(
             tracking: TrackingState,
             metrics: CalculateMetrics,
             streakDays: Int = 0,
+            saveFailed: Boolean = false,
         ): TodayUiState {
             val computed = metrics.of(today.steps, settings.goal, settings.weight, settings.stepLength)
             return TodayUiState(
@@ -47,6 +50,7 @@ data class TodayUiState(
                 tracking = tracking,
                 streakDays = streakDays,
                 goalReached = computed.steps >= settings.goal.steps,
+                saveFailed = saveFailed,
             )
         }
     }

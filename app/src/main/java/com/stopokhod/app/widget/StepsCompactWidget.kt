@@ -16,7 +16,7 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
-import androidx.glance.layout.Row
+import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.material3.ColorProviders
@@ -63,31 +63,27 @@ private fun CompactWidgetContent(
                 .fillMaxSize()
                 .background(plate)
                 .cornerRadius(20.dp)
-                .padding(10.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
                 .clickable(actionStartActivity<MainActivity>())
                 .semantics { contentDescription = description }
         Box(modifier = rootModifier, contentAlignment = Alignment.Center) {
-            Text(
-                text = stepsText,
-                style =
-                    TextStyle(
-                        color = GlanceTheme.colors.onSurface,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                maxLines = 1,
-            )
-            Row(
-                modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.End,
-                verticalAlignment = Alignment.Top,
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stepsText,
+                    style =
+                        TextStyle(
+                            color = GlanceTheme.colors.onSurface,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    maxLines = 1,
+                )
                 Text(
                     text = percentText,
                     style =
                         TextStyle(
                             color = GlanceTheme.colors.primary,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                     maxLines = 1,

@@ -3,6 +3,7 @@ package com.stopokhod.app.feature.report
 import android.content.Context
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.BuildReport
@@ -50,13 +52,14 @@ class ReportScreenTest {
     private var dismissed = 0
     private var editedSteps: Int? = null
     private var showEmptyDays: Boolean? = null
+    private var openToday = 0
 
     private fun setState(state: ReportUiState) {
         rule.setContent {
             StopokhodTheme {
                 ReportScreen(
                     state = state,
-                    onOpenSettings = {},
+                    onOpenToday = { openToday++ },
                     onSelectDay = { selectedDays += it },
                     onDismissDay = { dismissed++ },
                     onSetDaySteps = { editedSteps = it },
@@ -98,17 +101,20 @@ class ReportScreenTest {
     }
 
     @Test
-    fun `the summary shows the average workout speed in steps per minute`() {
+    fun `the summary shows one combined best day tile and no average speed tile`() {
         setState(
             ReportUiState(
                 weekTotal = 2_500,
                 weekAverage = 357,
-                averageCadenceSpm = 112,
+                bestDay = ReportDay(today, 2_500, isToday = true),
             ),
         )
 
-        rule.onNodeWithTag("report_average_speed").assertIsDisplayed()
-        rule.onNodeWithText(context.getString(R.string.report_speed_value, "112")).assertIsDisplayed()
+        rule.onNodeWithTag("report_best_day").assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.report_best_day_detail, "15 May"))
+            .assertIsDisplayed()
+        rule.onNodeWithTag("report_average_speed").assertDoesNotExist()
     }
 
     @Test
@@ -125,6 +131,14 @@ class ReportScreenTest {
         rule.onNodeWithTag("report_month_calendar").assertIsDisplayed()
         rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_calendar_day_$today"))
         rule.onNodeWithTag("report_calendar_day_$today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a calendar cell exposes a 48 dp touch target`() {
+        setState(populatedState())
+
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_calendar_day_$today"))
+        rule.onNodeWithTag("report_calendar_day_$today").assertHeightIsAtLeast(48.dp)
     }
 
     @Test
@@ -255,13 +269,14 @@ class ReportScreenTest {
             StopokhodTheme {
                 ReportScreen(
                     state = hidden,
-                    onOpenSettings = {},
+                    onOpenToday = { openToday++ },
                     onShowEmptyDaysChange = { showEmptyDays = it },
                 )
             }
         }
 
-        rule.onNodeWithTag("report_show_empty_days").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("report_list").performScrollToNode(hasTestTag("report_show_empty_days"))
+        rule.onNodeWithTag("report_show_empty_days").assertIsDisplayed()
         rule.onNodeWithTag("report_day_${today.minusDays(4)}").assertDoesNotExist()
         rule.onNodeWithTag("report_show_empty_days").performClick()
         org.junit.Assert.assertEquals(true, showEmptyDays)
@@ -272,7 +287,7 @@ class ReportScreenTest {
         val shown = populatedState().copy(showEmptyDays = true, visibleMonth = populatedState().month)
         rule.setContent {
             StopokhodTheme {
-                ReportScreen(state = shown, onOpenSettings = {})
+                ReportScreen(state = shown, onOpenToday = { openToday++ })
             }
         }
 
@@ -281,13 +296,14 @@ class ReportScreenTest {
     }
 
     @Test
-    fun `an empty report shows placeholders instead of crashing`() {
+    fun `an empty report shows only the empty state and opens Today`() {
         setState(ReportUiState(isEmpty = true))
 
         rule.onNodeWithTag("report_list").assertIsDisplayed()
         rule.onNodeWithTag("report_empty").assertIsDisplayed()
-        rule
-            .onAllNodesWithText(context.getString(com.stopokhod.app.core.designsystem.R.string.value_none))
-            .assertCountEquals(3)
+        rule.onNodeWithTag("report_week_chart").assertDoesNotExist()
+        rule.onNodeWithTag("report_best_day").assertDoesNotExist()
+        rule.onNodeWithTag("report_open_today").assertIsDisplayed().performClick()
+        org.junit.Assert.assertEquals(1, openToday)
     }
 }

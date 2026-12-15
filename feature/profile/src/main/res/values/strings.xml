@@ -4,18 +4,18 @@
     <string name="profile_title">Profile</string>
     <string name="profile_section_goal">Goal and parameters</string>
     <string name="profile_goal_title">Steps per day</string>
-    <string name="profile_goal_desc">Daily goal; the progress ring on the Today screen is based on it.</string>
+    <string name="profile_goal_desc">Daily goal; the progress ring on Today is based on it.</string>
     <string name="profile_step_length_title">Step length, cm</string>
-    <string name="profile_step_length_desc">Used to calculate distance: 75 cm is the average for an adult.</string>
+    <string name="profile_step_length_desc">Used for distance: 75 cm is the average for an adult.</string>
     <string name="profile_weight_title">Weight, kg</string>
-    <string name="profile_weight_desc">Weight and distance are used to estimate burned calories.</string>
+    <string name="profile_weight_desc">Weight and distance estimate burned calories.</string>
     <string name="profile_section_sensitivity">Sensitivity</string>
     <string name="profile_sensitivity_level">Sensitivity level</string>
-    <string name="profile_sensitivity_low">Low: only clear walking is counted; random phone movements are ignored.</string>
+    <string name="profile_sensitivity_low">Low: only clear walking counts; random phone movements are ignored.</string>
     <string name="profile_sensitivity_medium">Medium: the usual balance of accuracy and noise resistance.</string>
-    <string name="profile_sensitivity_high">High: even light steps are counted, but false positives are more likely.</string>
-    <string name="profile_sensitivity_note">Affects the accelerometer calculation and the filter for implausible hardware counter values. Applied immediately, no restart needed.</string>
-    <string name="profile_save_error">The change could not be saved. Check the free space on the device and try again.</string>
+    <string name="profile_sensitivity_high">High: even light steps count, but false positives are more likely.</string>
+    <string name="profile_sensitivity_note">Affects accelerometer counting and the filter of implausible hardware counter values. Applied immediately.</string>
+    <string name="profile_save_error">The change could not be saved. Check free space and try again.</string>
     <string name="profile_calibration_button">Calibrate step length</string>
     <string name="calibration_title">Step length calibration</string>
     <string name="calibration_intro">Walk a known distance, enter it below and start counting. The app counts your steps and calculates the average step length. Repeat the walk at least twice for a stable result.</string>
@@ -53,4 +53,9 @@
     <string name="calibration_error_no_sensor">This device has no step sensor to count steps.</string>
     <string name="calibration_error_save">The step length could not be saved. Try again.</string>
     <string name="action_cancel">Cancel</string>
+    <string name="profile_open_settings">Settings</string>
+    <string name="profile_open_settings_desc">Appearance, data, map and diagnostics</string>
+    <string name="profile_open_info">Help and information</string>
+    <string name="profile_open_info_desc">How counting works, device capabilities, updates</string>
+    <string name="profile_section_more">More</string>
 </resources>

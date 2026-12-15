@@ -43,9 +43,8 @@ class SettingsViewModel
             combine(
                 settings.settings,
                 crashReporting.lastReport,
-                steps.today,
                 local,
-            ) { userSettings, lastCrash, today, localState ->
+            ) { userSettings, lastCrash, localState ->
                 SettingsUiState.from(
                     settings = userSettings,
                     saveFailed = localState.saveFailed,
@@ -53,7 +52,6 @@ class SettingsViewModel
                     lastCrash = lastCrash,
                     dataAction = localState.dataAction,
                     languageChangeFailed = localState.languageChangeFailed,
-                    todaySteps = today.steps,
                     pendingImport =
                         localState.pendingImport?.let { days ->
                             ImportPreview(
@@ -79,9 +77,6 @@ class SettingsViewModel
                 local.update { it.copy(languageChangeFailed = failed) }
             }
         }
-
-        /** Replaces today's step count with a manually entered value. */
-        fun setTodaySteps(steps: Int) = this.steps.setTodaySteps(steps)
 
         fun setCrashReportsOptOut(optOut: Boolean) {
             viewModelScope.launch {
@@ -198,7 +193,6 @@ class SettingsViewModel
                 lastCrash = crashReporting.lastReport.value,
                 dataAction = local.value.dataAction,
                 languageChangeFailed = local.value.languageChangeFailed,
-                todaySteps = steps.today.value.steps,
             )
 
         private data class LocalState(

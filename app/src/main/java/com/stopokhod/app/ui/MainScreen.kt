@@ -1,15 +1,19 @@
 package com.stopokhod.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -17,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.stopokhod.app.core.designsystem.theme.Dimensions
 import com.stopokhod.app.feature.info.DebugRoute
 import com.stopokhod.app.feature.info.InfoRoute
 import com.stopokhod.app.feature.profile.CalibrationRoute
@@ -118,7 +124,7 @@ private val fullScreenDestinations =
 private val tabs =
     listOf(
         TabItem(TodayDestination, TodayR.string.nav_today, TabIcon.Vector(Icons.Filled.Home)),
-        TabItem(ReportDestination, ReportR.string.nav_report, TabIcon.Vector(Icons.Filled.DateRange)),
+        TabItem(ReportDestination, ReportR.string.nav_report, TabIcon.Resource(ReportR.drawable.ic_tab_report)),
         TabItem(
             WorkoutDestination,
             WorkoutR.string.nav_workout,
@@ -146,7 +152,7 @@ fun MainScreen(
     onOpenUrl: (String) -> Unit = {},
 ) {
     if (onboardingState == OnboardingState.Loading) {
-        Box(modifier = Modifier.fillMaxSize())
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
     }
     if (onboardingState == OnboardingState.Visible) {
@@ -171,6 +177,35 @@ fun MainScreen(
         onOpenWorkoutHandled = onOpenWorkoutHandled,
     )
 
+    MainScaffoldContent(
+        navController = navController,
+        permissionState = permissionState,
+        showBottomBar = showBottomBar,
+        currentDestination = currentDestination,
+        onGrantPermission = onGrantPermission,
+        onOpenAppSettings = onOpenAppSettings,
+        onOpenBatterySettings = onOpenBatterySettings,
+        onRequestLocation = onRequestLocation,
+        onShareText = onShareText,
+        onCopyText = onCopyText,
+        onOpenUrl = onOpenUrl,
+    )
+}
+
+@Composable
+private fun MainScaffoldContent(
+    navController: NavHostController,
+    permissionState: PermissionUiState,
+    showBottomBar: Boolean,
+    currentDestination: androidx.navigation.NavDestination?,
+    onGrantPermission: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onOpenBatterySettings: () -> Unit,
+    onRequestLocation: () -> Unit,
+    onShareText: (String) -> Unit,
+    onCopyText: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
@@ -179,24 +214,34 @@ fun MainScreen(
         },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
-            if (!permissionState.activityRecognitionGranted) {
-                PermissionCard(
-                    canRequest = permissionState.canRequestActivityRecognition,
-                    onGrant = onGrantPermission,
-                    onOpenSettings = onOpenAppSettings,
-                )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier =
+                        Modifier
+                            .widthIn(max = Dimensions.contentMaxWidth)
+                            .fillMaxWidth()
+                            .fillMaxHeight(),
+                ) {
+                    if (!permissionState.activityRecognitionGranted) {
+                        PermissionCard(
+                            canRequest = permissionState.canRequestActivityRecognition,
+                            onGrant = onGrantPermission,
+                            onOpenSettings = onOpenAppSettings,
+                        )
+                    }
+                    AppNavHost(
+                        navController = navController,
+                        modifier = Modifier.weight(1f),
+                        locationGranted = permissionState.locationGranted,
+                        onRequestLocation = onRequestLocation,
+                        onOpenLocationSettings = onOpenAppSettings,
+                        onOpenBatterySettings = onOpenBatterySettings,
+                        onShareText = onShareText,
+                        onCopyText = onCopyText,
+                        onOpenUrl = onOpenUrl,
+                    )
+                }
             }
-            AppNavHost(
-                navController = navController,
-                modifier = Modifier.weight(1f),
-                locationGranted = permissionState.locationGranted,
-                onRequestLocation = onRequestLocation,
-                onOpenLocationSettings = onOpenAppSettings,
-                onOpenBatterySettings = onOpenBatterySettings,
-                onShareText = onShareText,
-                onCopyText = onCopyText,
-                onOpenUrl = onOpenUrl,
-            )
         }
     }
 }
@@ -318,53 +363,101 @@ private fun AppNavHost(
         startDestination = TodayDestination,
         modifier = modifier,
     ) {
-        composable<TodayDestination> {
-            TodayRoute(
-                onOpenInfo = ::openInfo,
-                onOpenSettings = ::openSettings,
-                onOpenDebug = ::openDebug,
-                onOpenSupport = { onOpenUrl(SUPPORT_URL) },
-            )
-        }
-        composable<ReportDestination> {
-            ReportRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
-        }
-        composable<WorkoutDestination> {
-            WorkoutRoute(
-                onOpenInfo = ::openInfo,
-                onOpenSettings = ::openSettings,
-                onOpenDebug = ::openDebug,
-                locationGranted = locationGranted,
-                onRequestLocation = onRequestLocation,
-                onOpenLocationSettings = onOpenLocationSettings,
-                onOpenRoute = ::openRouteMap,
-            )
-        }
-        composable<CalibrationDestination> {
-            CalibrationRoute(onBack = { navController.popBackStack() })
-        }
-        composable<RouteMapDestination> { entry ->
-            val destination = entry.toRoute<RouteMapDestination>()
-            RouteMapRoute(
-                sessionId = destination.sessionId,
-                onBack = { navController.popBackStack() },
-                onShareRoute = onShareText,
-                onCopyRoute = onCopyText,
-                onOpenUrl = onOpenUrl,
-                onOpenSettings = ::openSettings,
-            )
-        }
-        composable<ProfileDestination> {
-            ProfileRoute(
-                onOpenInfo = ::openInfo,
-                onOpenSettings = ::openSettings,
-                onOpenCalibration = ::openCalibration,
-                onOpenDebug = ::openDebug,
-            )
-        }
-        secondaryRoutes(
-            navController = navController,
-            onOpenBatterySettings = onOpenBatterySettings,
+        todayDestination(navController, ::openSettings, ::openInfo, ::openDebug, onOpenUrl)
+        reportDestination(navController)
+        workoutDestination(navController, locationGranted, onRequestLocation, onOpenLocationSettings, ::openRouteMap)
+        calibrationDestination(navController)
+        routeMapDestination(navController, onShareText, onCopyText, onOpenUrl, ::openSettings)
+        profileDestination(navController, ::openInfo, ::openSettings, ::openCalibration)
+        secondaryRoutes(navController = navController, onOpenBatterySettings = onOpenBatterySettings)
+    }
+}
+
+private fun NavGraphBuilder.todayDestination(
+    navController: NavHostController,
+    openSettings: () -> Unit,
+    openInfo: () -> Unit,
+    openDebug: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    composable<TodayDestination> {
+        TodayRoute(
+            onOpenInfo = openInfo,
+            onOpenSettings = openSettings,
+            onOpenDebug = openDebug,
+            onOpenProfile = { navController.navigateToTab(ProfileDestination) },
+            onOpenSupport = { onOpenUrl(SUPPORT_URL) },
         )
+    }
+}
+
+private fun NavGraphBuilder.reportDestination(navController: NavHostController) {
+    composable<ReportDestination> {
+        ReportRoute(onOpenToday = { navController.navigateToTab(TodayDestination) })
+    }
+}
+
+@Suppress("LongParameterList")
+private fun NavGraphBuilder.workoutDestination(
+    navController: NavHostController,
+    locationGranted: Boolean,
+    onRequestLocation: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
+    openRouteMap: (Long) -> Unit,
+) {
+    composable<WorkoutDestination> {
+        WorkoutRoute(
+            locationGranted = locationGranted,
+            onRequestLocation = onRequestLocation,
+            onOpenLocationSettings = onOpenLocationSettings,
+            onOpenRoute = openRouteMap,
+        )
+    }
+}
+
+private fun NavGraphBuilder.calibrationDestination(navController: NavHostController) {
+    composable<CalibrationDestination> { CalibrationRoute(onBack = { navController.popBackStack() }) }
+}
+
+private fun NavGraphBuilder.profileDestination(
+    navController: NavHostController,
+    openInfo: () -> Unit,
+    openSettings: () -> Unit,
+    openCalibration: () -> Unit,
+) {
+    composable<ProfileDestination> {
+        ProfileRoute(
+            onOpenInfo = openInfo,
+            onOpenSettings = openSettings,
+            onOpenCalibration = openCalibration,
+        )
+    }
+}
+
+private fun NavGraphBuilder.routeMapDestination(
+    navController: NavHostController,
+    onShareText: (String) -> Unit,
+    onCopyText: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    openSettings: () -> Unit,
+) {
+    composable<RouteMapDestination> { entry ->
+        val destination = entry.toRoute<RouteMapDestination>()
+        RouteMapRoute(
+            sessionId = destination.sessionId,
+            onBack = { navController.popBackStack() },
+            onShareRoute = onShareText,
+            onCopyRoute = onCopyText,
+            onOpenUrl = onOpenUrl,
+            onOpenSettings = openSettings,
+        )
+    }
+}
+
+private fun NavHostController.navigateToTab(route: Any) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

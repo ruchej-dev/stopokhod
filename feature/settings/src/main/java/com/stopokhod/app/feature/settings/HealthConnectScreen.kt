@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,17 +21,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.data.health.HealthConnectPermissions
 import com.stopokhod.app.core.data.health.HealthConnectStatus
+import com.stopokhod.app.core.designsystem.components.ActionRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.SectionDescription
+import com.stopokhod.app.core.designsystem.components.SwitchRow
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 
 @Composable
@@ -71,18 +72,18 @@ fun HealthConnectScreen(
                 .fillMaxSize()
                 .testTag("health_connect_screen")
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .padding(horizontal = Dimensions.screenHorizontal)
+                .padding(bottom = Spacing.xxl),
     ) {
         ScreenHeader(title = stringResource(R.string.hc_title), onBack = onBack)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         SectionCard(modifier = Modifier.testTag("hc_intro")) {
             SectionDescription(text = stringResource(R.string.hc_intro))
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             SectionDescription(text = stringResource(R.string.hc_privacy))
         }
         HealthConnectStatusMessage(state = state)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         HealthConnectActions(
             state = state,
             onEnable = onEnable,
@@ -92,7 +93,7 @@ fun HealthConnectScreen(
         )
         HealthConnectMessageText(state = state)
         if (state.permissionsGranted && !state.enabled) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Spacing.md))
             Text(
                 text = stringResource(R.string.hc_permission_kept),
                 style = MaterialTheme.typography.bodySmall,
@@ -106,7 +107,7 @@ fun HealthConnectScreen(
 @Composable
 private fun HealthConnectStatusMessage(state: HealthConnectUiState) {
     if (!state.loaded || state.status == HealthConnectStatus.AVAILABLE) return
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Spacing.md))
     Text(
         text =
             stringResource(
@@ -130,42 +131,37 @@ private fun HealthConnectActions(
     onImport: () -> Unit,
     onExport: () -> Unit,
 ) {
-    if (state.enabled && state.permissionsGranted) {
-        SectionCard(
-            title = stringResource(R.string.hc_actions_title),
-            modifier = Modifier.testTag("hc_actions"),
-        ) {
-            Button(
+    val available = state.loaded && state.status == HealthConnectStatus.AVAILABLE
+    val synced = state.enabled && state.permissionsGranted
+    SectionCard(
+        title = stringResource(R.string.hc_actions_title),
+        modifier = Modifier.testTag("hc_actions"),
+    ) {
+        SwitchRow(
+            title = stringResource(R.string.hc_sync_switch),
+            checked = synced,
+            enabled = !state.busy && available,
+            onCheckedChange = { checked ->
+                if (checked) onEnable() else onDisable()
+            },
+            testTag = "hc_sync",
+        )
+        if (synced) {
+            Spacer(Modifier.height(Spacing.sm))
+            ActionRow(
+                title = stringResource(R.string.hc_import),
                 onClick = onImport,
+                showChevron = false,
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_import"),
-            ) {
-                Text(stringResource(R.string.hc_import))
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(
+                modifier = Modifier.testTag("hc_import"),
+            )
+            ActionRow(
+                title = stringResource(R.string.hc_export),
                 onClick = onExport,
+                showChevron = false,
                 enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_export"),
-            ) {
-                Text(stringResource(R.string.hc_export))
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onDisable,
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_disable"),
-            ) {
-                Text(stringResource(R.string.hc_disable))
-            }
-        }
-    } else {
-        Button(
-            onClick = onEnable,
-            enabled = !state.busy && state.status == HealthConnectStatus.AVAILABLE,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_enable"),
-        ) {
-            Text(stringResource(R.string.hc_enable))
+                modifier = Modifier.testTag("hc_export"),
+            )
         }
     }
 }
@@ -173,18 +169,24 @@ private fun HealthConnectActions(
 @Composable
 private fun HealthConnectMessageText(state: HealthConnectUiState) {
     val message = state.message ?: return
-    Spacer(Modifier.height(12.dp))
-    Text(
-        text = messageText(message),
-        style = MaterialTheme.typography.bodyMedium,
-        color =
-            if (message is HealthConnectMessage.Failed) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.secondary
-            },
-        modifier = Modifier.testTag("hc_message"),
-    )
+    val failed = message is HealthConnectMessage.Failed
+    val container =
+        if (failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
+    val content =
+        if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+    Spacer(Modifier.height(Spacing.md))
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("hc_message"),
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+    ) {
+        Text(
+            text = messageText(message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = content,
+            modifier = Modifier.padding(Spacing.md),
+        )
+    }
 }
 
 @Composable

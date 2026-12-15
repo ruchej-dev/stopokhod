@@ -19,25 +19,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,25 +50,28 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.designsystem.components.ActionRow
 import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.SectionDescription
+import com.stopokhod.app.core.designsystem.components.SwitchRow
+import com.stopokhod.app.core.designsystem.components.TaggedSnackbarHost
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatTimestamp
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
-import com.stopokhod.app.core.model.StepDay
 import java.util.Locale
 
 @Composable
@@ -91,7 +94,6 @@ fun SettingsRoute(
         onBack = onBack,
         onAppIconSelect = viewModel::setAppIcon,
         onLanguageSelect = viewModel::setAppLanguage,
-        onSetTodaySteps = viewModel::setTodaySteps,
         onCrashReportsOptOutChange = viewModel::setCrashReportsOptOut,
         onAnalyticsOptInChange = viewModel::setAnalyticsOptIn,
         onClearCrashReport = viewModel::clearCrashReport,
@@ -113,7 +115,6 @@ fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
     onAppIconSelect: (AppIcon) -> Unit,
-    onSetTodaySteps: (Int) -> Unit,
     onLanguageSelect: (AppLanguage) -> Unit = {},
     onCrashReportsOptOutChange: (Boolean) -> Unit = {},
     onAnalyticsOptInChange: (Boolean) -> Unit = {},
@@ -132,105 +133,66 @@ fun SettingsScreen(
     val locale = currentLocale()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val pendingImport = state.pendingImport
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveError = stringResource(R.string.settings_save_error)
+    LaunchedEffect(state.saveFailed) {
+        if (state.saveFailed) snackbarHostState.showSnackbar(saveError)
+    }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .testTag("settings_screen")
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-    ) {
-        ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
+    Scaffold(
+        snackbarHost = { TaggedSnackbarHost(snackbarHostState, tag = "settings_save_error") },
+    ) { innerPadding ->
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .testTag("settings_screen")
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dimensions.screenHorizontal)
+                    .padding(bottom = Spacing.xxl),
+        ) {
+            ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
 
-        if (state.saveFailed) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.settings_save_error),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+            Spacer(Modifier.height(Spacing.xs))
+
+            GroupHeader(stringResource(R.string.settings_group_appearance))
+            LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
+            Spacer(Modifier.height(Spacing.md))
+            IconSection(state = state, onAppIconSelect = onAppIconSelect)
+
+            Spacer(Modifier.height(Spacing.xl))
+
+            GroupHeader(stringResource(R.string.settings_group_data))
+            HealthConnectSection(onOpenHealthConnect = onOpenHealthConnect)
+            Spacer(Modifier.height(Spacing.md))
+            DataSection(
+                state = state,
+                onExportCsv = onExportCsv,
+                onImportCsv = onImportCsv,
+                onDeleteAllData = { confirmDelete = true },
+            )
+
+            Spacer(Modifier.height(Spacing.xl))
+
+            MapSettingsSection(
+                state = state,
+                onMapProviderSelect = onMapProviderSelect,
+                onRouteDetailSelect = onRouteDetailSelect,
+                onCartoApiKeyChange = onCartoApiKeyChange,
+                onGoogleApiKeyChange = onGoogleApiKeyChange,
+            )
+
+            Spacer(Modifier.height(Spacing.lg))
+
+            DiagnosticsSection(
+                state = state,
+                locale = locale,
+                onCrashReportsOptOutChange = onCrashReportsOptOutChange,
+                onAnalyticsOptInChange = onAnalyticsOptInChange,
+                onClearCrashReport = onClearCrashReport,
             )
         }
-
-        Spacer(Modifier.height(8.dp))
-
-        LanguageSection(state = state, onLanguageSelect = onLanguageSelect)
-
-        Spacer(Modifier.height(16.dp))
-
-        MapSettingsSection(
-            state = state,
-            onMapProviderSelect = onMapProviderSelect,
-            onRouteDetailSelect = onRouteDetailSelect,
-            onCartoApiKeyChange = onCartoApiKeyChange,
-            onGoogleApiKeyChange = onGoogleApiKeyChange,
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        SectionCard(title = stringResource(R.string.settings_section_icon)) {
-            SectionDescription(
-                text = stringResource(R.string.settings_icon_desc),
-                modifier = Modifier.testTag("settings_icon_desc"),
-            )
-            Spacer(Modifier.height(12.dp))
-            AppIcon.entries.chunked(2).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    row.forEach { icon ->
-                        IconOption(
-                            icon = icon,
-                            selected = state.appIcon == icon,
-                            onSelect = { onAppIconSelect(icon) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            if (state.iconChangeFailed) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.settings_icon_error),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        HealthConnectSection(onOpenHealthConnect = onOpenHealthConnect)
-
-        Spacer(Modifier.height(16.dp))
-
-        TodayStepsSection(
-            todaySteps = state.todaySteps,
-            locale = locale,
-            onConfirm = onSetTodaySteps,
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        DataSection(
-            state = state,
-            onExportCsv = onExportCsv,
-            onDeleteAllData = { confirmDelete = true },
-            onImportCsv = onImportCsv,
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        DiagnosticsSection(
-            state = state,
-            locale = locale,
-            onCrashReportsOptOutChange = onCrashReportsOptOutChange,
-            onAnalyticsOptInChange = onAnalyticsOptInChange,
-            onClearCrashReport = onClearCrashReport,
-        )
     }
 
     if (pendingImport != null) {
@@ -287,6 +249,16 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun GroupHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = Spacing.xs, top = Spacing.sm, bottom = Spacing.xs),
+    )
+}
+
+@Composable
 private fun LanguageSection(
     state: SettingsUiState,
     onLanguageSelect: (AppLanguage) -> Unit,
@@ -295,7 +267,7 @@ private fun LanguageSection(
         title = stringResource(R.string.settings_section_language),
         modifier = Modifier.testTag("settings_language"),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             AppLanguage.entries.forEach { language ->
                 FilterChip(
                     selected = state.appLanguage == language,
@@ -306,7 +278,7 @@ private fun LanguageSection(
             }
         }
         if (state.languageChangeFailed) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.xs))
             Text(
                 text = stringResource(R.string.settings_language_error),
                 style = MaterialTheme.typography.bodySmall,
@@ -318,147 +290,40 @@ private fun LanguageSection(
 }
 
 @Composable
-private fun TodayStepsSection(
-    todaySteps: Int,
-    locale: Locale,
-    onConfirm: (Int) -> Unit,
+private fun IconSection(
+    state: SettingsUiState,
+    onAppIconSelect: (AppIcon) -> Unit,
 ) {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var input by rememberSaveable { mutableStateOf("") }
-
-    SectionCard(
-        title = stringResource(R.string.settings_section_today_steps),
-        modifier = Modifier.testTag("settings_today_steps"),
-    ) {
+    SectionCard(title = stringResource(R.string.settings_section_icon)) {
         SectionDescription(
-            text = stringResource(R.string.settings_today_steps_desc),
-            modifier = Modifier.testTag("settings_today_steps_desc"),
+            text = stringResource(R.string.settings_icon_desc),
+            modifier = Modifier.testTag("settings_icon_desc"),
         )
-        Spacer(Modifier.height(12.dp))
-        if (editing) {
-            TodayStepsEditor(
-                input = input,
-                onInputChange = { input = it },
-                locale = locale,
-                onCancel = { editing = false },
-                onConfirm = { steps ->
-                    editing = false
-                    onConfirm(steps)
-                },
-            )
-        } else {
-            TodayStepsSummary(
-                todaySteps = todaySteps,
-                locale = locale,
-                onEdit = {
-                    input = todaySteps.toString()
-                    editing = true
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun TodayStepsSummary(
-    todaySteps: Int,
-    locale: Locale,
-    onEdit: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.settings_today_steps_current),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = formatInt(todaySteps, locale),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.testTag("settings_today_steps_value"),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        OutlinedButton(
-            onClick = onEdit,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_edit_today"),
-        ) {
-            Text(stringResource(R.string.action_edit))
-        }
-    }
-}
-
-@Composable
-private fun TodayStepsEditor(
-    input: String,
-    onInputChange: (String) -> Unit,
-    locale: Locale,
-    onCancel: () -> Unit,
-    onConfirm: (Int) -> Unit,
-) {
-    val parsed = input.toIntOrNull()
-    val error =
-        when {
-            input.isEmpty() -> {
-                stringResource(R.string.settings_today_steps_error_empty)
-            }
-
-            parsed == null || parsed > StepDay.MAX_STEPS_PER_DAY -> {
-                stringResource(
-                    R.string.settings_today_steps_error_range,
-                    formatInt(StepDay.MAX_STEPS_PER_DAY, locale),
-                )
-            }
-
-            else -> {
-                null
-            }
-        }
-
-    OutlinedTextField(
-        value = input,
-        onValueChange = { value -> onInputChange(value.filter(Char::isDigit).take(MAX_STEP_INPUT_DIGITS)) },
-        label = { Text(stringResource(R.string.settings_today_steps_input_label)) },
-        singleLine = true,
-        isError = error != null,
-        supportingText =
-            error?.let { message ->
-                {
-                    Text(
-                        text = message,
-                        modifier = Modifier.testTag("settings_today_steps_error"),
+        Spacer(Modifier.height(Spacing.md))
+        AppIcon.entries.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                row.forEach { icon ->
+                    IconOption(
+                        icon = icon,
+                        selected = state.appIcon == icon,
+                        onSelect = { onAppIconSelect(icon) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
-            },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().testTag("settings_today_steps_input"),
-    )
-    Spacer(Modifier.height(8.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        TextButton(
-            onClick = onCancel,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_today_steps_cancel"),
-        ) {
-            Text(stringResource(R.string.action_cancel))
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
-        Spacer(Modifier.width(8.dp))
-        Button(
-            onClick = {
-                val steps = parsed?.takeIf { it in 0..StepDay.MAX_STEPS_PER_DAY }
-                if (steps != null) onConfirm(steps)
-            },
-            enabled = error == null,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("settings_today_steps_save"),
-        ) {
-            Text(stringResource(R.string.action_save))
+        if (state.iconChangeFailed) {
+            Spacer(Modifier.height(Spacing.sm))
+            Text(
+                text = stringResource(R.string.settings_icon_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("settings_icon_error"),
+            )
         }
     }
 }
@@ -467,8 +332,8 @@ private fun TodayStepsEditor(
 private fun DataSection(
     state: SettingsUiState,
     onExportCsv: () -> Unit,
-    onDeleteAllData: () -> Unit,
     onImportCsv: () -> Unit,
+    onDeleteAllData: () -> Unit,
 ) {
     SectionCard(
         title = stringResource(R.string.settings_section_data),
@@ -478,54 +343,50 @@ private fun DataSection(
             text = stringResource(R.string.settings_data_desc),
             modifier = Modifier.testTag("settings_data_desc"),
         )
-        Spacer(Modifier.height(12.dp))
-        DataActionsRow(
-            onExportCsv = onExportCsv,
-            onImportCsv = onImportCsv,
-            onDeleteAllData = onDeleteAllData,
+        Spacer(Modifier.height(Spacing.xs))
+        ActionRow(
+            title = stringResource(R.string.action_export_csv),
+            onClick = onExportCsv,
+            showChevron = false,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_export_csv),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            modifier = Modifier.testTag("settings_export_csv"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        ActionRow(
+            title = stringResource(R.string.action_import_csv),
+            onClick = onImportCsv,
+            showChevron = false,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_import_csv),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            modifier = Modifier.testTag("settings_import_csv"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        ActionRow(
+            title = stringResource(R.string.action_delete_all_data),
+            onClick = onDeleteAllData,
+            danger = true,
+            showChevron = false,
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            modifier = Modifier.testTag("settings_delete_all"),
         )
         DataActionMessages(action = state.dataAction)
-    }
-}
-
-@Composable
-private fun DataActionsRow(
-    onExportCsv: () -> Unit,
-    onImportCsv: () -> Unit,
-    onDeleteAllData: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FilledTonalIconButton(
-            onClick = onExportCsv,
-            modifier = Modifier.testTag("settings_export_csv"),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_export_csv),
-                contentDescription = stringResource(R.string.action_export_csv),
-            )
-        }
-        FilledTonalIconButton(
-            onClick = onImportCsv,
-            modifier = Modifier.testTag("settings_import_csv"),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_import_csv),
-                contentDescription = stringResource(R.string.action_import_csv),
-            )
-        }
-        FilledTonalIconButton(
-            onClick = onDeleteAllData,
-            modifier = Modifier.testTag("settings_delete_all"),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.action_delete_all_data),
-                tint = MaterialTheme.colorScheme.error,
-            )
-        }
     }
 }
 
@@ -585,10 +446,15 @@ private fun HealthConnectSection(onOpenHealthConnect: () -> Unit) {
             text = stringResource(R.string.settings_health_connect_desc),
             modifier = Modifier.testTag("settings_health_connect_desc"),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         OutlinedButton(
             onClick = onOpenHealthConnect,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_health_connect"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(
+                        min = Dimensions.touchTarget,
+                    ).testTag("settings_health_connect"),
         ) {
             Text(stringResource(R.string.action_open_health_connect))
         }
@@ -601,7 +467,7 @@ private fun DataActionMessage(
     color: Color,
     testTag: String,
 ) {
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Spacing.xs + Spacing.xxs))
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
@@ -626,8 +492,8 @@ private fun IconOption(
             modifier
                 .clip(MaterialTheme.shapes.medium)
                 .clickable(onClick = onSelect)
-                .heightIn(min = 48.dp)
-                .padding(vertical = 10.dp)
+                .heightIn(min = Dimensions.touchTarget)
+                .padding(vertical = Spacing.sm)
                 .testTag("settings_icon_${icon.name}"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -649,7 +515,7 @@ private fun IconOption(
                         .clip(CircleShape),
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Spacing.xs + Spacing.xxs))
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
@@ -662,7 +528,7 @@ private fun IconOption(
 @Composable
 private fun DiagnosticsSection(
     state: SettingsUiState,
-    locale: java.util.Locale,
+    locale: Locale,
     onCrashReportsOptOutChange: (Boolean) -> Unit,
     onAnalyticsOptInChange: (Boolean) -> Unit,
     onClearCrashReport: () -> Unit,
@@ -675,15 +541,15 @@ private fun DiagnosticsSection(
             text = stringResource(R.string.settings_privacy_summary),
             modifier = Modifier.testTag("settings_privacy_summary"),
         )
-        Spacer(Modifier.height(8.dp))
-        ToggleRow(
+        Spacer(Modifier.height(Spacing.sm))
+        SwitchRow(
             title = stringResource(R.string.settings_crash_reports_title),
             description = stringResource(R.string.settings_crash_reports_desc),
             checked = !state.crashReportsOptOut,
             onCheckedChange = { checked -> onCrashReportsOptOutChange(!checked) },
             testTag = "settings_crash_reports",
         )
-        ToggleRow(
+        SwitchRow(
             title = stringResource(R.string.settings_analytics_title),
             description = stringResource(R.string.settings_analytics_desc),
             checked = state.analyticsOptIn,
@@ -699,10 +565,10 @@ private fun DiagnosticsSection(
 @Composable
 private fun CrashReportBlock(
     report: com.stopokhod.app.core.data.diagnostics.CrashReport,
-    locale: java.util.Locale,
+    locale: Locale,
     onClearCrashReport: () -> Unit,
 ) {
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Spacing.md))
     val component =
         stringResource(
             if (report.component == CrashComponent.SERVICE) {
@@ -716,7 +582,7 @@ private fun CrashReportBlock(
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("settings_crash_title"),
     )
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Spacing.xs))
     Text(
         text =
             stringResource(
@@ -728,7 +594,7 @@ private fun CrashReportBlock(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     SelectionContainer {
         Text(
             text = report.format(),
@@ -739,46 +605,16 @@ private fun CrashReportBlock(
             modifier = Modifier.testTag("settings_crash_report"),
         )
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     OutlinedButton(
         onClick = onClearCrashReport,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_crash_clear"),
-    ) {
-        Text(stringResource(R.string.settings_crash_clear))
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    testTag: String,
-) {
-    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(vertical = 6.dp)
-                .testTag(testTag),
-        verticalAlignment = Alignment.CenterVertically,
+                .heightIn(min = Dimensions.touchTarget)
+                .testTag("settings_crash_clear"),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.testTag("${testTag}_toggle"),
-        )
+        Text(stringResource(R.string.settings_crash_clear))
     }
 }
 
@@ -786,4 +622,3 @@ private const val MAX_CRASH_REPORT_LINES = 12
 private val IMPORT_MIME_TYPES = arrayOf("text/*", "application/csv", "application/vnd.ms-excel")
 
 private const val CSV_MIME_TYPE = "text/csv"
-private val MAX_STEP_INPUT_DIGITS = StepDay.MAX_STEPS_PER_DAY.toString().length

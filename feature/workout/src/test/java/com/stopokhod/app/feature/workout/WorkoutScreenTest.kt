@@ -279,11 +279,13 @@ class WorkoutScreenTest {
         rule.onNodeWithTag("workout_time").assertTextEquals("20:45")
         rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_lap_button"))
         rule.onNodeWithTag("workout_lap_button").performClick()
-        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_pause_button"))
-        rule.onNodeWithTag("workout_pause_button").performClick()
+        // Pause and finish stay pinned at the bottom without scrolling.
+        rule.onNodeWithTag("workout_pause_button").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("workout_finish_button").assertIsDisplayed()
         assertEquals(1, lapped)
         assertEquals(1, paused)
         assertEquals(0, resumed)
+        rule.onNodeWithText("87 m/min").assertDoesNotExist()
     }
 
     @Test
@@ -303,7 +305,6 @@ class WorkoutScreenTest {
     fun `finish asks for confirmation before ending the workout`() {
         setState(WorkoutUiState(active = active(paused = true, kind = WorkoutKind.FREE)))
 
-        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_finish_button"))
         rule.onNodeWithTag("workout_finish_button").performClick()
         assertEquals(0, finished)
         rule.onNodeWithTag("workout_finish_confirm").performClick()
@@ -332,6 +333,7 @@ class WorkoutScreenTest {
         }
 
         rule.onNodeWithText("4.62 km/h").assertIsDisplayed()
+        rule.onNodeWithTag("workout_detail").performScrollToNode(hasTestTag("workout_speed_unit_spm"))
         rule.onNodeWithTag("workout_speed_unit_spm").performClick()
 
         rule.onNodeWithText("4.62 km/h").assertDoesNotExist()

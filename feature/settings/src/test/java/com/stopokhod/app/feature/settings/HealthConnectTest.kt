@@ -331,7 +331,7 @@ class HealthConnectScreenTest {
         )
 
         rule.onNodeWithTag("health_connect_screen").assertIsDisplayed()
-        rule.onNodeWithTag("hc_enable").performClick()
+        rule.onNodeWithTag("hc_sync").performClick()
         assertEquals(1, enabled)
         rule.onNodeWithTag("hc_import").assertDoesNotExist()
     }
@@ -349,12 +349,11 @@ class HealthConnectScreenTest {
 
         rule.onNodeWithTag("hc_import").performClick()
         rule.onNodeWithTag("hc_export").performClick()
-        rule.onNodeWithTag("hc_disable").performClick()
+        rule.onNodeWithTag("hc_sync").performClick()
 
         assertEquals(1, imports)
         assertEquals(1, exports)
         assertEquals(1, disabled)
-        rule.onNodeWithTag("hc_enable").assertDoesNotExist()
     }
 
     @Test
@@ -370,7 +369,7 @@ class HealthConnectScreenTest {
         rule
             .onNodeWithText(context.getString(R.string.hc_status_unavailable))
             .assertIsDisplayed()
-        rule.onNodeWithTag("hc_enable").assertIsNotEnabled()
+        rule.onNodeWithTag("hc_sync").assertIsNotEnabled()
     }
 
     @Test

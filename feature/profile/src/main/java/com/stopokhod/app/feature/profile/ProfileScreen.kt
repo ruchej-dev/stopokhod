@@ -9,30 +9,38 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stopokhod.app.core.data.settings.SettingsSpec
+import com.stopokhod.app.core.designsystem.components.ActionRow
+import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
+import com.stopokhod.app.core.designsystem.components.TaggedSnackbarHost
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 
 @Composable
 fun ProfileRoute(
     onOpenInfo: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenCalibration: () -> Unit,
-    onOpenDebug: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -41,7 +49,6 @@ fun ProfileRoute(
         onOpenInfo = onOpenInfo,
         onOpenSettings = onOpenSettings,
         onOpenCalibration = onOpenCalibration,
-        onOpenDebug = onOpenDebug,
         onGoalChange = viewModel::setGoal,
         onStepLengthChange = viewModel::setStepLength,
         onWeightChange = viewModel::setWeight,
@@ -55,115 +62,131 @@ fun ProfileScreen(
     onOpenInfo: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenCalibration: () -> Unit = {},
-    onOpenDebug: () -> Unit = {},
     onGoalChange: (Int) -> Unit = {},
     onStepLengthChange: (Float) -> Unit = {},
     onWeightChange: (Float) -> Unit = {},
     onSensitivityChange: (Int) -> Unit = {},
 ) {
     val locale = currentLocale()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveError = stringResource(R.string.profile_save_error)
+    LaunchedEffect(state.saveFailed) {
+        if (state.saveFailed) snackbarHostState.showSnackbar(saveError)
+    }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .testTag("profile_screen")
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-    ) {
-        ScreenHeader(
-            title = stringResource(R.string.profile_title),
-            onInfo = onOpenInfo,
-            onInfoLongClick = onOpenDebug,
-            onSettings = onOpenSettings,
-        )
+    Scaffold(
+        snackbarHost = { TaggedSnackbarHost(snackbarHostState, tag = "profile_save_error") },
+    ) { innerPadding ->
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .testTag("profile_screen")
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dimensions.screenHorizontal)
+                    .padding(bottom = Spacing.xxl),
+        ) {
+            ScreenHeader(title = stringResource(R.string.profile_title))
 
-        if (state.saveFailed) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.profile_save_error),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("profile_save_error"),
-            )
-        }
+            Spacer(Modifier.height(Spacing.sm))
 
-        Spacer(Modifier.height(8.dp))
+            SectionCard(title = stringResource(R.string.profile_section_goal)) {
+                SettingSlider(
+                    title = stringResource(R.string.profile_goal_title),
+                    value = state.goal.steps.toFloat(),
+                    spec = SettingsSpec.goal,
+                    format = { formatInt(it.toInt(), locale) },
+                    onValueChange = { onGoalChange(it.toInt()) },
+                    description = stringResource(R.string.profile_goal_desc),
+                    testTag = "profile_goal",
+                )
 
-        SectionCard(title = stringResource(R.string.profile_section_goal)) {
-            SettingSlider(
-                title = stringResource(R.string.profile_goal_title),
-                value = state.goal.steps.toFloat(),
-                spec = SettingsSpec.goal,
-                format = { formatInt(it.toInt(), locale) },
-                onValueChange = { onGoalChange(it.toInt()) },
-                description = stringResource(R.string.profile_goal_desc),
-                testTag = "profile_goal",
-            )
+                Spacer(Modifier.height(Spacing.sm))
 
-            Spacer(Modifier.height(8.dp))
+                SettingSlider(
+                    title = stringResource(R.string.profile_step_length_title),
+                    value = state.stepLength.centimeters,
+                    spec = SettingsSpec.stepLength,
+                    format = { formatDecimal(it, locale, decimals = SettingsSpec.stepLength.decimals) },
+                    onValueChange = onStepLengthChange,
+                    description = stringResource(R.string.profile_step_length_desc),
+                    testTag = "profile_step_length",
+                )
 
-            SettingSlider(
-                title = stringResource(R.string.profile_step_length_title),
-                value = state.stepLength.centimeters,
-                spec = SettingsSpec.stepLength,
-                format = { formatDecimal(it, locale, decimals = SettingsSpec.stepLength.decimals) },
-                onValueChange = onStepLengthChange,
-                description = stringResource(R.string.profile_step_length_desc),
-                testTag = "profile_step_length",
-            )
+                Spacer(Modifier.height(Spacing.sm))
 
-            Spacer(Modifier.height(8.dp))
+                SettingSlider(
+                    title = stringResource(R.string.profile_weight_title),
+                    value = state.weight.kilograms,
+                    spec = SettingsSpec.weight,
+                    format = { formatDecimal(it, locale, decimals = SettingsSpec.weight.decimals) },
+                    onValueChange = onWeightChange,
+                    description = stringResource(R.string.profile_weight_desc),
+                    testTag = "profile_weight",
+                )
 
-            OutlinedButton(
-                onClick = onOpenCalibration,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("profile_calibration_button"),
-            ) {
-                Text(stringResource(R.string.profile_calibration_button))
+                Spacer(Modifier.height(Spacing.md))
+
+                OutlinedButton(
+                    onClick = onOpenCalibration,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimensions.touchTarget)
+                            .testTag("profile_calibration_button"),
+                ) {
+                    Text(stringResource(R.string.profile_calibration_button))
+                }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.lg))
 
-            SettingSlider(
-                title = stringResource(R.string.profile_weight_title),
-                value = state.weight.kilograms,
-                spec = SettingsSpec.weight,
-                format = { formatDecimal(it, locale, decimals = SettingsSpec.weight.decimals) },
-                onValueChange = onWeightChange,
-                description = stringResource(R.string.profile_weight_desc),
-                testTag = "profile_weight",
-            )
-        }
+            CollapsibleSectionCard(
+                title = stringResource(R.string.profile_section_sensitivity),
+                testTag = "profile_sensitivity_section",
+                initiallyExpanded = false,
+            ) {
+                SettingSlider(
+                    title = stringResource(R.string.profile_sensitivity_level),
+                    value = state.sensitivity.value.toFloat(),
+                    spec = SettingsSpec.sensitivity,
+                    format = { formatInt(it.toInt(), locale) },
+                    onValueChange = { onSensitivityChange(it.toInt()) },
+                    description = null,
+                    testTag = "profile_sensitivity",
+                )
+                Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    text = stringResource(state.sensitivity.band().descriptionRes()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                Text(
+                    text = stringResource(R.string.profile_sensitivity_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-        Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Spacing.lg))
 
-        SectionCard(title = stringResource(R.string.profile_section_sensitivity)) {
-            SettingSlider(
-                title = stringResource(R.string.profile_sensitivity_level),
-                value = state.sensitivity.value.toFloat(),
-                spec = SettingsSpec.sensitivity,
-                format = { formatInt(it.toInt(), locale) },
-                onValueChange = { onSensitivityChange(it.toInt()) },
-                description = null,
-                testTag = "profile_sensitivity",
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(state.sensitivity.band().descriptionRes()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.profile_sensitivity_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SectionCard(title = stringResource(R.string.profile_section_more)) {
+                ActionRow(
+                    title = stringResource(R.string.profile_open_settings),
+                    description = stringResource(R.string.profile_open_settings_desc),
+                    onClick = onOpenSettings,
+                    modifier = Modifier.testTag("profile_open_settings"),
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ActionRow(
+                    title = stringResource(R.string.profile_open_info),
+                    description = stringResource(R.string.profile_open_info_desc),
+                    onClick = onOpenInfo,
+                    modifier = Modifier.testTag("profile_open_info"),
+                )
+            }
         }
     }
 }

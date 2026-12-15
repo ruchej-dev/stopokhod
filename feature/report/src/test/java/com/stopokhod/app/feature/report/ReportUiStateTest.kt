@@ -6,12 +6,12 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepReport
 import com.stopokhod.app.core.model.Weight
-import com.stopokhod.app.core.model.WorkoutSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 
 class ReportUiStateTest {
     private val today = LocalDate.of(2024, 5, 15)
@@ -32,24 +32,6 @@ class ReportUiStateTest {
         weekAverage = if (week.isEmpty()) 0 else week.sumOf { it.steps } / week.size,
         bestDay = week.maxByOrNull { it.steps }?.takeIf { it.steps > 0 },
     )
-
-    @Test
-    fun `average cadence is weighted by workout duration`() {
-        val sessions =
-            listOf(
-                workoutSession(steps = 600, durationMs = 300_000L),
-                workoutSession(steps = 300, durationMs = 180_000L),
-            )
-
-        assertEquals(112, averageCadenceSpm(sessions))
-        assertEquals(120, averageCadenceSpm(listOf(workoutSession(steps = 600, durationMs = 300_000L))))
-    }
-
-    @Test
-    fun `average cadence is null without timed workouts`() {
-        assertNull(averageCadenceSpm(emptyList()))
-        assertNull(averageCadenceSpm(listOf(workoutSession(steps = 100, durationMs = 0L))))
-    }
 
     @Test
     fun `the week is scaled against the goal when every day is below it`() {
@@ -178,7 +160,11 @@ class ReportUiStateTest {
                 day(daysAgo.toLong(), steps)
             }
 
-        val state = report(week = month.takeLast(7), month = month).toUiState(goal, Weight.Default, StepLength.Default)
+        val state =
+            report(
+                week = month.takeLast(7),
+                month = month,
+            ).toUiState(goal, Weight.Default, StepLength.Default, locale = Locale.UK)
 
         assertEquals(0, state.calendar.size % 7)
         val leading =
@@ -205,20 +191,36 @@ class ReportUiStateTest {
         assertTrue(state.calendar.isEmpty())
     }
 
-    private fun workoutSession(
-        steps: Int,
-        durationMs: Long,
-    ) = WorkoutSession(
-        startedAtEpochMs = 1_000L,
-        endedAtEpochMs = 1_000L + durationMs,
-        activeDurationMs = durationMs,
-        steps = steps,
-        distanceMeters = 400f,
-        averageSpeedKmh = 5f,
-        maxSpeedKmh = 6f,
-        stepLengthCm = 75f,
-        source = null,
-    )
+    @Test
+    fun `the week chart carries the goal line height`() {
+        val week = listOf(day(0, 20_000))
+
+        val state = report(week).toUiState(goal, Weight.Default, StepLength.Default)
+
+        assertEquals(0.5f, state.goalFraction, TOLERANCE)
+    }
+
+    @Test
+    fun `the goal line sits at the top when every day is below the goal`() {
+        val state = report(week = listOf(day(0, 5_000))).toUiState(goal, Weight.Default, StepLength.Default)
+
+        assertEquals(1f, state.goalFraction, TOLERANCE)
+    }
+
+    @Test
+    fun `the weekday order follows the locale first day`() {
+        val monday =
+            report(
+                week = listOf(day(0, 1_000)),
+            ).toUiState(goal, Weight.Default, StepLength.Default, locale = Locale.UK)
+        val sunday =
+            report(
+                week = listOf(day(0, 1_000)),
+            ).toUiState(goal, Weight.Default, StepLength.Default, locale = Locale.US)
+
+        assertEquals(java.time.DayOfWeek.MONDAY, monday.weekdayOrder.first())
+        assertEquals(java.time.DayOfWeek.SUNDAY, sunday.weekdayOrder.first())
+    }
 
     private companion object {
         const val TOLERANCE = 0.0001f

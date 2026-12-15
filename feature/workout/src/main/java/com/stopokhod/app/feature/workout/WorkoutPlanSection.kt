@@ -16,7 +16,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,8 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.stopokhod.app.core.designsystem.components.SwitchRow
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutPlanSpec
 
@@ -42,7 +43,7 @@ internal fun WorkoutPlanSection(
         text = stringResource(R.string.workout_kind_title),
         style = MaterialTheme.typography.titleSmall,
     )
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Spacing.xs))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = state.kind == WorkoutKind.FREE,
@@ -57,7 +58,7 @@ internal fun WorkoutPlanSection(
             modifier = Modifier.testTag("workout_mode_laps"),
         )
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     if (state.kind == WorkoutKind.LAPS) {
         LapsPlanFields(state = state, planActions = planActions)
     } else {
@@ -79,7 +80,7 @@ private fun LapsPlanFields(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -102,7 +103,7 @@ private fun LapsPlanFields(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     AutoLapRow(checked = state.autoLap, onAutoLapChange = planActions.onAutoLapChange)
 }
 
@@ -144,22 +145,12 @@ private fun AutoLapRow(
     checked: Boolean,
     onAutoLapChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.workout_auto_lap_label),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(
-            checked = checked,
-            onCheckedChange = onAutoLapChange,
-            modifier = Modifier.testTag("workout_auto_lap_switch"),
-        )
-    }
+    SwitchRow(
+        title = stringResource(R.string.workout_auto_lap_label),
+        checked = checked,
+        onCheckedChange = onAutoLapChange,
+        testTag = "workout_auto_lap_switch",
+    )
 }
 
 @Composable
@@ -204,22 +195,12 @@ internal fun RouteOptions(
     onRequestLocation: () -> Unit,
     onOpenLocationSettings: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.workout_route_label),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(
-            checked = state.recordRoute,
-            onCheckedChange = planActions.onRecordRouteChange,
-            modifier = Modifier.testTag("workout_record_route_switch"),
-        )
-    }
+    SwitchRow(
+        title = stringResource(R.string.workout_route_label),
+        checked = state.recordRoute,
+        onCheckedChange = planActions.onRecordRouteChange,
+        testTag = "workout_record_route_switch",
+    )
     if (!state.recordRoute) return
     Text(
         text = stringResource(R.string.workout_route_hint),
@@ -297,25 +278,12 @@ private fun GpsDistanceSwitch(
     state: WorkoutUiState,
     onUseGpsDistanceChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.workout_gps_distance_label),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(
-            checked = state.useGpsDistance,
-            onCheckedChange = onUseGpsDistanceChange,
-            modifier = Modifier.testTag("workout_gps_distance_switch"),
-        )
-    }
-    Text(
-        text = stringResource(R.string.workout_gps_distance_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Spacer(Modifier.height(Spacing.sm))
+    SwitchRow(
+        title = stringResource(R.string.workout_gps_distance_label),
+        checked = state.useGpsDistance,
+        onCheckedChange = onUseGpsDistanceChange,
+        description = stringResource(R.string.workout_gps_distance_hint),
+        testTag = "workout_gps_distance_switch",
     )
 }

@@ -9,13 +9,11 @@
     <string name="info_has_step_detector">Step detector</string>
     <string name="info_has_accelerometer">Accelerometer</string>
     <string name="info_has_significant_motion">Significant motion sensor</string>
-    <string name="info_has_gyroscope">Gyroscope</string>
-    <string name="info_has_heart_rate">Heart rate sensor</string>
     <string name="info_sensor_info">Step sensor: %1$s (%2$s)</string>
-    <string name="info_unused_sensors_note">On phones without a step counter or step detector, the significant motion sensor wakes the accelerometer after rest so counting uses less battery. Gyroscope and heart rate sensors are detected but not used yet.</string>
-    <string name="info_tracking_off_desc">Step counting is not running. Start it on the Today screen.</string>
-    <string name="info_history_note">Steps taken before the app starts counting on a new day cannot be recovered: Android does not report them retroactively.</string>
-    <string name="info_battery_note">Battery savers on some phones (Xiaomi, Huawei, Samsung and others) may stop background counting during Doze. If steps stop appearing, open the battery settings and allow Stopokhod to run in the background: disable battery optimisation for the app and enable background or autostart activity if your phone has such a switch.</string>
+    <string name="info_unused_sensors_note">On phones without a step counter or step detector, the significant motion sensor wakes the accelerometer after rest to save battery.</string>
+    <string name="info_tracking_off_desc">Step counting is off. Start it on Today.</string>
+    <string name="info_history_note">Steps taken before counting started today cannot be restored: Android does not report them retroactively.</string>
+    <string name="info_battery_note">Battery savers on some phones (Xiaomi, Huawei, Samsung and others) may stop background counting. If steps stop appearing, allow Stopokhod to run in the background in battery settings.</string>
     <string name="action_open_battery_settings">Open battery settings</string>
     <string name="info_about_version">Version %1$s</string>
     <string name="info_about_update_desc">Updates are checked on GitHub only when you tap the button. Nothing is sent except the request itself.</string>
@@ -60,9 +58,9 @@
     <string name="debug_event_delta">+%1$s steps · today %2$s · motion %3$s</string>
     <string name="debug_event_motion">max %1$s</string>
     <string name="info_section_workout">Workout and route</string>
-    <string name="info_workout_modes">Workout has two kinds: Free estimates distance from steps and step length; Laps takes distance from completed laps of the entered lap length (default 400 m) with an exact lap speed. In Laps mode the app closes laps automatically once the estimated distance reaches the lap length, and the Lap button corrects a lap manually.</string>
-    <string name="info_workout_calibration">Step length calibration: walk a known distance, enter it in meters, repeat at least two rounds and save the median. It affects distance estimates in Free workouts.</string>
-    <string name="info_workout_route">Route recording is optional and enabled by a switch before the workout starts; it needs location access and uses GPS. Points are stored only on this device and shown on the map by the Show route button in the workout details.</string>
-    <string name="info_workout_gps_distance">For a Free workout you can switch distance and speed to GPS: it is usually more accurate, while steps and cadence are still counted. In Laps mode lap distance and speed are always exact from laps and time.</string>
-    <string name="info_workout_map">The route map uses OpenStreetMap and OpenTopoMap without a key, or CARTO and Google Maps with your own API key (Settings → Map explains where to get one). Tiles load over the internet and are cached on the device; without internet the route is drawn without a basemap. On the route screen you can share links, copy them, open the route in Google Maps or Yandex Maps, and save it as a named GPX file for any other map app.</string>
+    <string name="info_workout_modes">Free estimates distance from steps and step length. Laps takes distance from completed laps of the entered length (400 m by default) and gives exact lap speed; the app closes laps automatically and the Lap button corrects one manually.</string>
+    <string name="info_workout_calibration">Step length calibration: walk a known distance, enter it in meters, repeat at least two rounds and save the median. It affects distance in Free workouts.</string>
+    <string name="info_workout_route">Route recording is optional and enabled before a workout; it needs location access and uses GPS. Points stay on this device and are shown by Show route in the workout details.</string>
+    <string name="info_workout_gps_distance">In a Free workout you can switch distance and speed to GPS. In Laps mode, lap distance and speed are exact from laps and time.</string>
+    <string name="info_workout_map">The route map uses OpenStreetMap and OpenTopoMap without a key, or CARTO and Google Maps with your own API key (Settings → Map and route). Tiles load over the internet and are cached; offline the route is drawn without a basemap.</string>
 </resources>

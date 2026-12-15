@@ -1,11 +1,16 @@
 package com.stopokhod.app.feature.settings
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -58,7 +63,6 @@ class SettingsScreenshotTest {
                     state = SettingsUiState(),
                     onBack = {},
                     onAppIconSelect = {},
-                    onSetTodaySteps = {},
                 )
             }
         }
@@ -74,10 +78,10 @@ class SettingsScreenshotTest {
                     state = SettingsUiState(mapProvider = com.stopokhod.app.core.model.MapProvider.CARTO_LIGHT),
                     onBack = {},
                     onAppIconSelect = {},
-                    onSetTodaySteps = {},
                 )
             }
         }
+        rule.onNodeWithTag("settings_map_toggle").performScrollTo().performClick()
         rule.onNodeWithTag("settings_map_api_key_input").performScrollTo()
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("settings_en_light_map_key.png")
@@ -91,7 +95,6 @@ class SettingsScreenshotTest {
                     state = SettingsUiState(analyticsOptIn = true, lastCrash = SAMPLE_CRASH),
                     onBack = {},
                     onAppIconSelect = {},
-                    onSetTodaySteps = {},
                     onCrashReportsOptOutChange = {},
                     onAnalyticsOptInChange = {},
                     onClearCrashReport = {},
@@ -140,6 +143,10 @@ private fun SettingsThemed(
 ) {
     val density = LocalDensity.current.density
     CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-        StopokhodTheme(darkTheme = dark, content = content)
+        StopokhodTheme(darkTheme = dark) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                content()
+            }
+        }
     }
 }

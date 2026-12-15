@@ -2,7 +2,6 @@ package com.stopokhod.app.feature.report
 
 import app.cash.turbine.test
 import com.stopokhod.app.core.data.StepRepository
-import com.stopokhod.app.core.data.WorkoutRepository
 import com.stopokhod.app.core.data.diagnostics.AnalyticsEvent
 import com.stopokhod.app.core.data.diagnostics.AnalyticsTracker
 import com.stopokhod.app.core.data.settings.SettingsRepository
@@ -13,7 +12,6 @@ import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
-import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +32,6 @@ class ReportViewModelTest {
     private val today = LocalDate.of(2024, 5, 15)
     private val steps = FakeReportSteps(today)
     private val settings = FakeReportSettings()
-    private val workouts = FakeReportWorkouts()
     private val analytics = FakeReportAnalytics()
 
     @Before
@@ -57,7 +54,7 @@ class ReportViewModelTest {
                 )
             steps.todayFlow.value = StepDay(today, 2_000)
 
-            ReportViewModel(steps, settings, workouts, analytics).uiState.test {
+            ReportViewModel(steps, settings, analytics).uiState.test {
                 val state = awaitItem()
                 assertEquals(7_000, state.weekTotal)
                 assertEquals(7, state.week.size)
@@ -70,7 +67,7 @@ class ReportViewModelTest {
     fun `a new goal rebuilds the bar scale`() =
         runTest {
             steps.todayFlow.value = StepDay(today, 5_000)
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 assertEquals(0.5f, awaitItem().week.single { it.isToday }.fraction, TOLERANCE)
@@ -85,7 +82,7 @@ class ReportViewModelTest {
     fun `a new weight rebuilds top day calories`() =
         runTest {
             steps.todayFlow.value = StepDay(today, 10_000)
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 assertEquals(263, awaitItem().topDays.first().caloriesKcal)
@@ -99,7 +96,7 @@ class ReportViewModelTest {
     @Test
     fun `an empty history has no best day`() =
         runTest {
-            ReportViewModel(steps, settings, workouts, analytics).uiState.test {
+            ReportViewModel(steps, settings, analytics).uiState.test {
                 val state = awaitItem()
                 assertEquals(0, state.weekTotal)
                 assertNull(state.bestDay)
@@ -112,7 +109,7 @@ class ReportViewModelTest {
         runTest {
             steps.historyFlow.value = listOf(StepDay(today.minusDays(1), 10_000))
             steps.todayFlow.value = StepDay(today, 2_000)
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 assertNull(awaitItem().selectedDay)
@@ -134,7 +131,7 @@ class ReportViewModelTest {
     fun `selected day details follow the live today row and new settings`() =
         runTest {
             steps.todayFlow.value = StepDay(today, 5_000)
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 awaitItem()
@@ -151,38 +148,9 @@ class ReportViewModelTest {
         }
 
     @Test
-    fun `saved workouts feed the average speed in steps per minute`() =
-        runTest {
-            workouts.sessionsFlow.value =
-                listOf(
-                    workoutSession(steps = 600, durationMs = 300_000L),
-                    workoutSession(steps = 300, durationMs = 180_000L),
-                )
-
-            ReportViewModel(steps, settings, workouts, analytics).uiState.test {
-                assertEquals(112, awaitItem().averageCadenceSpm)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `deleting workout history clears the average speed`() =
-        runTest {
-            workouts.sessionsFlow.value = listOf(workoutSession(steps = 600, durationMs = 300_000L))
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
-
-            viewModel.uiState.test {
-                assertEquals(120, awaitItem().averageCadenceSpm)
-                workouts.sessionsFlow.value = emptyList()
-                assertNull(awaitItem().averageCadenceSpm)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
     fun `editing the selected day reaches the step repository`() =
         runTest {
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 awaitItem()
@@ -200,7 +168,7 @@ class ReportViewModelTest {
     fun `a failed day edit is visible in the sheet state until the sheet closes`() =
         runTest {
             steps.failEdit = true
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 awaitItem()
@@ -227,7 +195,7 @@ class ReportViewModelTest {
                     StepDay(today.minusDays(2), 0),
                 )
             steps.todayFlow.value = StepDay(today, 2_000)
-            val viewModel = ReportViewModel(steps, settings, workouts, analytics)
+            val viewModel = ReportViewModel(steps, settings, analytics)
 
             viewModel.uiState.test {
                 val hidden = awaitItem().visibleMonth
@@ -249,36 +217,10 @@ class ReportViewModelTest {
     @Test
     fun `opening the report emits the analytics event`() =
         runTest {
-            ReportViewModel(steps, settings, workouts, analytics)
+            ReportViewModel(steps, settings, analytics)
 
             assertEquals(listOf(AnalyticsEvent.REPORT_OPENED), analytics.events)
         }
-
-    private fun workoutSession(
-        steps: Int,
-        durationMs: Long,
-    ) = WorkoutSession(
-        startedAtEpochMs = 1_000L,
-        endedAtEpochMs = 1_000L + durationMs,
-        activeDurationMs = durationMs,
-        steps = steps,
-        distanceMeters = 400f,
-        averageSpeedKmh = 5f,
-        maxSpeedKmh = 6f,
-        stepLengthCm = 75f,
-        source = null,
-    )
-
-    private class FakeReportWorkouts : WorkoutRepository {
-        val sessionsFlow = MutableStateFlow<List<WorkoutSession>>(emptyList())
-        override val sessions: StateFlow<List<WorkoutSession>> = sessionsFlow
-
-        override suspend fun save(session: WorkoutSession): Result<Long> = Result.success(1L)
-
-        override suspend fun delete(id: Long): Result<Unit> = Result.success(Unit)
-
-        override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
-    }
 
     private class FakeReportAnalytics : AnalyticsTracker {
         val events = mutableListOf<AnalyticsEvent>()

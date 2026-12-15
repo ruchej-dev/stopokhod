@@ -15,6 +15,7 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,8 +34,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.stopokhod.app.core.designsystem.components.SectionCard
+import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
 import com.stopokhod.app.core.designsystem.components.SectionDescription
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
 
@@ -42,7 +45,7 @@ private const val CARTO_KEY_URL = "https://carto.com/basemaps/apikey/"
 private const val GOOGLE_KEY_URL = "https://developers.google.com/maps/documentation/tile/get-api-key"
 private const val MAX_API_KEY_LENGTH = 200
 
-/** "Map" and "Route recording" sections of the settings screen. */
+/** Collapsible "Map and route" section of the settings screen. */
 @Composable
 internal fun MapSettingsSection(
     state: SettingsUiState,
@@ -51,18 +54,19 @@ internal fun MapSettingsSection(
     onCartoApiKeyChange: (String) -> Unit = {},
     onGoogleApiKeyChange: (String) -> Unit = {},
 ) {
-    SectionCard(
-        title = stringResource(R.string.settings_section_map),
-        modifier = Modifier.testTag("settings_map"),
+    CollapsibleSectionCard(
+        title = stringResource(R.string.settings_section_map_route),
+        testTag = "settings_map",
+        initiallyExpanded = false,
     ) {
         SectionDescription(
             text = stringResource(R.string.settings_map_desc),
             modifier = Modifier.testTag("settings_map_desc"),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         MapProviderDropdown(selected = state.mapProvider, onSelect = onMapProviderSelect)
         if (state.mapProvider.requiresApiKey) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             MapApiKeyField(
                 provider = state.mapProvider,
                 storedKey =
@@ -80,24 +84,28 @@ internal fun MapSettingsSection(
                 },
             )
         }
-    }
-    Spacer(Modifier.height(12.dp))
-    SectionCard(
-        title = stringResource(R.string.settings_section_route),
-        modifier = Modifier.testTag("settings_route"),
-    ) {
-        SectionDescription(
-            text = stringResource(R.string.settings_route_desc),
-            modifier = Modifier.testTag("settings_route_desc"),
-        )
-        Spacer(Modifier.height(8.dp))
-        RouteDetail.entries.forEach { detail ->
-            ChoiceRow(
-                selected = state.routeDetail == detail,
-                label = stringResource(detail.titleRes()),
-                tag = "settings_route_${detail.name}",
-                onClick = { onRouteDetailSelect(detail) },
+        Spacer(Modifier.height(Spacing.lg))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(Spacing.md))
+        Column(modifier = Modifier.testTag("settings_route")) {
+            Text(
+                text = stringResource(R.string.settings_section_route),
+                style = MaterialTheme.typography.titleSmall,
             )
+            Spacer(Modifier.height(Spacing.xs))
+            SectionDescription(
+                text = stringResource(R.string.settings_route_desc),
+                modifier = Modifier.testTag("settings_route_desc"),
+            )
+            Spacer(Modifier.height(Spacing.sm))
+            RouteDetail.entries.forEach { detail ->
+                ChoiceRow(
+                    selected = state.routeDetail == detail,
+                    label = stringResource(detail.titleRes()),
+                    tag = "settings_route_${detail.name}",
+                    onClick = { onRouteDetailSelect(detail) },
+                )
+            }
         }
     }
 }
@@ -159,7 +167,7 @@ private fun MapApiKeyField(
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("settings_map_api_key_title"),
     )
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Spacing.xs))
     SectionDescription(
         text =
             stringResource(
@@ -171,7 +179,7 @@ private fun MapApiKeyField(
             ),
         modifier = Modifier.testTag("settings_map_api_key_help"),
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     OutlinedTextField(
         value = draft,
         onValueChange = { draft = it.take(MAX_API_KEY_LENGTH) },
@@ -180,7 +188,7 @@ private fun MapApiKeyField(
         modifier = Modifier.fillMaxWidth().testTag("settings_map_api_key_input"),
     )
     if (storedKey.isBlank()) {
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Spacing.xs))
         Text(
             text = stringResource(R.string.settings_map_api_key_missing),
             style = MaterialTheme.typography.bodySmall,
@@ -188,18 +196,43 @@ private fun MapApiKeyField(
             modifier = Modifier.testTag("settings_map_api_key_missing"),
         )
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
+    MapApiKeyActions(
+        trimmed = trimmed,
+        storedKey = storedKey,
+        isGoogle = isGoogle,
+        onSave = onSave,
+        onOpenKeyPage = { uriHandler.openUri(if (isGoogle) GOOGLE_KEY_URL else CARTO_KEY_URL) },
+    )
+}
+
+@Composable
+private fun MapApiKeyActions(
+    trimmed: String,
+    storedKey: String,
+    isGoogle: Boolean,
+    onSave: (String) -> Unit,
+    onOpenKeyPage: () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(
             onClick = { onSave(trimmed) },
             enabled = trimmed != storedKey,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_map_api_key_save"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimensions.touchTarget)
+                    .testTag("settings_map_api_key_save"),
         ) {
             Text(stringResource(R.string.action_save), fontWeight = FontWeight.Normal)
         }
         TextButton(
-            onClick = { uriHandler.openUri(if (isGoogle) GOOGLE_KEY_URL else CARTO_KEY_URL) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_map_api_key_link"),
+            onClick = onOpenKeyPage,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimensions.touchTarget)
+                    .testTag("settings_map_api_key_link"),
         ) {
             Text(stringResource(R.string.settings_map_get_key), fontWeight = FontWeight.Normal)
         }
@@ -217,13 +250,13 @@ private fun ChoiceRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = Dimensions.touchTarget)
                 .clickable(onClick = onClick)
                 .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Spacing.sm))
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
     }
 }

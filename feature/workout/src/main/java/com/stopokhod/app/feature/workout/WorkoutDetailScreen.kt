@@ -3,8 +3,10 @@ package com.stopokhod.app.feature.workout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +33,7 @@ import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatShortDateTime
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.titleRes
 import com.stopokhod.app.core.model.WorkoutKind
 import java.util.Locale
@@ -60,7 +63,6 @@ fun WorkoutDetailScreen(
         if (deleteFailed) {
             item(key = "delete_error") { DeleteWorkoutError() }
         }
-        item(key = "speed_unit") { SpeedUnitToggle(speedUnit = speedUnit, onSelect = { speedUnit = it }) }
         item(key = "date") {
             Text(
                 text = formatShortDateTime(summary.startedAtEpochMs, locale),
@@ -77,6 +79,8 @@ fun WorkoutDetailScreen(
         }
         item(key = "chart") {
             SectionCard(title = stringResource(R.string.workout_chart_title)) {
+                SpeedUnitToggle(speedUnit = speedUnit, onSelect = { speedUnit = it })
+                Spacer(Modifier.height(Spacing.sm))
                 WorkoutChart(detail.chart, speedUnit = speedUnit)
             }
         }
@@ -171,16 +175,6 @@ private fun DetailMetaRows(
                 stringResource(R.string.workout_mode_free)
             },
     )
-    if (summary.kind == WorkoutKind.LAPS && summary.lapLengthMeters != null) {
-        InfoRow(
-            title = stringResource(R.string.workout_lap_length_label),
-            value =
-                stringResource(
-                    R.string.workout_unit_m,
-                    formatDecimal(summary.lapLengthMeters, locale, decimals = 0),
-                ),
-        )
-    }
     InfoRow(
         title = stringResource(R.string.workout_metric_duration),
         value = formatDuration(summary.durationMs),
@@ -288,12 +282,8 @@ private fun DetailResultRows(
                 if (summary.goalLaps != null) {
                     stringResource(
                         R.string.workout_laps_progress,
-                        completedLaps,
-                        pluralStringResource(
-                            R.plurals.workout_laps_count,
-                            summary.goalLaps,
-                            formatInt(summary.goalLaps, locale),
-                        ),
+                        formatInt(summary.lapsCount, locale),
+                        formatInt(summary.goalLaps, locale),
                     )
                 } else {
                     completedLaps

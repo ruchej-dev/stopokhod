@@ -30,6 +30,7 @@ import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.WideInfoRow
 import com.stopokhod.app.core.designsystem.descriptionRes
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.titleRes
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.TrackingState
@@ -72,22 +73,22 @@ fun InfoScreen(
     ) {
         ScreenHeader(title = stringResource(R.string.info_title), onBack = onBack)
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
 
         HowItWorksSection(
             source = source,
             onOpenBatterySettings = onOpenBatterySettings,
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
         WorkoutHelpSection()
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
         DeviceSection(capabilities = capabilities, source = source)
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
         AboutSection(state = state.about, onCheckUpdates = onCheckUpdates)
     }
@@ -109,22 +110,17 @@ private fun HowItWorksSection(
                     ?: stringResource(R.string.info_tracking_off_desc),
             testTag = "info_source_desc",
         )
-        Spacer(Modifier.height(8.dp))
-        InfoParagraph(
-            text = stringResource(R.string.info_unused_sensors_note),
-            testTag = "info_unused_sensors_note",
-        )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         InfoParagraph(
             text = stringResource(R.string.info_history_note),
             testTag = "info_history_note",
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         InfoParagraph(
             text = stringResource(R.string.info_battery_note),
             testTag = "info_battery_note",
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         OutlinedButton(
             onClick = onOpenBatterySettings,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("info_battery_settings"),
@@ -170,11 +166,14 @@ private fun DeviceSection(
             yes,
             no,
         )
-        CapabilityRow(stringResource(R.string.info_has_gyroscope), capabilities.hasGyroscope, yes, no)
-        CapabilityRow(stringResource(R.string.info_has_heart_rate), capabilities.hasHeartRate, yes, no)
+        Spacer(Modifier.height(Spacing.sm))
+        SectionDescription(
+            text = stringResource(R.string.info_unused_sensors_note),
+            modifier = Modifier.testTag("info_unused_sensors_note"),
+        )
 
         capabilities.stepSensorName?.let { name ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Spacing.sm))
             Text(
                 text =
                     stringResource(
@@ -224,12 +223,12 @@ private fun AboutSection(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.testTag("info_about_version"),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         InfoParagraph(
             text = stringResource(R.string.info_about_update_desc),
             testTag = "info_about_update_desc",
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         OutlinedButton(
             onClick = onCheckUpdates,
             enabled = !checking,
@@ -271,7 +270,7 @@ private fun AboutUpdateResult(
             )
             val url = state.releaseUrl
             if (!url.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 OutlinedButton(
                     onClick = { onOpenRelease(url) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("info_open_release"),
@@ -323,7 +322,7 @@ private fun WorkoutHelpSection() {
             R.string.info_workout_gps_distance,
             R.string.info_workout_map,
         ).forEachIndexed { index, textRes ->
-            if (index > 0) Spacer(Modifier.height(8.dp))
+            if (index > 0) Spacer(Modifier.height(Spacing.sm))
             InfoParagraph(
                 text = stringResource(textRes),
                 testTag = "info_workout_help_$index",

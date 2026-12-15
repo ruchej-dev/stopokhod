@@ -52,6 +52,6 @@ private fun ReportScreenPreview(
     @PreviewParameter(ReportStateProvider::class) state: ReportUiState,
 ) {
     StopokhodTheme {
-        ReportScreen(state = state, onOpenSettings = {})
+        ReportScreen(state = state)
     }
 }

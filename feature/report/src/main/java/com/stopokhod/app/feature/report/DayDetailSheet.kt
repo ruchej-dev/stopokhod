@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +34,7 @@ import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.formatDate
 import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.StepDay
 import java.util.Locale
 import com.stopokhod.app.core.designsystem.R as DesignR
@@ -71,6 +73,7 @@ private fun DayDetailContent(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .testTag("report_day_sheet")
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
@@ -81,7 +84,7 @@ private fun DayDetailContent(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.testTag("report_day_sheet_title"),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         DayMetrics(detail = detail, locale = locale)
         if (saveFailed) {
             Spacer(Modifier.height(6.dp))
@@ -92,7 +95,7 @@ private fun DayDetailContent(
                 modifier = Modifier.testTag("report_day_save_error"),
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
         DayEditSection(
             editing = editing,
             input = input,
@@ -108,7 +111,7 @@ private fun DayDetailContent(
                 onSaveSteps(steps)
             },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         TextButton(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth().testTag("report_day_close"),
@@ -221,7 +224,7 @@ private fun DayStepsEditor(
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Spacing.xs))
     OutlinedTextField(
         value = input,
         onValueChange = { value -> onInputChange(value.filter(Char::isDigit).take(MAX_STEP_INPUT_DIGITS)) },
@@ -240,7 +243,7 @@ private fun DayStepsEditor(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth().testTag("report_day_edit_input"),
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.sm))
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -248,7 +251,7 @@ private fun DayStepsEditor(
         TextButton(onClick = onCancel, modifier = Modifier.testTag("report_day_edit_cancel")) {
             Text(stringResource(DesignR.string.action_cancel))
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Spacing.sm))
         Button(
             onClick = {
                 val steps = parsed?.takeIf { it in 0..StepDay.MAX_STEPS_PER_DAY }

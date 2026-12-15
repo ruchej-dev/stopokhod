@@ -127,24 +127,6 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `manual correction of today's steps goes to the step repository`() {
-        viewModel.setTodaySteps(1_234)
-
-        assertEquals(1_234, steps.lastSetSteps)
-    }
-
-    @Test
-    fun `the state mirrors today's step count`() =
-        runTest {
-            steps.todayFlow.value = StepDay(LocalDate.of(2024, 5, 15), 4_320)
-
-            viewModel.uiState.test {
-                assertEquals(4_320, awaitItem().todaySteps)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
     fun `opting out of crash reports saves the flag and deletes the report`() =
         runTest {
             crashReporting.reportFlow.value = sampleCrash

@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.designsystem.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,69 +11,76 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.R
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 
-/** Section card with an optional title. */
+/** Flat tonal section card with an optional title; no elevation so nested content stays calm. */
 @Composable
 fun SectionCard(
     modifier: Modifier = Modifier,
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(Dimensions.cardPadding)) {
             if (title != null) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.md))
             }
             content()
         }
     }
 }
 
-/** Tile showing a value and its label. */
+/** Flat tonal tile showing a value and its label; safe to nest inside [SectionCard]. */
 @Composable
 fun StatTile(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Surface(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(Dimensions.cardPadding)) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
@@ -99,7 +107,7 @@ fun InfoRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = Spacing.xs + Spacing.xxs),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -108,7 +116,7 @@ fun InfoRow(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Spacing.sm))
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
@@ -126,7 +134,7 @@ fun WideInfoRow(
     modifier: Modifier = Modifier,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = Spacing.xs + Spacing.xxs)) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
@@ -141,7 +149,113 @@ fun WideInfoRow(
     }
 }
 
-/** Screen header: optional back button on the left, optional info and settings actions on the right. */
+/**
+ * Clickable settings/action row with a title, optional description, leading icon and trailing
+ * chevron. Used for data actions, profile navigation and similar list entries.
+ */
+@Composable
+fun ActionRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    danger: Boolean = false,
+    showChevron: Boolean = true,
+    enabled: Boolean = true,
+) {
+    val contentColor =
+        when {
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            danger -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurface
+        }
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimensions.touchTarget)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Box(Modifier.size(Dimensions.iconSize), contentAlignment = Alignment.Center) {
+                leadingIcon()
+            }
+            Spacer(Modifier.width(Spacing.md))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = contentColor)
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (showChevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(Dimensions.iconSize),
+            )
+        }
+    }
+}
+
+/**
+ * Setting row with a switch. The whole row is the touch target and toggles the value
+ * (accessibility: `Role.Switch`, 48 dp minimum).
+ */
+@Composable
+fun SwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    enabled: Boolean = true,
+    testTag: String? = null,
+) {
+    val tagged =
+        if (testTag != null) modifier.testTag(testTag) else modifier
+    Row(
+        modifier =
+            tagged
+                .fillMaxWidth()
+                .heightIn(min = Dimensions.touchTarget)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange,
+                ).padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(Spacing.md))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            modifier = if (testTag != null) Modifier.testTag("${testTag}_toggle") else Modifier,
+        )
+    }
+}
+
+/** Screen header: optional back button on the left, optional actions on the right. */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -154,7 +268,7 @@ fun ScreenHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -165,7 +279,6 @@ fun ScreenHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
         if (onInfo != null) {
@@ -173,6 +286,7 @@ fun ScreenHeader(
             if (onInfoLongClick != null) {
                 InfoHeaderButton(
                     label = description,
+                    longClickLabel = stringResource(R.string.action_open_debug),
                     onClick = onInfo,
                     onLongClick = onInfoLongClick,
                 )
@@ -195,18 +309,20 @@ fun ScreenHeader(
 @Composable
 private fun InfoHeaderButton(
     label: String,
+    longClickLabel: String,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     Box(
         modifier =
             Modifier
-                .size(48.dp)
+                .size(Dimensions.touchTarget)
                 .clip(CircleShape)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .semantics {
                     contentDescription = label
                     role = Role.Button
+                    onLongClick(label = longClickLabel, action = null)
                 },
         contentAlignment = Alignment.Center,
     ) {

@@ -40,6 +40,7 @@ import com.stopokhod.app.ui.onboarding.OnboardingState
 import com.stopokhod.app.ui.onboarding.OnboardingViewModel
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -57,6 +58,8 @@ class MainActivity : AppCompatActivity() {
     private var openToday by mutableStateOf(false)
     private var openWorkout by mutableStateOf(false)
     private var requestedAutomatically = false
+    private var activityPermissionRequested = false
+    private val permissionPrefs by lazy { getSharedPreferences(PERMISSION_PREFS, MODE_PRIVATE) }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -69,8 +72,11 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        installSplashScreen().setKeepOnScreenCondition {
+            onboardingViewModel.state.value == OnboardingState.Loading
+        }
         super.onCreate(savedInstanceState)
+        activityPermissionRequested = permissionPrefs.getBoolean(KEY_ACTIVITY_REQUESTED, false)
         CrashContext.mark(CrashComponent.APP)
         analytics.track(AnalyticsEvent.APP_OPENED)
         if (intent?.action == ACTION_SHOW_PERMISSIONS_RATIONALE) {
@@ -155,12 +161,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshPermissionState() {
+        val canShowRationale =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION)
         permissionState =
-            PermissionUiState(
+            PermissionUiState.of(
                 activityRecognitionGranted = TrackingPermissions.hasActivityRecognition(this),
-                canRequestActivityRecognition =
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                        shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION),
+                canShowRationale = canShowRationale,
+                requestedBefore = activityPermissionRequested,
                 locationGranted = WorkoutPermissions.hasLocation(this),
             )
     }
@@ -168,7 +176,17 @@ class MainActivity : AppCompatActivity() {
     private fun requestMissingPermissions() {
         val missing = TrackingPermissions.missing(this)
         if (missing.isNotEmpty()) {
+            markActivityPermissionRequested()
             permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    /** Remembers that the system dialog was shown; a tiny flag, written off the main thread. */
+    private fun markActivityPermissionRequested() {
+        if (activityPermissionRequested) return
+        activityPermissionRequested = true
+        lifecycleScope.launch(Dispatchers.IO) {
+            permissionPrefs.edit().putBoolean(KEY_ACTIVITY_REQUESTED, true).apply()
         }
     }
 
@@ -246,5 +264,7 @@ class MainActivity : AppCompatActivity() {
         const val TAG = "MainActivity"
         const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
         const val PRIVACY_POLICY_URL = "https://github.com/ruchej-dev/stopokhod/blob/main/docs/PRIVACY.md"
+        const val PERMISSION_PREFS = "permission_state"
+        const val KEY_ACTIVITY_REQUESTED = "activity_recognition_requested"
     }
 }

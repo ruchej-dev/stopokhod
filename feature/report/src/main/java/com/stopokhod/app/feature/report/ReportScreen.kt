@@ -22,25 +22,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,20 +45,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.StatTile
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDate
-import com.stopokhod.app.core.designsystem.formatDecimal
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.formatWeekdayShort
+import com.stopokhod.app.core.designsystem.theme.Dimensions
+import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.model.StepDay
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -75,17 +66,13 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 
 @Composable
 fun ReportRoute(
-    onOpenInfo: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenDebug: () -> Unit = {},
+    onOpenToday: () -> Unit,
     viewModel: ReportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ReportScreen(
         state = state,
-        onOpenInfo = onOpenInfo,
-        onOpenSettings = onOpenSettings,
-        onOpenDebug = onOpenDebug,
+        onOpenToday = onOpenToday,
         onSelectDay = viewModel::selectDay,
         onDismissDay = viewModel::clearSelection,
         onSetDaySteps = viewModel::setSelectedDaySteps,
@@ -96,9 +83,7 @@ fun ReportRoute(
 @Composable
 fun ReportScreen(
     state: ReportUiState,
-    onOpenInfo: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onOpenDebug: () -> Unit = {},
+    onOpenToday: () -> Unit = {},
     onSelectDay: (LocalDate) -> Unit = {},
     onDismissDay: () -> Unit = {},
     onSetDaySteps: (Int) -> Unit = {},
@@ -108,49 +93,21 @@ fun ReportScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("report_list"),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding =
+            PaddingValues(
+                start = Dimensions.screenHorizontal,
+                end = Dimensions.screenHorizontal,
+                bottom = Spacing.xxl,
+            ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        item(key = "header") {
-            ScreenHeader(
-                title = stringResource(R.string.report_title),
-                onInfo = onOpenInfo,
-                onInfoLongClick = onOpenDebug,
-                onSettings = onOpenSettings,
-            )
-        }
-        if (state.isEmpty) {
-            item(key = "empty") { EmptyReportCard() }
-        }
-        item(key = "summary") {
-            WeekSummaryCard(state = state, locale = locale)
-        }
-        item(key = "chart") {
-            SectionCard(title = stringResource(R.string.report_week_chart)) {
-                WeeklyChart(data = state.week, onDayClick = onSelectDay)
-            }
-        }
-        item(key = "month_title") {
-            MonthHeader(
-                showEmptyDays = state.showEmptyDays,
-                onShowEmptyDaysChange = onShowEmptyDaysChange,
-            )
-        }
-        if (!state.isEmpty && state.calendar.isNotEmpty()) {
-            item(key = "calendar") {
-                MonthCalendarCard(
-                    cells = state.calendar,
-                    locale = locale,
-                    onSelectDay = onSelectDay,
-                )
-            }
-        }
-        if (state.topDays.isNotEmpty()) {
-            item(key = "top_days") { TopDaysCard(topDays = state.topDays, locale = locale) }
-        }
-        items(items = state.visibleMonth, key = { it.date }) { day ->
-            DayRow(day = day, locale = locale, onClick = onSelectDay)
-        }
+        reportItems(
+            state = state,
+            locale = locale,
+            onOpenToday = onOpenToday,
+            onSelectDay = onSelectDay,
+            onShowEmptyDaysChange = onShowEmptyDaysChange,
+        )
     }
 
     state.selectedDay?.let { detail ->
@@ -164,22 +121,73 @@ fun ReportScreen(
     }
 }
 
-@Composable
-private fun MonthHeader(
-    showEmptyDays: Boolean,
+private fun androidx.compose.foundation.lazy.LazyListScope.reportItems(
+    state: ReportUiState,
+    locale: Locale,
+    onOpenToday: () -> Unit,
+    onSelectDay: (LocalDate) -> Unit,
     onShowEmptyDaysChange: (Boolean) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(top = 4.dp)) {
+    item(key = "header") {
+        ScreenHeader(title = stringResource(R.string.report_title))
+    }
+    if (state.isEmpty) {
+        item(key = "empty") { EmptyReportCard(onOpenToday = onOpenToday) }
+        return
+    }
+    item(key = "summary") { WeekSummaryCard(state = state, locale = locale) }
+    item(key = "chart") {
+        SectionCard(title = stringResource(R.string.report_week_chart)) {
+            WeeklyChart(data = state.week, goalFraction = state.goalFraction, onDayClick = onSelectDay)
+        }
+    }
+    item(key = "month_title") {
         Text(
             text = stringResource(R.string.report_last_30_days),
             style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(start = 4.dp),
+            modifier = Modifier.padding(start = Spacing.xs, top = Spacing.xs),
+        )
+    }
+    if (state.calendar.isNotEmpty()) {
+        item(key = "calendar") {
+            MonthCalendarCard(
+                cells = state.calendar,
+                weekdayOrder = state.weekdayOrder,
+                locale = locale,
+                onSelectDay = onSelectDay,
+            )
+        }
+    }
+    if (state.topDays.isNotEmpty()) {
+        item(key = "top_days") { TopDaysCard(topDays = state.topDays, locale = locale) }
+    }
+    item(key = "days_header") {
+        DayListHeader(
+            showEmptyDays = state.showEmptyDays,
+            onShowEmptyDaysChange = onShowEmptyDaysChange,
+        )
+    }
+    items(items = state.visibleMonth, key = { it.date }) { day ->
+        DayRow(day = day, locale = locale, onClick = onSelectDay)
+    }
+}
+
+@Composable
+private fun DayListHeader(
+    showEmptyDays: Boolean,
+    onShowEmptyDaysChange: (Boolean) -> Unit,
+) {
+    Column(modifier = Modifier.padding(top = Spacing.xs)) {
+        Text(
+            text = stringResource(R.string.report_days_title),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = Spacing.xs),
         )
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = Dimensions.touchTarget)
                     .toggleable(
                         value = showEmptyDays,
                         role = Role.Checkbox,
@@ -188,7 +196,7 @@ private fun MonthHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = showEmptyDays, onCheckedChange = null)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Spacing.sm))
             Text(
                 text = stringResource(R.string.report_show_empty_days),
                 style = MaterialTheme.typography.bodyMedium,
@@ -198,7 +206,7 @@ private fun MonthHeader(
 }
 
 @Composable
-private fun EmptyReportCard() {
+private fun EmptyReportCard(onOpenToday: () -> Unit) {
     SectionCard(
         title = stringResource(R.string.report_empty_title),
         modifier = Modifier.testTag("report_empty"),
@@ -208,6 +216,13 @@ private fun EmptyReportCard() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(Spacing.md))
+        Button(
+            onClick = onOpenToday,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dimensions.touchTarget).testTag("report_open_today"),
+        ) {
+            Text(stringResource(R.string.report_open_today))
+        }
     }
 }
 
@@ -217,7 +232,7 @@ private fun WeekSummaryCard(
     locale: Locale,
 ) {
     SectionCard(title = stringResource(R.string.report_week_summary)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StatTile(
                 value = formatInt(state.weekTotal, locale),
                 label = stringResource(R.string.report_week_total),
@@ -229,31 +244,17 @@ private fun WeekSummaryCard(
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile(
-                value =
-                    state.bestDay?.let { formatInt(it.steps, locale) }
-                        ?: stringResource(DesignR.string.value_none),
-                label = stringResource(R.string.report_best_day),
-                modifier = Modifier.weight(1f),
-            )
-            StatTile(
-                value =
-                    state.bestDay?.let { formatDate(it.date, locale) }
-                        ?: stringResource(DesignR.string.value_none),
-                label = stringResource(R.string.report_best_day_when),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Spacing.md))
+        val bestDay = state.bestDay
         StatTile(
             value =
-                state.averageCadenceSpm?.let { cadence ->
-                    stringResource(R.string.report_speed_value, formatInt(cadence, locale))
-                } ?: stringResource(DesignR.string.value_none),
-            label = stringResource(R.string.report_average_speed),
-            modifier = Modifier.fillMaxWidth().testTag("report_average_speed"),
+                bestDay?.let { formatInt(it.steps, locale) }
+                    ?: stringResource(DesignR.string.value_none),
+            label =
+                bestDay?.let {
+                    stringResource(R.string.report_best_day_detail, formatDate(it.date, locale))
+                } ?: stringResource(R.string.report_best_day),
+            modifier = Modifier.fillMaxWidth().testTag("report_best_day"),
         )
     }
 }
@@ -281,10 +282,10 @@ private fun DayRow(
                 .semantics(mergeDescendants = true) { contentDescription = rowDescription }
                 .clickable(role = Role.Button, onClickLabel = openDayLabel) { onClick(day.date) },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -318,8 +319,8 @@ private fun RowScope.DayBar(day: ReportBar) {
         modifier =
             Modifier
                 .weight(1f)
-                .padding(horizontal = 8.dp)
-                .height(8.dp)
+                .padding(horizontal = Spacing.sm)
+                .height(Spacing.sm)
                 .clip(RoundedCornerShape(4.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
@@ -348,9 +349,9 @@ private fun TopDaysCard(
         topDays.forEachIndexed { index, day ->
             if (index > 0) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    modifier = Modifier.padding(vertical = Spacing.xxs),
                     thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
             TopDayRow(day = day, locale = locale)
@@ -381,7 +382,7 @@ private fun TopDayRow(
                 .fillMaxWidth()
                 .testTag("report_top_day_${day.place}")
                 .semantics(mergeDescendants = true) { contentDescription = rowDescription }
-                .padding(vertical = 6.dp),
+                .padding(vertical = Spacing.xs + Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -389,7 +390,7 @@ private fun TopDayRow(
             contentDescription = null,
             modifier = Modifier.size(40.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = formatDate(day.date, locale),
@@ -402,7 +403,7 @@ private fun TopDayRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Spacing.sm))
         TopDayCalories(day = day, locale = locale)
     }
 }
@@ -422,7 +423,7 @@ private fun TopDayCalories(
             softWrap = false,
             modifier = Modifier.alignByBaseline(),
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(Spacing.xs))
         Text(
             text = stringResource(R.string.report_kcal_unit),
             style = MaterialTheme.typography.bodySmall,
@@ -451,12 +452,14 @@ private fun medalRes(place: Int): Int =
 @Composable
 private fun MonthCalendarCard(
     cells: List<CalendarCell>,
+    weekdayOrder: List<DayOfWeek>,
     locale: Locale,
     onSelectDay: (LocalDate) -> Unit = {},
 ) {
+    val order = if (weekdayOrder.isEmpty()) DayOfWeek.entries else weekdayOrder
     SectionCard(modifier = Modifier.testTag("report_month_calendar")) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            DayOfWeek.entries.forEach { day ->
+            order.forEach { day ->
                 Text(
                     text = formatWeekdayShort(day, locale),
                     modifier = Modifier.weight(1f),
@@ -467,17 +470,16 @@ private fun MonthCalendarCard(
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         cells.chunked(DAYS_IN_CALENDAR_ROW).forEach { week ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 week.forEach { cell -> CalendarDayCell(cell = cell, locale = locale, onSelectDay = onSelectDay) }
             }
-            Spacer(Modifier.height(4.dp))
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Spacing.xs))
         CalendarLegend()
     }
 }
@@ -490,7 +492,7 @@ private fun RowScope.CalendarDayCell(
 ) {
     val date = cell.date
     if (date == null) {
-        Spacer(Modifier.weight(1f).height(CALENDAR_CELL_HEIGHT))
+        Spacer(Modifier.weight(1f).height(Dimensions.touchTarget))
         return
     }
     val description =
@@ -502,34 +504,65 @@ private fun RowScope.CalendarDayCell(
             cell.percent,
         )
     val openDayLabel = stringResource(R.string.report_open_day)
+    Box(
+        modifier =
+            Modifier
+                .weight(1f)
+                .height(Dimensions.touchTarget)
+                .testTag("report_calendar_day_$date")
+                .semantics(mergeDescendants = true) { contentDescription = description }
+                .clickable(role = Role.Button, onClickLabel = openDayLabel) { onSelectDay(date) },
+        contentAlignment = Alignment.Center,
+    ) {
+        CalendarDayPlate(cell = cell, locale = locale)
+    }
+}
+
+@Composable
+private fun CalendarDayPlate(
+    cell: CalendarCell,
+    locale: Locale,
+) {
     val shape = RoundedCornerShape(8.dp)
-    val modifier =
-        Modifier
-            .weight(1f)
-            .height(CALENDAR_CELL_HEIGHT)
-            .clip(shape)
-            .background(heatColor(cell.level))
-            .then(
-                if (cell.isToday) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
-                } else {
-                    Modifier
-                },
-            ).testTag("report_calendar_day_$date")
-            .semantics(mergeDescendants = true) { contentDescription = description }
-            .clickable(role = Role.Button, onClickLabel = openDayLabel) { onSelectDay(date) }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Text(
-            text = formatInt(cell.dayOfMonth, locale),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Normal,
-            color =
-                if (cell.level == HeatLevel.GOAL) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-        )
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(Dimensions.calendarPlateHeight)
+                .clip(shape)
+                .background(heatColor(cell.level))
+                .then(
+                    if (cell.isToday) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                    } else {
+                        Modifier
+                    },
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = formatInt(cell.dayOfMonth, locale),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Normal,
+                color =
+                    if (cell.level == HeatLevel.GOAL) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+            )
+            if (cell.level == HeatLevel.GOAL) {
+                Spacer(Modifier.height(Spacing.xxs))
+                Box(
+                    modifier =
+                        Modifier
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onPrimary),
+                )
+            }
+        }
     }
 }
 
@@ -544,7 +577,7 @@ private fun CalendarLegend() {
         )
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
     ) {
         items.forEach { (level, labelRes) ->
             Column(
@@ -558,7 +591,7 @@ private fun CalendarLegend() {
                             .clip(RoundedCornerShape(3.dp))
                             .background(heatColor(level)),
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(Spacing.xxs))
                 Text(
                     text = stringResource(labelRes),
                     style = MaterialTheme.typography.labelSmall,
@@ -580,4 +613,3 @@ private fun heatColor(level: HeatLevel): Color =
     }
 
 private const val DAYS_IN_CALENDAR_ROW = 7
-private val CALENDAR_CELL_HEIGHT = 34.dp

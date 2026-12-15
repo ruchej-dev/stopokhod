@@ -5,7 +5,6 @@
 <string name="action_info">Информация</string>
 <string name="unit_km">%1$s км</string>
 <string name="unit_kcal">%1$s ккал</string>
-<string name="unit_kg">%1$s кг</string>
 <string name="unit_cm">%1$s см</string>
 <string name="percent_value">%1$d%%</string>
 <plurals name="steps_count">
@@ -24,16 +23,14 @@
 <string name="value_yes">есть</string>
 <string name="value_no">нет</string>
 <string name="source_step_counter_title">Аппаратный счётчик шагов</string>
-<string name="source_step_counter_description">Самый точный вариант: считает сам телефон, энергопотребление минимальное.</string>
+    <string name="source_step_counter_description">Считает сам телефон, энергопотребление минимальное.</string>
 <string name="source_step_detector_title">Детектор шагов</string>
 <string name="source_step_detector_description">Телефон сообщает о каждом шаге отдельным событием.</string>
 <string name="source_accelerometer_title">Акселерометр (расчёт в приложении)</string>
-<string name="source_accelerometer_description">Счётчика нет, поэтому шаги считаются по ускорению. Точность ниже, на результат влияет чувствительность.</string>
-<string name="source_none_title">Нет подходящего датчика</string>
-<string name="source_none_description">Ни счётчика, ни детектора, ни акселерометра — считать шаги нечем.</string>
+    <string name="source_accelerometer_description">Счётчика шагов нет, поэтому шаги считаются по ускорению. Точность ниже и зависит от чувствительности.</string>
 <string name="action_start_tracking">Запустить подсчёт</string>
 <string name="action_stop_tracking">Остановить подсчёт</string>
-<string name="tracking_running">Подсчёт · %1$s</string>
+    <string name="tracking_running">%1$s</string>
 <string name="tracking_idle">Запуск подсчёта…</string>
 <string name="tracking_stopped">Подсчёт выключен</string>
 <string name="tracking_permission_required">Нужно разрешение</string>
@@ -44,4 +41,5 @@
 <string name="action_close">Закрыть</string>
 <string name="action_save">Сохранить</string>
 <string name="action_cancel">Отмена</string>
+    <string name="action_open_debug">Открыть отладку шагов</string>
 </resources>

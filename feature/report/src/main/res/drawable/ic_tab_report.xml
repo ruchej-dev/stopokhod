@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Report tab icon: filled bar chart, same visual weight as Material filled icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,20h16v2H4zM5,12h3v6H5zM10.5,7h3v11h-3zM16,3h3v15h-3z" />
+</vector>

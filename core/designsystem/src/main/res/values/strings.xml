@@ -5,7 +5,6 @@
 <string name="action_info">Info</string>
 <string name="unit_km">%1$s km</string>
 <string name="unit_kcal">%1$s kcal</string>
-<string name="unit_kg">%1$s kg</string>
 <string name="unit_cm">%1$s cm</string>
 <string name="percent_value">%1$d%%</string>
 <plurals name="steps_count">
@@ -20,16 +19,14 @@
 <string name="value_yes">Yes</string>
 <string name="value_no">No</string>
 <string name="source_step_counter_title">Hardware step counter</string>
-<string name="source_step_counter_description">The most accurate option: the phone counts steps itself and power use is minimal.</string>
+    <string name="source_step_counter_description">The phone counts steps itself; power use is minimal.</string>
 <string name="source_step_detector_title">Step detector</string>
 <string name="source_step_detector_description">The phone reports every step as a separate event.</string>
 <string name="source_accelerometer_title">Accelerometer (computed in the app)</string>
-<string name="source_accelerometer_description">There is no step counter, so steps are computed from acceleration. Accuracy is lower and the sensitivity setting matters.</string>
-<string name="source_none_title">No suitable sensor</string>
-<string name="source_none_description">No step counter, step detector or accelerometer — steps cannot be counted.</string>
+    <string name="source_accelerometer_description">No step counter on this phone, so steps are computed from acceleration. Accuracy is lower and depends on sensitivity.</string>
 <string name="action_start_tracking">Start tracking</string>
 <string name="action_stop_tracking">Stop tracking</string>
-<string name="tracking_running">Tracking · %1$s</string>
+    <string name="tracking_running">%1$s</string>
 <string name="tracking_idle">Starting tracking…</string>
 <string name="tracking_stopped">Tracking is off</string>
 <string name="tracking_permission_required">Permission required</string>
@@ -40,4 +37,5 @@
 <string name="action_close">Close</string>
 <string name="action_save">Save</string>
 <string name="action_cancel">Cancel</string>
+    <string name="action_open_debug">Open step debug</string>
 </resources>
