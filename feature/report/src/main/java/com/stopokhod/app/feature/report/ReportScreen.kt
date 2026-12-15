@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +21,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -131,32 +131,10 @@ fun ReportScreen(
             }
         }
         item(key = "month_title") {
-            Column(modifier = Modifier.padding(top = 4.dp)) {
-                Text(
-                    text = stringResource(R.string.report_last_30_days),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(
-                                value = state.showEmptyDays,
-                                role = Role.Checkbox,
-                                onValueChange = onShowEmptyDaysChange,
-                            ).testTag("report_show_empty_days"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = state.showEmptyDays, onCheckedChange = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.report_show_empty_days),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
+            MonthHeader(
+                showEmptyDays = state.showEmptyDays,
+                onShowEmptyDaysChange = onShowEmptyDaysChange,
+            )
         }
         if (!state.isEmpty && state.calendar.isNotEmpty()) {
             item(key = "calendar") {
@@ -186,119 +164,35 @@ fun ReportScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayDetailSheet(
-    detail: DayDetail,
-    locale: Locale,
-    saveFailed: Boolean,
-    onSaveSteps: (Int) -> Unit,
-    onDismiss: () -> Unit,
+private fun MonthHeader(
+    showEmptyDays: Boolean,
+    onShowEmptyDaysChange: (Boolean) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        DayDetailContent(
-            detail = detail,
-            locale = locale,
-            saveFailed = saveFailed,
-            onSaveSteps = onSaveSteps,
-            onClose = onDismiss,
-        )
-    }
-}
-
-@Composable
-private fun DayDetailContent(
-    detail: DayDetail,
-    locale: Locale,
-    saveFailed: Boolean,
-    onSaveSteps: (Int) -> Unit,
-    onClose: () -> Unit,
-) {
-    var editing by rememberSaveable(detail.date) { mutableStateOf(false) }
-    var input by rememberSaveable(detail.date) { mutableStateOf("") }
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag("report_day_sheet")
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-    ) {
+    Column(modifier = Modifier.padding(top = 4.dp)) {
         Text(
-            text = formatDate(detail.date, locale),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.testTag("report_day_sheet_title"),
+            text = stringResource(R.string.report_last_30_days),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = 4.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        InfoRow(
-            title = stringResource(R.string.report_day_steps),
-            value =
-                pluralStringResource(
-                    DesignR.plurals.steps_count,
-                    detail.steps,
-                    formatInt(detail.steps, locale),
-                ),
-            modifier = Modifier.testTag("report_day_sheet_steps"),
-        )
-        InfoRow(
-            title = stringResource(R.string.report_day_distance),
-            value = stringResource(DesignR.string.unit_km, formatDecimal(detail.distanceKm, locale)),
-            modifier = Modifier.testTag("report_day_sheet_distance"),
-        )
-        InfoRow(
-            title = stringResource(R.string.report_day_calories),
-            value = stringResource(DesignR.string.unit_kcal, formatInt(detail.caloriesKcal, locale)),
-            modifier = Modifier.testTag("report_day_sheet_calories"),
-        )
-        InfoRow(
-            title = stringResource(R.string.report_day_goal),
-            value =
-                stringResource(
-                    R.string.report_day_goal_value,
-                    detail.percent,
-                    formatInt(detail.goalSteps, locale),
-                ),
-            modifier = Modifier.testTag("report_day_sheet_goal"),
-        )
-        if (saveFailed) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.report_day_save_error),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("report_day_save_error"),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        if (editing) {
-            DayStepsEditor(
-                input = input,
-                onInputChange = { input = it },
-                locale = locale,
-                onCancel = { editing = false },
-                onConfirm = { steps ->
-                    editing = false
-                    onSaveSteps(steps)
-                },
-            )
-        } else {
-            OutlinedButton(
-                onClick = {
-                    input = detail.steps.toString()
-                    editing = true
-                },
-                modifier = Modifier.fillMaxWidth().testTag("report_day_edit"),
-            ) {
-                Text(stringResource(R.string.report_day_edit))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = onClose,
-            modifier = Modifier.fillMaxWidth().testTag("report_day_close"),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(
+                        value = showEmptyDays,
+                        role = Role.Checkbox,
+                        onValueChange = onShowEmptyDaysChange,
+                    ).testTag("report_show_empty_days"),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(DesignR.string.action_close))
+            Checkbox(checked = showEmptyDays, onCheckedChange = null)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.report_show_empty_days),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -685,78 +579,5 @@ private fun heatColor(level: HeatLevel): Color =
         HeatLevel.GOAL -> MaterialTheme.colorScheme.primary
     }
 
-@Composable
-private fun DayStepsEditor(
-    input: String,
-    onInputChange: (String) -> Unit,
-    locale: Locale,
-    onCancel: () -> Unit,
-    onConfirm: (Int) -> Unit,
-) {
-    val parsed = input.toIntOrNull()
-    val error =
-        when {
-            input.isEmpty() -> {
-                stringResource(R.string.report_day_edit_error_empty)
-            }
-
-            parsed == null || parsed > StepDay.MAX_STEPS_PER_DAY -> {
-                stringResource(
-                    R.string.report_day_edit_error_range,
-                    formatInt(StepDay.MAX_STEPS_PER_DAY, locale),
-                )
-            }
-
-            else -> {
-                null
-            }
-        }
-    Text(
-        text = stringResource(R.string.report_day_edit_title),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(4.dp))
-    OutlinedTextField(
-        value = input,
-        onValueChange = { value -> onInputChange(value.filter(Char::isDigit).take(MAX_STEP_INPUT_DIGITS)) },
-        label = { Text(stringResource(R.string.report_day_edit_input_label)) },
-        singleLine = true,
-        isError = error != null,
-        supportingText =
-            error?.let { message ->
-                {
-                    Text(
-                        text = message,
-                        modifier = Modifier.testTag("report_day_edit_error"),
-                    )
-                }
-            },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().testTag("report_day_edit_input"),
-    )
-    Spacer(Modifier.height(8.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        TextButton(onClick = onCancel, modifier = Modifier.testTag("report_day_edit_cancel")) {
-            Text(stringResource(DesignR.string.action_cancel))
-        }
-        Spacer(Modifier.width(8.dp))
-        Button(
-            onClick = {
-                val steps = parsed?.takeIf { it in 0..StepDay.MAX_STEPS_PER_DAY }
-                if (steps != null) onConfirm(steps)
-            },
-            enabled = error == null,
-            modifier = Modifier.testTag("report_day_edit_save"),
-        ) {
-            Text(stringResource(DesignR.string.action_save))
-        }
-    }
-}
-
-private const val MAX_STEP_INPUT_DIGITS = 7
 private const val DAYS_IN_CALENDAR_ROW = 7
 private val CALENDAR_CELL_HEIGHT = 34.dp

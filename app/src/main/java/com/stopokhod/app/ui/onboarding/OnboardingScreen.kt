@@ -56,23 +56,7 @@ fun OnboardingScreen(
             modifier = Modifier.testTag("onboarding_intro"),
         )
         Spacer(Modifier.height(16.dp))
-        OnboardingCard(
-            title = stringResource(R.string.onboarding_activity_title),
-            body = stringResource(R.string.onboarding_activity_body),
-            testTag = "onboarding_activity",
-        )
-        Spacer(Modifier.height(12.dp))
-        OnboardingCard(
-            title = stringResource(R.string.onboarding_notifications_title),
-            body = stringResource(R.string.onboarding_notifications_body),
-            testTag = "onboarding_notifications",
-        )
-        Spacer(Modifier.height(12.dp))
-        OnboardingCard(
-            title = stringResource(R.string.onboarding_battery_title),
-            body = stringResource(R.string.onboarding_battery_body),
-            testTag = "onboarding_battery",
-        )
+        OnboardingReasons()
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = onAllow,
@@ -96,6 +80,27 @@ fun OnboardingScreen(
             Text(stringResource(R.string.onboarding_skip))
         }
     }
+}
+
+@Composable
+private fun OnboardingReasons() {
+    OnboardingCard(
+        title = stringResource(R.string.onboarding_activity_title),
+        body = stringResource(R.string.onboarding_activity_body),
+        testTag = "onboarding_activity",
+    )
+    Spacer(Modifier.height(12.dp))
+    OnboardingCard(
+        title = stringResource(R.string.onboarding_notifications_title),
+        body = stringResource(R.string.onboarding_notifications_body),
+        testTag = "onboarding_notifications",
+    )
+    Spacer(Modifier.height(12.dp))
+    OnboardingCard(
+        title = stringResource(R.string.onboarding_battery_title),
+        body = stringResource(R.string.onboarding_battery_body),
+        testTag = "onboarding_battery",
+    )
 }
 
 @Composable

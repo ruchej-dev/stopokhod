@@ -41,7 +41,7 @@ class StepHistoryCsvTest {
 
     @Test
     fun `a parse accepts lf line endings, a bom and blank lines`() {
-        val text = "\uFEFFdate,steps\n\n2024-05-14,120\n2024-05-13,0\n\n"
+        val text = BOM + "date,steps" + LF + LF + "2024-05-14,120" + LF + "2024-05-13,0" + LF + LF
 
         val days = StepHistoryCsv.parse(text).getOrThrow()
 
@@ -54,25 +54,25 @@ class StepHistoryCsvTest {
     @Test
     fun `a missing or wrong header is rejected`() {
         assertTrue(StepHistoryCsv.parse("").isFailure)
-        assertTrue(StepHistoryCsv.parse("2024-05-13,120\r\n").isFailure)
-        assertTrue(StepHistoryCsv.parse("day,count\r\n2024-05-13,120\r\n").isFailure)
+        assertTrue(StepHistoryCsv.parse(csv("2024-05-13,120")).isFailure)
+        assertTrue(StepHistoryCsv.parse(csv("day,count", "2024-05-13,120")).isFailure)
     }
 
     @Test
     fun `a header without rows is rejected`() {
-        assertTrue(StepHistoryCsv.parse("date,steps\r\n").isFailure)
+        assertTrue(StepHistoryCsv.parse(csv("date,steps")).isFailure)
     }
 
     @Test
     fun `malformed rows are rejected with their line number`() {
         val cases =
             listOf(
-                "date,steps\r\n2024-05-13\r\n" to "Line 2",
-                "date,steps\r\n2024-05-13,abc\r\n" to "Line 2",
-                "date,steps\r\n13.05.2024,120\r\n" to "Line 2",
-                "date,steps\r\n2024-05-13,-1\r\n" to "Line 2",
-                "date,steps\r\n2024-05-13,1000001\r\n" to "Line 2",
-                "date,steps\r\n2024-05-13,1\r\n2024-05-13,2\r\n" to "Line 3",
+                csv("date,steps", "2024-05-13") to "Line 2",
+                csv("date,steps", "2024-05-13,abc") to "Line 2",
+                csv("date,steps", "13.05.2024,120") to "Line 2",
+                csv("date,steps", "2024-05-13,-1") to "Line 2",
+                csv("date,steps", "2024-05-13,1000001") to "Line 2",
+                csv("date,steps", "2024-05-13,1", "2024-05-13,2") to "Line 3",
             )
 
         cases.forEach { (text, expected) ->
@@ -87,5 +87,7 @@ class StepHistoryCsvTest {
 
     private companion object {
         const val CRLF = "\r\n"
+        const val LF = "\n"
+        const val BOM = "\uFEFF"
     }
 }

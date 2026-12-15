@@ -81,75 +81,16 @@ fun HealthConnectScreen(
             Spacer(Modifier.height(8.dp))
             SectionDescription(text = stringResource(R.string.hc_privacy))
         }
-        if (state.loaded && state.status != HealthConnectStatus.AVAILABLE) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text =
-                    stringResource(
-                        if (state.status == HealthConnectStatus.UPDATE_REQUIRED) {
-                            R.string.hc_status_update_required
-                        } else {
-                            R.string.hc_status_unavailable
-                        },
-                    ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("hc_status"),
-            )
-        }
+        HealthConnectStatusMessage(state = state)
         Spacer(Modifier.height(12.dp))
-        if (state.enabled && state.permissionsGranted) {
-            SectionCard(
-                title = stringResource(R.string.hc_actions_title),
-                modifier = Modifier.testTag("hc_actions"),
-            ) {
-                Button(
-                    onClick = onImport,
-                    enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_import"),
-                ) {
-                    Text(stringResource(R.string.hc_import))
-                }
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = onExport,
-                    enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_export"),
-                ) {
-                    Text(stringResource(R.string.hc_export))
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onDisable,
-                    enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_disable"),
-                ) {
-                    Text(stringResource(R.string.hc_disable))
-                }
-            }
-        } else {
-            Button(
-                onClick = onEnable,
-                enabled = !state.busy && state.status == HealthConnectStatus.AVAILABLE,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_enable"),
-            ) {
-                Text(stringResource(R.string.hc_enable))
-            }
-        }
-        state.message?.let { message ->
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = messageText(message, state),
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (message is HealthConnectMessage.Failed) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.secondary
-                    },
-                modifier = Modifier.testTag("hc_message"),
-            )
-        }
+        HealthConnectActions(
+            state = state,
+            onEnable = onEnable,
+            onDisable = onDisable,
+            onImport = onImport,
+            onExport = onExport,
+        )
+        HealthConnectMessageText(state = state)
         if (state.permissionsGranted && !state.enabled) {
             Spacer(Modifier.height(12.dp))
             Text(
@@ -163,10 +104,91 @@ fun HealthConnectScreen(
 }
 
 @Composable
-private fun messageText(
-    message: HealthConnectMessage,
+private fun HealthConnectStatusMessage(state: HealthConnectUiState) {
+    if (!state.loaded || state.status == HealthConnectStatus.AVAILABLE) return
+    Spacer(Modifier.height(12.dp))
+    Text(
+        text =
+            stringResource(
+                if (state.status == HealthConnectStatus.UPDATE_REQUIRED) {
+                    R.string.hc_status_update_required
+                } else {
+                    R.string.hc_status_unavailable
+                },
+            ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.testTag("hc_status"),
+    )
+}
+
+@Composable
+private fun HealthConnectActions(
     state: HealthConnectUiState,
-): String {
+    onEnable: () -> Unit,
+    onDisable: () -> Unit,
+    onImport: () -> Unit,
+    onExport: () -> Unit,
+) {
+    if (state.enabled && state.permissionsGranted) {
+        SectionCard(
+            title = stringResource(R.string.hc_actions_title),
+            modifier = Modifier.testTag("hc_actions"),
+        ) {
+            Button(
+                onClick = onImport,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_import"),
+            ) {
+                Text(stringResource(R.string.hc_import))
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onExport,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_export"),
+            ) {
+                Text(stringResource(R.string.hc_export))
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onDisable,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_disable"),
+            ) {
+                Text(stringResource(R.string.hc_disable))
+            }
+        }
+    } else {
+        Button(
+            onClick = onEnable,
+            enabled = !state.busy && state.status == HealthConnectStatus.AVAILABLE,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hc_enable"),
+        ) {
+            Text(stringResource(R.string.hc_enable))
+        }
+    }
+}
+
+@Composable
+private fun HealthConnectMessageText(state: HealthConnectUiState) {
+    val message = state.message ?: return
+    Spacer(Modifier.height(12.dp))
+    Text(
+        text = messageText(message),
+        style = MaterialTheme.typography.bodyMedium,
+        color =
+            if (message is HealthConnectMessage.Failed) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.secondary
+            },
+        modifier = Modifier.testTag("hc_message"),
+    )
+}
+
+@Composable
+private fun messageText(message: HealthConnectMessage): String {
     val locale = currentLocale()
     return when (message) {
         HealthConnectMessage.PermissionDenied -> {

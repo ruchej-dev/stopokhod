@@ -139,7 +139,12 @@ class InfoScreenTest {
 
     @Test
     fun `how it works collapses its whole block, not single paragraphs`() {
-        setState(InfoUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER), capabilities = capabilities))
+        setState(
+            InfoUiState(
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                capabilities = capabilities,
+            ),
+        )
 
         rule.onNodeWithTag("info_history_note").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("info_how_it_works_toggle").performScrollTo().performClick()

@@ -1,5 +1,7 @@
 package com.stopokhod.app.core.data.health
 
+import android.content.Context
+import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -9,8 +11,6 @@ import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import android.content.Context
-import android.util.Log
 import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.StepDay
 import kotlinx.coroutines.CancellationException
@@ -76,12 +76,17 @@ internal class AndroidHealthConnectGateway(
         withContext(ioDispatcher) {
             try {
                 when (HealthConnectClient.getSdkStatus(appContext)) {
-                    HealthConnectClient.SDK_AVAILABLE -> HealthConnectStatus.AVAILABLE
+                    HealthConnectClient.SDK_AVAILABLE -> {
+                        HealthConnectStatus.AVAILABLE
+                    }
+
                     HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> {
                         HealthConnectStatus.UPDATE_REQUIRED
                     }
 
-                    else -> HealthConnectStatus.NOT_SUPPORTED
+                    else -> {
+                        HealthConnectStatus.NOT_SUPPORTED
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -148,7 +153,11 @@ internal class AndroidHealthConnectGateway(
                             StepsRecord(
                                 startTime = day.date.atStartOfDay(zone).toInstant(),
                                 startZoneOffset = zone.rules.getOffset(day.date.atStartOfDay()),
-                                endTime = day.date.plusDays(1).atStartOfDay(zone).toInstant(),
+                                endTime =
+                                    day.date
+                                        .plusDays(1)
+                                        .atStartOfDay(zone)
+                                        .toInstant(),
                                 endZoneOffset = zone.rules.getOffset(day.date.atStartOfDay()),
                                 count = day.steps.toLong(),
                                 metadata = Metadata.manualEntry(device = Device(type = Device.TYPE_PHONE)),

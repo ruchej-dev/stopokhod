@@ -47,7 +47,13 @@ internal class DefaultHealthConnectSync(
     override suspend fun importMissingDays(days: Int): Result<HealthConnectSync.ImportOutcome> {
         require(days > 0) { "The import window must be positive, was $days" }
         if (!settings.current().healthConnectEnabled) return Result.failure(notEnabled())
-        val remote = gateway.readDailySteps(days).getOrElse { return Result.failure(it) }
+        return gateway.readDailySteps(days).fold(
+            onSuccess = { remote -> importMissing(remote) },
+            onFailure = { Result.failure(it) },
+        )
+    }
+
+    private suspend fun importMissing(remote: List<StepDay>): Result<HealthConnectSync.ImportOutcome> {
         val today = clock.today()
         val todayRow = steps.today.value
         val local = steps.history.value.associate { it.date to it.steps } + (todayRow.date to todayRow.steps)
@@ -60,7 +66,8 @@ internal class DefaultHealthConnectSync(
         if (missing.isEmpty()) {
             return Result.success(HealthConnectSync.ImportOutcome(importedDays = 0, importedSteps = 0))
         }
-        steps.importDays(missing).getOrElse { return Result.failure(it) }
+        val imported = steps.importDays(missing)
+        imported.exceptionOrNull()?.let { return Result.failure(it) }
         return Result.success(
             HealthConnectSync.ImportOutcome(
                 importedDays = missing.size,

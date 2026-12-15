@@ -154,8 +154,7 @@ class DataStoreSettingsRepository
         override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> =
             update { it.copy(onboardingCompleted = completed) }
 
-        override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> =
-            update { it.copy(showEmptyDays = show) }
+        override suspend fun setShowEmptyDays(show: Boolean): Result<Unit> = update { it.copy(showEmptyDays = show) }
 
         override suspend fun setHealthConnectEnabled(enabled: Boolean): Result<Unit> =
             update { it.copy(healthConnectEnabled = enabled) }

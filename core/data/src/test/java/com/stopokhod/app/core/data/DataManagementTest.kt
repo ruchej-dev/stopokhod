@@ -82,7 +82,13 @@ class DataManagementTest {
     fun `a csv export can be read back for import`() =
         runTest {
             val file = File(tempFolder.root, "history.csv")
-            file.writeText("date,steps\r\n2024-05-13,1500\r\n2024-05-14,2500\r\n")
+            file.writeText(
+                """
+                date,steps
+                2024-05-13,1500
+                2024-05-14,2500
+                """.trimIndent() + "\n",
+            )
 
             val result = management().readHistoryCsv(Uri.fromFile(file).toString())
 
@@ -99,7 +105,12 @@ class DataManagementTest {
     fun `a broken csv is rejected without touching the history`() =
         runTest {
             val file = File(tempFolder.root, "broken.csv")
-            file.writeText("date,steps\r\nnot-a-date,10\r\n")
+            file.writeText(
+                """
+                date,steps
+                not-a-date,10
+                """.trimIndent(),
+            )
 
             val result = management().readHistoryCsv(Uri.fromFile(file).toString())
 
@@ -111,7 +122,12 @@ class DataManagementTest {
     fun `a csv with future dates is rejected`() =
         runTest {
             val file = File(tempFolder.root, "future.csv")
-            file.writeText("date,steps\r\n2024-05-16,1000\r\n")
+            file.writeText(
+                """
+                date,steps
+                2024-05-16,1000
+                """.trimIndent(),
+            )
 
             val result = management().readHistoryCsv(Uri.fromFile(file).toString())
 
@@ -262,7 +278,10 @@ class DataManagementTest {
 
         override fun setTodaySteps(steps: Int) = Unit
 
-        override suspend fun setDaySteps(date: LocalDate, steps: Int): Result<Unit> = Result.success(Unit)
+        override suspend fun setDaySteps(
+            date: LocalDate,
+            steps: Int,
+        ): Result<Unit> = Result.success(Unit)
 
         override suspend fun importDays(days: List<StepDay>): Result<Int> = Result.success(days.size)
 

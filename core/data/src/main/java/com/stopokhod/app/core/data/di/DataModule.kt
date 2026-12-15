@@ -13,8 +13,8 @@ import com.stopokhod.app.core.data.debug.FileStepDebugRepository
 import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.health.AndroidHealthConnectGateway
-import com.stopokhod.app.core.data.health.HealthConnectGateway
 import com.stopokhod.app.core.data.health.DefaultHealthConnectSync
+import com.stopokhod.app.core.data.health.HealthConnectGateway
 import com.stopokhod.app.core.data.health.HealthConnectSync
 import com.stopokhod.app.core.data.local.MetaDao
 import com.stopokhod.app.core.data.local.StepDayDao

@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -101,6 +102,9 @@ private sealed interface TabIcon {
     ) : TabIcon
 }
 
+/** Free, no-ads project support link from README (CloudTips). */
+private const val SUPPORT_URL = "https://pay.cloudtips.ru/p/3f1bbf53"
+
 private val fullScreenDestinations =
     listOf(
         SettingsDestination::class,
@@ -159,27 +163,13 @@ fun MainScreen(
     val showBottomBar =
         fullScreenDestinations.none { route -> currentDestination?.hasRoute(route) == true }
 
-    // Notification tap deep-links to Today even when another tab is open (docs/REFACTOR_PLAN.md R3.5).
-    LaunchedEffect(openToday) {
-        if (!openToday) return@LaunchedEffect
-        navController.navigate(TodayDestination) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-        onOpenTodayHandled()
-    }
-
-    // Workout notification tap opens the Workout tab.
-    LaunchedEffect(openWorkout) {
-        if (!openWorkout) return@LaunchedEffect
-        navController.navigate(WorkoutDestination) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-        onOpenWorkoutHandled()
-    }
+    NotificationDeepLinks(
+        navController = navController,
+        openToday = openToday,
+        onOpenTodayHandled = onOpenTodayHandled,
+        openWorkout = openWorkout,
+        onOpenWorkoutHandled = onOpenWorkoutHandled,
+    )
 
     Scaffold(
         bottomBar = {
@@ -208,6 +198,35 @@ fun MainScreen(
                 onOpenUrl = onOpenUrl,
             )
         }
+    }
+}
+
+/** Notification taps deep-link to Today and the Workout tab (docs/REFACTOR_PLAN.md R3.5). */
+@Composable
+private fun NotificationDeepLinks(
+    navController: NavHostController,
+    openToday: Boolean,
+    onOpenTodayHandled: () -> Unit,
+    openWorkout: Boolean,
+    onOpenWorkoutHandled: () -> Unit,
+) {
+    LaunchedEffect(openToday) {
+        if (!openToday) return@LaunchedEffect
+        navController.navigate(TodayDestination) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        onOpenTodayHandled()
+    }
+    LaunchedEffect(openWorkout) {
+        if (!openWorkout) return@LaunchedEffect
+        navController.navigate(WorkoutDestination) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        onOpenWorkoutHandled()
     }
 }
 
@@ -244,6 +263,33 @@ private fun tabIconPainter(icon: TabIcon): Painter =
         is TabIcon.Resource -> painterResource(icon.id)
     }
 
+/** Full-screen destinations that are not tabs: Settings, Health Connect, Info and Debug. */
+private fun NavGraphBuilder.secondaryRoutes(
+    navController: NavHostController,
+    onOpenBatterySettings: () -> Unit,
+) {
+    composable<SettingsDestination> {
+        SettingsRoute(
+            onBack = { navController.popBackStack() },
+            onOpenHealthConnect = {
+                navController.navigate(HealthConnectDestination) { launchSingleTop = true }
+            },
+        )
+    }
+    composable<HealthConnectDestination> {
+        HealthConnectRoute(onBack = { navController.popBackStack() })
+    }
+    composable<InfoDestination> {
+        InfoRoute(
+            onBack = { navController.popBackStack() },
+            onOpenBatterySettings = onOpenBatterySettings,
+        )
+    }
+    composable<DebugDestination> {
+        DebugRoute(onBack = { navController.popBackStack() })
+    }
+}
+
 @Composable
 private fun AppNavHost(
     navController: NavHostController,
@@ -273,7 +319,12 @@ private fun AppNavHost(
         modifier = modifier,
     ) {
         composable<TodayDestination> {
-            TodayRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
+            TodayRoute(
+                onOpenInfo = ::openInfo,
+                onOpenSettings = ::openSettings,
+                onOpenDebug = ::openDebug,
+                onOpenSupport = { onOpenUrl(SUPPORT_URL) },
+            )
         }
         composable<ReportDestination> {
             ReportRoute(onOpenInfo = ::openInfo, onOpenSettings = ::openSettings, onOpenDebug = ::openDebug)
@@ -311,25 +362,9 @@ private fun AppNavHost(
                 onOpenDebug = ::openDebug,
             )
         }
-        composable<SettingsDestination> {
-            SettingsRoute(
-                onBack = { navController.popBackStack() },
-                onOpenHealthConnect = {
-                    navController.navigate(HealthConnectDestination) { launchSingleTop = true }
-                },
-            )
-        }
-        composable<HealthConnectDestination> {
-            HealthConnectRoute(onBack = { navController.popBackStack() })
-        }
-        composable<InfoDestination> {
-            InfoRoute(
-                onBack = { navController.popBackStack() },
-                onOpenBatterySettings = onOpenBatterySettings,
-            )
-        }
-        composable<DebugDestination> {
-            DebugRoute(onBack = { navController.popBackStack() })
-        }
+        secondaryRoutes(
+            navController = navController,
+            onOpenBatterySettings = onOpenBatterySettings,
+        )
     }
 }

@@ -252,7 +252,9 @@ class ReportUiStateTest {
     fun `the visible list hides zero-step days unless they are enabled`() {
         val month = listOf(day(2, 0), day(1, 4_000), day(0, 0))
 
-        val hidden = report(week = listOf(day(0, 4_000)), month = month).toUiState(goal, Weight.Default, StepLength.Default)
+        val hidden =
+            report(week = listOf(day(0, 4_000)), month = month)
+                .toUiState(goal, Weight.Default, StepLength.Default)
         val shown =
             report(week = listOf(day(0, 4_000)), month = month)
                 .toUiState(goal, Weight.Default, StepLength.Default, showEmptyDays = true)

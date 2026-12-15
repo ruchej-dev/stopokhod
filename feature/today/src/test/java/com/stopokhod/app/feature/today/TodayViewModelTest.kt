@@ -159,9 +159,13 @@ class TodayViewModelTest {
 
         override fun setTodaySteps(steps: Int) = Unit
 
-        override suspend fun setDaySteps(date: java.time.LocalDate, steps: Int): Result<Unit> = Result.success(Unit)
+        override suspend fun setDaySteps(
+            date: java.time.LocalDate,
+            steps: Int,
+        ): Result<Unit> = Result.success(Unit)
 
-        override suspend fun importDays(days: List<com.stopokhod.app.core.model.StepDay>): Result<Int> = Result.success(days.size)
+        override suspend fun importDays(days: List<com.stopokhod.app.core.model.StepDay>): Result<Int> =
+            Result.success(days.size)
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
@@ -190,7 +194,10 @@ class TodayViewModelTest {
         runTest {
             val viewModel = viewModel()
             val events = mutableListOf<TodayEvent>()
-            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+            val collector =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.events.collect { events += it }
+                }
 
             steps.todayFlow.value = StepDay(today, 10_000)
             assertEquals(listOf(TodayEvent.GoalReached), events)
@@ -210,7 +217,10 @@ class TodayViewModelTest {
             steps.todayFlow.value = StepDay(today, 12_000)
             val viewModel = viewModel()
             val events = mutableListOf<TodayEvent>()
-            val collector = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+            val collector =
+                launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.events.collect { events += it }
+                }
 
             steps.todayFlow.value = StepDay(today, 12_100)
 
