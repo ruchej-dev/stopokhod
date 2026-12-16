@@ -11,6 +11,7 @@
 - **Название:** Стопоход
 - **applicationId:** `com.stopokhod.app`
 - **minSdk 26, targetSdk 36**
+- **Установка:** [GitHub Releases](https://github.com/ruchej-dev/stopokhod/releases) · [F-Droid-репозиторий](https://ruchej-dev.github.io/stopokhod-fdroid/) — добавьте `https://ruchej-dev.github.io/stopokhod-fdroid/fdroid/repo` с отпечатком SHA-256 `CBA0D532D307D3354AAD2907AF3883EA16490626FFE453F4EFDF9E3B14C4DA64`
 - **Поддержать проект:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (бесплатно, без рекламы; единственный запрос в сеть — необязательная проверка обновлений на GitHub)
 
 | Сегодня | Отчёт | Профиль |
@@ -236,7 +237,7 @@ tools/
 └── feed_walk.py                   # синтетическая «ходьба» в эмулятор
 ```
 
-Порядок релиза и GitHub Actions workflow **Release** описаны в
+Порядок релиза, GitHub Actions workflow **Release** и собственный F-Droid-репозиторий описаны в
 [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Сборка и тесты

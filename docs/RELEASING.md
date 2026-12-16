@@ -70,6 +70,26 @@ Do not mask this class of failure with `continue-on-error`, a workflow-level ret
 "re-run failed jobs": a red `Quality gates` job with 429 in the log means those settings regressed.
 Fix the resolution path and keep the gates strict.
 
+## Self-hosted F-Droid repository
+
+The official F-Droid main repository requires a free-software license; the Stopokhod
+Non-Commercial License does not qualify. Instead, the app is published in its own F-Droid
+repository hosted on GitHub Pages from the separate
+[`ruchej-dev/stopokhod-fdroid`](https://github.com/ruchej-dev/stopokhod-fdroid) repository:
+
+- Repository URL: `https://ruchej-dev.github.io/stopokhod-fdroid/fdroid/repo`
+- Repository signing key SHA-256:
+  `CBA0D532D307D3354AAD2907AF3883EA16490626FFE453F4EFDF9E3B14C4DA64`
+- The APK is the same signed release APK attached to the GitHub Release, served through an
+  F-Droid index signed with a separate repository key.
+- After publishing a Stopokhod release, update the repository by running the **Update F-Droid
+  repo** workflow in `stopokhod-fdroid` with the released version, or locally from a clone of
+  that repository with `tools/update-repo.sh X.Y.Z` (see its `README.md`).
+- The repository keystore and password live in the `stopokhod-fdroid` repository secrets
+  (`FDROID_KEYSTORE_BASE64`, `FDROID_KEYSTORE_PASSWORD`) and in the author's offline backup;
+  never commit them. Losing the key means a new repository fingerprint and users must re-add
+  the repository.
+
 ## Google Play
 
 The GitHub Release is the public distribution channel for now. Play Console uploads stay

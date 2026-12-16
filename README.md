@@ -11,6 +11,7 @@ and the foreground notification uses the turtle-head silhouette in the status ba
 - **Name:** Stopokhod / Стопоход
 - **applicationId:** `com.stopokhod.app`
 - **minSdk 26, targetSdk 36**
+- **Install:** [GitHub Releases](https://github.com/ruchej-dev/stopokhod/releases) · [F-Droid repository](https://ruchej-dev.github.io/stopokhod-fdroid/) — add `https://ruchej-dev.github.io/stopokhod-fdroid/fdroid/repo` with SHA-256 fingerprint `CBA0D532D307D3354AAD2907AF3883EA16490626FFE453F4EFDF9E3B14C4DA64`
 - **Support the project:** [pay.cloudtips.ru/p/3f1bbf53](https://pay.cloudtips.ru/p/3f1bbf53) (free, no ads; the only network request is the optional GitHub update check)
 
 | Today | Report | Profile |
@@ -237,8 +238,8 @@ tools/
 └── feed_walk.py                   # synthetic "walking" into the emulator
 ```
 
-See [`docs/RELEASING.md`](docs/RELEASING.md) for the release process and the tag-driven
-GitHub Actions **Release** workflow.
+See [`docs/RELEASING.md`](docs/RELEASING.md) for the release process, the tag-driven
+GitHub Actions **Release** workflow and the self-hosted F-Droid repository.
 
 ## Build and tests
 
