@@ -25,6 +25,10 @@ if [[ ! -f keystore.properties ]]; then
     exit 1
 fi
 
+# Fail before the long build if the Telegram caption or release notes are invalid.
+python3 tools/telegram/test_render.py
+python3 tools/telegram/render.py "$VERSION" "ruchej-dev/stopokhod" >/dev/null
+
 ORIGINAL_VERSION="$(cat version.properties)"
 restore_on_error() {
     local status="$?"

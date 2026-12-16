@@ -34,6 +34,9 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      - name: Validate release tooling
+        run: python3 tools/telegram/test_render.py
+
       - name: Unit tests, static analysis, coverage and debug build
         run: |
           ./gradlew \

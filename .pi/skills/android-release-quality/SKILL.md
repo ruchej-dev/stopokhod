@@ -128,10 +128,25 @@ jobs:
 ```
 
 - Required checks: lint, detekt, unit tests, debug assemble, (later) screenshot tests,
-  instrumented smoke test on an emulator matrix (API 26 and latest).
+  instrumented smoke test on an emulator matrix (API 26 and latest), and generator tests for
+  release tooling (`python3 tools/telegram/test_render.py`).
 - Cache Gradle + configuration cache; `--no-daemon` in CI; timeout ≤ 30 min.
 - Release job: sign → `bundleRelease` → upload to Play internal track via a service account.
 - Do not run release signing on fork PRs.
+
+### CI failures: network rate limits and external payload limits
+
+- Shared GitHub Actions runners get `HTTP 429 Too Many Requests` from Maven Central when Gradle
+  resolves new dependencies. Keep `systemProp.org.gradle.internal.repository.max.tentatives` and
+  `systemProp.org.gradle.internal.repository.initial.backoff` in `gradle.properties`, plus a
+  Maven Central mirror fallback in `settings.gradle.kts`. Never paper over it with
+  `continue-on-error`, a workflow-level retry loop or a blind re-run: red gates stay red until the
+  dependency-resolution path is fixed.
+- Anything posted or uploaded to a third-party API with a hard size limit (Telegram photo caption
+  ≤ 1024 characters, store release notes, etc.) must be rendered, validated and deterministically
+  trimmed by its generator script, not by the workflow or by hand. The generator owns the limit,
+  fails clearly when the skeleton cannot fit, has unit tests, and CI validates its output before
+  publishing. Keep a workflow assertion as a cheap safety net, not as the primary truncation.
 
 ## 8. Runtime observability
 

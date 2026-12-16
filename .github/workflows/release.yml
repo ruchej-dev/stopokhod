@@ -65,6 +65,18 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Validate Telegram announcement caption
+        run: |
+          set -euo pipefail
+          python3 tools/telegram/test_render.py
+          python3 tools/telegram/render.py "${{ steps.version.outputs.version }}" "$GITHUB_REPOSITORY" > /tmp/message.txt
+          CHARS=$(python3 -c "print(len(open('/tmp/message.txt', encoding='utf-8').read()))")
+          echo "announcement caption: $CHARS chars"
+          if [ "$CHARS" -gt 1024 ]; then
+            echo "Telegram photo caption limit is 1024 characters, got $CHARS" >&2
+            exit 1
+          fi
+
       - name: Check signing secrets
         env:
           KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}

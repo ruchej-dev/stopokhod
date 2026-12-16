@@ -2,6 +2,11 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
+        // Fallback mirror for Maven Central: repo.maven.apache.org rate-limits shared
+        // GitHub Actions runners with HTTP 429 (see gradle.properties for retries).
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "MavenCentralMirror"
+        }
         gradlePluginPortal()
     }
 }
@@ -16,6 +21,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "MavenCentralMirror"
+        }
     }
 }
 

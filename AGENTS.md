@@ -146,6 +146,17 @@ These exist because they are current defects in this codebase. Each maps to a fi
 23. Any new logic ships with unit tests; any bug fix ships with a regression test.
 24. Both languages must build: `lint` treats `HardcodedText` and `MissingTranslation` as errors.
 25. Do not commit build outputs, APKs, keystores, screenshots dumps or `dist/` artifacts.
+26. Dependency downloads must survive repository rate limits: keep the Gradle HTTP
+    retry/backoff settings in `gradle.properties` (`systemProp.org.gradle.internal.repository.max.tentatives`
+    and `.initial.backoff`) and the Maven Central mirror fallback in `settings.gradle.kts`. Maven
+    Central rate-limits shared GitHub Actions runners with HTTP 429; never hide it with
+    `continue-on-error`, a workflow-level retry loop, or a blind "re-run failed jobs" — fix the
+    resolution path and prove the gates pass.
+27. Payloads sent to third-party APIs with hard limits (Telegram photo caption ≤ 1024 characters,
+    release notes, store metadata) are rendered, validated and trimmed by the generator script
+    (`tools/telegram/render.py` for Telegram), never by hand or by the workflow. The generator must
+    own the limit, fail loudly when content cannot fit, ship with tests
+    (`tools/telegram/test_render.py`), and CI must validate the output before publishing a release.
 
 ---
 
@@ -157,6 +168,7 @@ These exist because they are current defects in this codebase. Each maps to a fi
 - [ ] Behaviour verified on the emulator for anything touching sensors, service, permissions,
       notifications or icon switching.
 - [ ] `docs/` updated when architecture, data format or user-visible behaviour changed.
+- [ ] For release-notes, Telegram or CI-workflow changes: `python3 tools/telegram/test_render.py` green.
 - [ ] Summary to the developer in Russian: what changed, why, how verified, risks.
 
 ---
@@ -206,6 +218,13 @@ matches. Do not re-derive these rules from scratch.
 - **Emulator has no step counter**; a "0 steps" report on the emulator is expected, not a bug.
 - **Gradle daemon must run on JDK 17**; a JDK 17 must be configured once in
   `~/.gradle/gradle.properties` (`org.gradle.java.home`) or via `JAVA_HOME`.
+- **Maven Central answers HTTP 429 on GitHub Actions.** Retry/backoff lives in
+  `gradle.properties` and Google's Maven Central mirror is a fallback repository in
+  `settings.gradle.kts`; keep both. A 429 in a red CI log is not "just rerun the job".
+- **Telegram photo captions are capped at 1024 characters.** `tools/telegram/render.py` trims
+  `docs/play/release-notes-ru.md` on bullet boundaries and appends the full CHANGELOG link; run
+  `python3 tools/telegram/test_render.py` after editing release notes, the Telegram template or
+  the renderer.
 
 ---
 

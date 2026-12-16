@@ -53,6 +53,23 @@ Configure these repository secrets (Settings → Secrets and variables → Actio
 The workflow writes `release.keystore` and `keystore.properties` only inside the runner; secrets
 are never committed. Forks and pull requests do not run the release workflow.
 
+## Dependency downloads in CI
+
+Shared GitHub Actions runners sometimes get `HTTP 429 Too Many Requests` from Maven Central
+(`repo.maven.apache.org`) when Gradle resolves a newly added dependency. The build is configured
+to survive this:
+
+- `gradle.properties` sets `systemProp.org.gradle.internal.repository.max.tentatives=7` and
+  `systemProp.org.gradle.internal.repository.initial.backoff=3000`, so Gradle retries remote
+  repository requests with exponential backoff;
+- `settings.gradle.kts` adds Google's Maven Central mirror
+  (`https://maven-central.storage-download.googleapis.com/maven2/`) as a fallback repository for
+  both plugins and dependencies.
+
+Do not mask this class of failure with `continue-on-error`, a workflow-level retry loop or a blind
+"re-run failed jobs": a red `Quality gates` job with 429 in the log means those settings regressed.
+Fix the resolution path and keep the gates strict.
+
 ## Google Play
 
 The GitHub Release is the public distribution channel for now. Play Console uploads stay
@@ -71,6 +88,11 @@ After a successful release the `Release` workflow posts one message to the Teleg
   [`docs/play/release-notes-ru.md`](play/release-notes-ru.md) (its `# Что нового — X.Y.Z` section
   must exist for the version), the direct download link to
   `stopokhod-X.Y.Z-release.apk`, the GitHub release link and the releases list;
+- the Telegram photo caption limit is 1024 characters. `tools/telegram/render.py` owns the limit:
+  when the full "what's new" list does not fit it keeps complete bullets and appends
+  `… Полный список изменений: <CHANGELOG link>`; the workflow assertion is only a safety net.
+  `python3 tools/telegram/test_render.py` guards the renderer and runs in CI, in `make_release.sh`
+  and in the `release` job before anything is published;
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` live in the repository secrets; without them the job
   prints a line and posts nothing, so forks release normally. The bot must be a member/administrator
   of the group; a chat id can be `@groupname` or a numeric `-100…` id;
