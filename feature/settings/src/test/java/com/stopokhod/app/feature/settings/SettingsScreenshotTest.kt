@@ -107,6 +107,10 @@ class SettingsScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w411dp-h731dp-420dpi")
+    fun `rustore settings ru`() = capture("rustore_settings_ru")
+
+    @Test
     fun `settings en light font 100`() = capture("settings_en_light_100")
 
     @Test

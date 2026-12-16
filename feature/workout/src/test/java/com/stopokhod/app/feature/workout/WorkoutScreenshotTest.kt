@@ -104,7 +104,11 @@ class WorkoutScreenshotTest {
         dark: Boolean = false,
         fontScale: Float = 1f,
     ) = capture(name, dark, fontScale) {
-        WorkoutScreen(state = historyState, actions = WorkoutActions())
+        WorkoutScreen(
+            state = historyState,
+            actions = WorkoutActions(),
+            showDebugRoutes = false,
+        )
     }
 
     @Test
@@ -141,13 +145,18 @@ class WorkoutScreenshotTest {
             WorkoutScreen(
                 state = WorkoutUiState(kind = WorkoutKind.LAPS, autoLap = true, goalLapsInput = "10"),
                 actions = WorkoutActions(),
+                showDebugRoutes = false,
             )
         }
 
     @Test
     fun `workout active en light font 100`() =
         capture("workout_active_en_light_100") {
-            WorkoutScreen(state = activeState, actions = WorkoutActions())
+            WorkoutScreen(
+                state = activeState,
+                actions = WorkoutActions(),
+                showDebugRoutes = false,
+            )
         }
 
     @Test
@@ -168,6 +177,7 @@ class WorkoutScreenshotTest {
                             ),
                     ),
                 actions = WorkoutActions(),
+                showDebugRoutes = false,
             )
         }
 
@@ -189,6 +199,7 @@ class WorkoutScreenshotTest {
                             ),
                     ),
                 actions = WorkoutActions(),
+                showDebugRoutes = false,
             )
         }
 
@@ -211,6 +222,7 @@ class WorkoutScreenshotTest {
                     ),
                 actions = WorkoutActions(),
                 locationGranted = true,
+                showDebugRoutes = false,
             )
         }
 
@@ -222,6 +234,7 @@ class WorkoutScreenshotTest {
                 state = WorkoutUiState(recordRoute = true),
                 actions = WorkoutActions(),
                 locationGranted = false,
+                showDebugRoutes = false,
             )
         }
 

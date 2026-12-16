@@ -77,6 +77,10 @@ class DataDeletionScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w411dp-h731dp-420dpi")
+    fun `rustore data ru`() = capture("rustore_data_ru")
+
+    @Test
     fun `data deletion en light font 100`() = capture("data_deletion_en_light_100")
 
     @Test

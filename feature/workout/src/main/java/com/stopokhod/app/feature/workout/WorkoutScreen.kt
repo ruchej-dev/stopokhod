@@ -222,6 +222,7 @@ fun WorkoutScreen(
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
     onAddTestRoutes: () -> Unit = {},
+    showDebugRoutes: Boolean = true,
 ) {
     val active = state.active
     val measure = state.measure
@@ -247,7 +248,9 @@ fun WorkoutScreen(
             item(key = "header") {
                 ScreenHeader(title = stringResource(R.string.nav_workout))
             }
-            item(key = "debug_routes") { DebugRouteSection(onAddTestRoutes = onAddTestRoutes) }
+            if (showDebugRoutes) {
+                item(key = "debug_routes") { DebugRouteSection(onAddTestRoutes = onAddTestRoutes) }
+            }
             when {
                 active != null -> {
                     activeItems(active, actions, state.distanceUnit)

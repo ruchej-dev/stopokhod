@@ -22,6 +22,12 @@ are in English; the store listing and release notes are provided in both store l
   Profile, Settings/Data, Info/About, Workout and Delete data & trash. They are copies of the
   latest Roborazzi goldens from `feature/{today,report,profile,settings,info,workout}/src/test/screenshots/`;
   re-copy them after `./gradlew recordRoborazziDebug` whenever the UI changes.
+- **RuStore screenshots**: ten 9:16 JPGs (1080×1920) in [`rustore/ru/`](rustore/ru/) show Today
+  with the goal streak and step editing, Report, Workout plan/Laps, live laps, saved session,
+  the recorded route map on real tracks, workout history, widgets, Settings and data/privacy.
+  They are built from the `rustore_*` Roborazzi store tests with
+  `python3 tools/make_rustore_screenshots.py`; re-record those tests and rerun the script after
+  UI changes.
 - **App icon**: `docs/icons/01-warm_512.png` (512×512 PNG).
 - **Feature graphic**: [`feature-graphic.png`](feature-graphic.png) (1024×500), generated from
   `docs/social-preview.png`.

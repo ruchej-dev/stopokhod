@@ -1,8 +1,9 @@
 # Stopokhod privacy notes
 
 Stopokhod is a local-first step tracker. It has no account, no server of its own and no
-third-party SDKs. The only network request is the **optional update check** that the user
-explicitly starts in **Info → About**; everything else stays on the device.
+third-party SDKs. Network access happens only on explicit user action: the **optional update
+check** in **Info → About** and map tile downloads when a recorded route is opened from the
+provider selected in Settings → Map; everything else stays on the device.
 
 ## What is stored on the device
 
@@ -16,7 +17,8 @@ explicitly starts in **Info → About**; everything else stays on the device.
 | Launcher icon choice | Proto DataStore + `PackageManager` aliases | Restore the chosen icon after an update |
 | Last crash report (optional, see below) | App-private file `files/crash_reports/last_crash.txt` | Show what went wrong in the app or in the step service |
 
-The step history and settings are included in Android cloud backup and device-to-device transfer
+The step and workout database (`stopokhod.db`, including recorded route points when present)
+and the settings file are included in Android cloud backup and device-to-device transfer
 (see "Backup" below); crash reports are not.
 
 Legacy `step_store.xml` and `settings.xml` are only read once during an upgrade from older
@@ -53,11 +55,12 @@ records nothing.
 
 **Info → About → Check for updates** sends one HTTPS `GET` request to the public GitHub
 Releases API (`https://api.github.com/repos/ruchej-dev/stopokhod/releases/latest`) with the
-headers GitHub requires (`Accept` and `User-Agent: Stopokhod/<version>`). It is the only network
-request the app makes: there is no background polling, no telemetry upload and no automatic
-check. No step counts, settings, identifiers or personal data are sent; like any web request,
-GitHub can see the device IP address. The response (latest release tag and page URL) is only
-compared with the installed version and shown on screen; it is not stored.
+headers GitHub requires (`Accept` and `User-Agent: Stopokhod/<version>`). There is no background
+polling, no telemetry upload and no automatic check; the other network activity is the map tile
+load described under Permissions. No step counts, settings, identifiers or personal data are
+sent; like any web request, GitHub can see the device IP address. The response (latest release
+tag and page URL) is only compared with the installed version and shown on screen; it is not
+stored.
 
 ## Health Connect — off by default, opt-in
 
@@ -80,7 +83,8 @@ the Health Connect permissions for steps (`android.permission.health.READ_STEPS`
 
 ## Permissions
 
-- `INTERNET` — only for the user-triggered GitHub update check in Info → About;
+- `INTERNET` — the user-triggered GitHub update check in Info → About and map tile downloads
+  for the optional route map (visible tiles only, cached);
 - `ACTIVITY_RECOGNITION` — step sensors and the health foreground service;
 - `POST_NOTIFICATIONS` — the ongoing tracking notification (Android 13+);
 - `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_HEALTH` — counting steps while the app is in the

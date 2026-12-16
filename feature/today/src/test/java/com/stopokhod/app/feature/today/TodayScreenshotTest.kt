@@ -58,11 +58,42 @@ class TodayScreenshotTest {
                     onStartTracking = {},
                     onStopTracking = {},
                     onAddSteps = {},
+                    showDebugControls = false,
                 )
             }
         }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("$name.png")
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w411dp-h731dp-420dpi")
+    fun `rustore today ru`() {
+        val storeState =
+            TodayUiState(
+                steps = 12_480,
+                goal = Goal.of(10_000),
+                progress = 1.248f,
+                percent = 125,
+                distanceKm = 9.36f,
+                caloriesKcal = 331,
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                streakDays = 12,
+                goalReached = true,
+            )
+        rule.setContent {
+            Themed(dark = false, fontScale = 1f) {
+                TodayScreen(
+                    state = storeState,
+                    onStartTracking = {},
+                    onStopTracking = {},
+                    onAddSteps = {},
+                    showDebugControls = false,
+                )
+            }
+        }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("rustore_today_ru.png")
     }
 
     @Test

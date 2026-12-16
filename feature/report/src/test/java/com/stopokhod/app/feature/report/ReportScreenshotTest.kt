@@ -63,6 +63,10 @@ class ReportScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w411dp-h731dp-420dpi")
+    fun `rustore report ru`() = capture("rustore_report_ru")
+
+    @Test
     fun `report en light font 100`() = capture("report_en_light_100")
 
     @Test

@@ -123,6 +123,7 @@ fun TodayScreen(
     onStopTracking: () -> Unit,
     onSetTodaySteps: (Int) -> Unit = {},
     onAddSteps: (Int) -> Unit = {},
+    showDebugControls: Boolean = true,
 ) {
     val locale = currentLocale()
     val progressDescription = stringResource(R.string.today_progress_a11y, state.percent)
@@ -290,9 +291,10 @@ fun TodayScreen(
             )
         }
 
-        Spacer(Modifier.height(Spacing.lg))
-
-        DebugStepsSection(onAddSteps = onAddSteps)
+        if (showDebugControls) {
+            Spacer(Modifier.height(Spacing.lg))
+            DebugStepsSection(onAddSteps = onAddSteps)
+        }
 
         Spacer(Modifier.height(Spacing.lg))
 
