@@ -90,6 +90,38 @@ repository hosted on GitHub Pages from the separate
   never commit them. Losing the key means a new repository fingerprint and users must re-add
   the repository.
 
+## RuStore
+
+Publishing to RuStore is automated after a successful GitHub release. One-time setup:
+
+1. Create the app in RuStore Console and publish the first version manually (the API can create
+   updates only for an app that already has an active version). Complete the app signing key
+   upload (PEPK ZIP + upload certificate PEM) if you plan to upload AAB.
+2. Create a RuStore API key: **Company/Developer → API RuStore → Create key**; select the app
+   `com.stopokhod.app` and the **Upload and publish apps** methods (create/edit draft, upload
+   APK/AAB, icon, screenshots, version status/detail, commit for moderation, publish settings,
+   manual publish, delete draft).
+3. Add repository secrets `RUSTORE_KEY_ID` and `RUSTORE_PRIVATE_KEY` (the private key is shown
+   once when the key is generated).
+4. Optional: add a repository variable `RUSTORE_FORMAT` with `aab` if you want to upload
+   `stopokhod-X.Y.Z-release.aab` instead of the signed release APK. The default is `apk`; AAB
+   requires the RuStore app signing key uploaded through PEPK first.
+
+After that, every successful `release` job runs the `rustore` job in `.github/workflows/release.yml`:
+
+- generates a JWE token from `RUSTORE_PRIVATE_KEY` via `POST /public/auth/` (valid 900 s);
+- skips the run when the same `versionCode` is already active or under moderation, or reuses an
+  existing `DRAFT` (idempotent on re-runs);
+- creates a draft with `whatsNew` from `docs/play/release-notes-ru.md` and `publishType:
+  INSTANTLY` (RuStore publishes automatically after moderation);
+- uploads the release APK or AAB, icon `docs/icons/01-warm_512.png` and the 9:16 screenshots from
+  `docs/play/rustore/ru/`;
+- commits the draft to moderation (`priorityUpdate=0`) and prints the `versionId` and status.
+
+The API key needs the upload/publishing methods listed above; runtime tests live in
+`python3 tools/test_rustore_publish.py` (run in CI and before publication). The script is
+`tools/rustore_publish.py`.
+
 ## Google Play
 
 The GitHub Release is the public distribution channel for now. Play Console uploads stay

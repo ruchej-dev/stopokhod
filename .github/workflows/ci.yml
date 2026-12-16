@@ -35,7 +35,11 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Validate release tooling
-        run: python3 tools/telegram/test_render.py
+        run: |
+          python3 tools/telegram/test_render.py
+          python3 -m venv /tmp/rustore-tool-venv
+          /tmp/rustore-tool-venv/bin/pip install --quiet requests cryptography
+          /tmp/rustore-tool-venv/bin/python tools/test_rustore_publish.py
 
       - name: Unit tests, static analysis, coverage and debug build
         run: |

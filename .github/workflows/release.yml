@@ -35,6 +35,8 @@ jobs:
     if: ${{ !inputs.announce }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -149,6 +151,38 @@ jobs:
               --notes-file release/release-notes.md \
               --verify-tag
           fi
+
+  rustore:
+    name: Publish to RuStore
+    needs: [release]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install RuStore publishing dependencies
+        run: python3 -m pip install --quiet requests cryptography
+
+      - name: Validate RuStore publisher
+        run: python3 tools/test_rustore_publish.py
+
+      - name: Publish to RuStore
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
+          RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
+          RUSTORE_FORMAT: ${{ vars.RUSTORE_FORMAT || 'apk' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RUSTORE_KEY_ID:-}" ] || [ -z "${RUSTORE_PRIVATE_KEY:-}" ]; then
+            echo "RUSTORE_KEY_ID / RUSTORE_PRIVATE_KEY are not set: skipping RuStore"
+            exit 0
+          fi
+          python3 tools/rustore_publish.py "${{ needs.release.outputs.version }}" --format "$RUSTORE_FORMAT"
 
   announce:
     name: Post to Telegram
