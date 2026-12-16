@@ -3,9 +3,13 @@ Copyright 2026 Alexander Grigoryevich Vinogradov
 All rights reserved.
 
 Stopokhod is proprietary, source-available software distributed under the
-Stopokhod Non-Commercial License in LICENSE. Commercial use, commercial copying,
-renaming or republication, and publication in any app store or marketplace are
-prohibited without the prior written permission of the copyright holder.
+Stopokhod Non-Commercial License 1.1 in LICENSE. Unmodified copies may be
+redistributed for non-commercial purposes provided all copyright, license and
+attribution notices, the author's name, source and support links, application
+name, package name, application ID and icon remain unchanged and visible.
+Commercial use, modification, renaming, rebranding, adding advertising or paid
+features, and distribution of modified versions are prohibited without the prior
+written permission of the copyright holder.
 
 Third-party components keep their own licenses and notices; the app is built with
 AndroidX/Jetpack (Apache-2.0), Kotlin (Apache-2.0) and the Android SDK — they are

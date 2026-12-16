@@ -1,5 +1,5 @@
 STOPOKHOD NON-COMMERCIAL LICENSE
-Version 1.0
+Version 1.1
 
 Copyright (c) 2026 Alexander Grigoryevich Vinogradov
 All rights reserved.
@@ -12,43 +12,71 @@ included in or used by the Work remain under their own licenses.
 1. DEFINITIONS
 
 "Commercial use" means any use of the Work for direct or indirect financial
-gain, including sale, licensing, renting, advertising, monetization, paid
-distribution, subscriptions, in-app purchases, or use in the course of a
-business or other revenue-generating activity.
+gain, including sale, licensing, renting, advertising, sponsored placement,
+monetization, paid distribution, subscriptions, in-app purchases, paid features,
+charging a fee for access, or use in the course of a business or other
+revenue-generating activity.
 
 "Copyright holder" means Alexander Grigoryevich Vinogradov.
+
+"Unmodified Copy" means a copy of the Work, in source or object code form, that
+has not been modified, adapted, translated, merged, renamed, rebranded or
+repackaged, and in which the source code, application name, package name,
+application ID, icon, source and support links, copyright notices, license
+notices and attribution notices remain unchanged and visible.
 
 2. GRANT OF PERMISSION
 
 Subject to strict compliance with this License, the Copyright holder grants you
-a limited, personal, non-exclusive, non-transferable, non-sublicensable,
-revocable, royalty-free permission to:
+a limited, non-exclusive, non-sublicensable, revocable, royalty-free permission
+to:
 
   a) read and inspect the source code of the Work;
   b) build and run the unmodified Work on devices you personally own or control;
-  c) make a reasonable number of backup copies for your own personal use.
+  c) make a reasonable number of backup copies for your own personal use;
+  d) distribute, publish, upload and transfer Unmodified Copies for
+     non-commercial purposes only, provided that:
+     - all copyright, license and attribution notices, the author's name, source
+       links, application name, package name, application ID, icon and in-app
+       links remain unchanged and visible;
+     - every copy is distributed under this same License and accompanied by a
+       copy of its text;
+     - no fee is charged for access, and no advertising, paid features,
+       subscriptions, in-app purchases or other monetization is added;
+     - you do not claim authorship or ownership of the Work, do not present the
+       copy as your own, and do not use the author's name or icon to imply
+       endorsement or an official status you do not have.
 
-No other rights are granted. All rights not expressly granted are reserved.
+No other rights are granted. All rights not expressly granted are reserved. The
+Copyright holder retains all rights, including the right to distribute the Work
+and derivative versions in any form and through any channel.
 
 3. PROHIBITED USES
 
 You may NOT, without the prior written permission of the Copyright holder:
 
   a) use the Work or any part of it for any Commercial use;
-  b) copy, reproduce, modify, adapt, translate, merge, rename, rebrand or create
-     derivative works of the Work for Commercial use;
+  b) modify, adapt, translate, merge, rename, rebrand, repackage or create
+     derivative works of the Work, or add advertising, paid features,
+     subscriptions, in-app purchases or other monetization to the Work or any
+     copy of it;
   c) distribute, publish, upload, sublicense, sell, rent, transfer or otherwise
-     make the Work, or any modified, renamed or derivative version of it,
-     available to any third party for Commercial use;
-  d) remove, alter or obscure any copyright notice, license notice or
-     attribution contained in the Work.
+     make available any modified, renamed, rebranded or derivative version of
+     the Work;
+  d) remove, alter or obscure any copyright notice, license notice, attribution,
+     author's name, source link, application name, package name, application ID
+     or icon contained in the Work;
+  e) distribute any copy of the Work in violation of Section 2(d).
 
-4. PROHIBITED PUBLICATION AND DISTRIBUTION
+4. PUBLICATION AND DISTRIBUTION
 
-You may NOT, under any circumstances — whether or not the activity is
-commercial — publish, upload, submit, distribute or otherwise make the Work,
-any part of it, or any modified, renamed or derivative version available to
-third parties:
+4.1 Unmodified Copies may be published and distributed only in accordance with
+Section 2(d).
+
+4.2 You may NOT, under any circumstances — whether or not the activity is
+commercial — publish, upload, submit, distribute or otherwise make available any
+modified, renamed, rebranded or derivative version of the Work, or any part of
+it:
 
   a) in any application store or marketplace, including but not limited to
      Google Play, Apple App Store, Samsung Galaxy Store, Huawei AppGallery,
@@ -57,6 +85,9 @@ third parties:
      or public website, except as expressly permitted in writing by the
      Copyright holder;
   c) under any other name, package name, application ID, icon or branding.
+
+4.3 Sections 3 and 4 do not restrict the Copyright holder, who may use and
+distribute the Work and derivative versions in any form and through any channel.
 
 Requests for commercial use or for any use not covered by this License must be
 approved in writing by the Copyright holder.
@@ -71,7 +102,8 @@ Those components keep their own licenses and notices as described in NOTICE.
 
 Any use of the Work in violation of this License automatically terminates the
 permissions granted in Section 2. Upon termination you must immediately stop
-using the Work and delete all copies of the Work in your possession or control.
+using the Work, stop distributing copies and delete all copies of the Work in
+your possession or control.
 
 7. NO WARRANTY
 

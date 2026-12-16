@@ -432,10 +432,13 @@ feature requests are welcome via Issues regardless of donations.
 ## License
 
 Stopokhod is proprietary, source-available software distributed under the
-[`Stopokhod Non-Commercial License 1.0`](LICENSE). Personal, non-commercial use
-is permitted; commercial use, commercial copying, renaming and republication,
-and publication in any app store or marketplace are prohibited without the prior
-written permission of the copyright holder. Attribution notices are in
-[`NOTICE`](NOTICE).
+[`Stopokhod Non-Commercial License 1.1`](LICENSE). Personal, non-commercial use
+is permitted. Unmodified copies may be redistributed free of charge as long as
+all copyright, license and attribution notices, the author's name, source and
+support links, application name, package name, application ID and icon remain
+unchanged and visible. Commercial use, modification, renaming, rebranding,
+adding advertising or paid features, and distribution of modified versions are
+prohibited without the prior written permission of the copyright holder.
+Attribution notices are in [`NOTICE`](NOTICE).
 
 Copyright 2026 Alexander Grigoryevich Vinogradov. All rights reserved.
