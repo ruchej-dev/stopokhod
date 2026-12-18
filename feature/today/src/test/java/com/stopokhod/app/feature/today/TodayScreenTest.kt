@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +41,7 @@ class TodayScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var started = 0
     private var stopped = 0
+    private var infoOpened = 0
     private var debugOpened = 0
     private var supportOpened = 0
     private var profileOpened = 0
@@ -53,6 +53,7 @@ class TodayScreenTest {
                 TodayScreen(
                     state = state,
                     onOpenSettings = {},
+                    onOpenInfo = { infoOpened++ },
                     onOpenProfile = { profileOpened++ },
                     onOpenDebug = { debugOpened++ },
                     onOpenSupport = { supportOpened++ },
@@ -66,15 +67,62 @@ class TodayScreenTest {
     }
 
     @Test
-    fun `a long press on the Info icon opens the secret debug screen`() {
+    fun `a long hold on the Info icon opens the secret debug screen`() {
         setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
 
         rule
             .onNodeWithContentDescription(
                 context.getString(com.stopokhod.app.core.designsystem.R.string.action_info),
-            ).performTouchInput { longClick() }
+            ).performTouchInput {
+                down(center)
+                advanceEventTime(DEBUG_LONG_PRESS_HOLD_MS)
+                up()
+            }
 
         assertEquals(1, debugOpened)
+        assertEquals(0, infoOpened)
+    }
+
+    @Test
+    fun `a short hold on the Info icon opens Info instead of debug`() {
+        setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule
+            .onNodeWithContentDescription(
+                context.getString(com.stopokhod.app.core.designsystem.R.string.action_info),
+            ).performTouchInput {
+                down(center)
+                advanceEventTime(SHORT_HOLD_MS)
+                up()
+            }
+
+        assertEquals(0, debugOpened)
+        assertEquals(1, infoOpened)
+    }
+
+    @Test
+    fun `debug recording shows a warning that steps are not counted`() {
+        setState(
+            TodayUiState(
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                debugRecording = true,
+            ),
+        )
+
+        rule.onNodeWithTag("today_debug_warning").assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.today_debug_recording_title))
+            .assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.today_debug_recording_body))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `no debug warning is shown when recording is off`() {
+        setState(TodayUiState(tracking = TrackingState.Running(StepSourceType.STEP_COUNTER)))
+
+        rule.onNodeWithTag("today_debug_warning").assertDoesNotExist()
     }
 
     @Test
@@ -221,5 +269,10 @@ class TodayScreenTest {
             .assertIsDisplayed()
         rule.onNodeWithTag("tracking_toggle").performScrollTo().performClick()
         assertEquals(1, started)
+    }
+
+    private companion object {
+        const val SHORT_HOLD_MS = 600L
+        const val DEBUG_LONG_PRESS_HOLD_MS = 2_500L
     }
 }

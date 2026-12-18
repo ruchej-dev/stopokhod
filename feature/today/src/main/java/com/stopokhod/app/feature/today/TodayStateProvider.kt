@@ -38,6 +38,11 @@ class TodayStateProvider : PreviewParameterProvider<TodayUiState> {
             TodayUiState(tracking = TrackingState.Stopped),
             TodayUiState(tracking = TrackingState.NoSensor),
             TodayUiState(tracking = TrackingState.PermissionRequired),
+            TodayUiState(
+                steps = 47,
+                tracking = TrackingState.Running(StepSourceType.STEP_COUNTER),
+                debugRecording = true,
+            ),
         )
 }
 

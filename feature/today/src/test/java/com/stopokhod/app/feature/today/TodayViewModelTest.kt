@@ -2,6 +2,7 @@ package com.stopokhod.app.feature.today
 
 import app.cash.turbine.test
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.data.tracking.TrackingStateStore
@@ -9,6 +10,8 @@ import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
+import com.stopokhod.app.core.model.StepDebugEvent
+import com.stopokhod.app.core.model.StepDebugState
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.TrackingFailure
@@ -38,6 +41,7 @@ class TodayViewModelTest {
     private val settings = FakeTodaySettings()
     private val stateStore = TrackingStateStore()
     private val tracking = FakeTodayTrackingController()
+    private val debug = FakeTodayDebug()
 
     @Before
     fun setUp() {
@@ -55,6 +59,7 @@ class TodayViewModelTest {
             settings,
             stateStore,
             tracking,
+            debug,
             DebugStepControls { delta -> steps.addSteps(delta, settings.sensitivity.value) },
         )
 
@@ -127,6 +132,38 @@ class TodayViewModelTest {
             assertEquals(Sensitivity.Default, steps.lastSensitivity)
         }
 
+    private class FakeTodayDebug : StepDebugRepository {
+        val stateFlow = MutableStateFlow(StepDebugState(loaded = true))
+        override val state: StateFlow<StepDebugState> = stateFlow
+
+        override fun initialize() = Unit
+
+        override fun recordRawCounter(
+            raw: Float,
+            todaySteps: Int,
+        ) = Unit
+
+        override fun recordStepDelta(
+            delta: Int,
+            todaySteps: Int,
+        ) = Unit
+
+        override fun recordMotion(deviationMps2: Float) = Unit
+
+        override suspend fun setEnabled(enabled: Boolean): Result<Unit> {
+            stateFlow.value = stateFlow.value.copy(enabled = enabled)
+            return Result.success(Unit)
+        }
+
+        override suspend fun clear(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun recentEvents(limit: Int): List<StepDebugEvent> = emptyList()
+
+        override fun suggestedExportFileName(): String = "stopokhod-step-debug.csv"
+
+        override suspend fun exportCsv(documentUri: String): Result<Int> = Result.success(0)
+    }
+
     private class FakeTodaySteps(
         private val date: LocalDate,
     ) : StepRepository {
@@ -169,6 +206,17 @@ class TodayViewModelTest {
 
         override suspend fun deleteAll(): Result<Unit> = Result.success(Unit)
     }
+
+    @Test
+    fun `debug recording is exposed to the screen`() =
+        runTest {
+            debug.stateFlow.value = StepDebugState(enabled = true, loaded = true)
+
+            viewModel().uiState.test {
+                assertTrue(awaitItem().debugRecording)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
     @Test
     fun `the streak is built from the history and today's live steps`() =

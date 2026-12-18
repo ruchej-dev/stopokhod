@@ -29,6 +29,8 @@ data class TodayUiState(
     val goalReached: Boolean = false,
     /** True when the last manual correction of today's steps could not be saved. */
     val saveFailed: Boolean = false,
+    /** True while step debug recording is on; on some devices that blocks the hardware counter. */
+    val debugRecording: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -38,6 +40,7 @@ data class TodayUiState(
             metrics: CalculateMetrics,
             streakDays: Int = 0,
             saveFailed: Boolean = false,
+            debugRecording: Boolean = false,
         ): TodayUiState {
             val computed = metrics.of(today.steps, settings.goal, settings.weight, settings.stepLength)
             return TodayUiState(
@@ -51,6 +54,7 @@ data class TodayUiState(
                 streakDays = streakDays,
                 goalReached = computed.steps >= settings.goal.steps,
                 saveFailed = saveFailed,
+                debugRecording = debugRecording,
             )
         }
     }

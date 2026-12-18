@@ -1,8 +1,8 @@
 package com.stopokhod.app.core.designsystem.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,16 +31,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -332,7 +339,6 @@ fun ScreenHeader(
 }
 
 /** Info action that also supports a hidden long press (opens the secret step debug screen). */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InfoHeaderButton(
     label: String,
@@ -340,19 +346,76 @@ private fun InfoHeaderButton(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
     Box(
         modifier =
             Modifier
                 .size(Dimensions.touchTarget)
                 .clip(CircleShape)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .semantics {
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val releasedEarly =
+                            withTimeoutOrNull(DEBUG_LONG_PRESS_TIMEOUT_MS) {
+                                awaitReleaseOrCancel(down)
+                            }
+                        when (releasedEarly) {
+                            true -> {
+                                currentOnClick()
+                            }
+
+                            false -> {
+                                Unit
+                            }
+
+                            null -> {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                currentOnLongClick()
+                                consumeUntilRelease(down)
+                            }
+                        }
+                    }
+                }.semantics {
                     contentDescription = label
                     role = Role.Button
-                    onLongClick(label = longClickLabel, action = null)
+                    onClick(label = label) {
+                        currentOnClick()
+                        true
+                    }
+                    onLongClick(label = longClickLabel) {
+                        currentOnLongClick()
+                        true
+                    }
                 },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Filled.Info, contentDescription = null)
     }
 }
+
+/** Waits for a clean pointer release; `null` means the timeout expired while still held. */
+private suspend fun AwaitPointerEventScope.awaitReleaseOrCancel(down: PointerInputChange): Boolean {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == down.id } ?: return false
+        if (event.changes.any { it.isConsumed }) return false
+        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) return false
+        if (!change.pressed) return true
+    }
+}
+
+/** Swallows the rest of a long press so it cannot also trigger a click or a scroll. */
+private suspend fun AwaitPointerEventScope.consumeUntilRelease(down: PointerInputChange) {
+    var stillDown = true
+    while (stillDown) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == down.id }
+        stillDown = change?.pressed == true
+        event.changes.forEach { it.consume() }
+    }
+}
+
+/** Long press on Info is deliberately slow: the hidden debug screen must not open by accident. */
+private const val DEBUG_LONG_PRESS_TIMEOUT_MS = 2_000L

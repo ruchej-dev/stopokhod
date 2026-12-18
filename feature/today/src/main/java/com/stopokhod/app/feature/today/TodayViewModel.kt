@@ -3,6 +3,7 @@ package com.stopokhod.app.feature.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stopokhod.app.core.data.StepRepository
+import com.stopokhod.app.core.data.debug.StepDebugRepository
 import com.stopokhod.app.core.data.settings.SettingsRepository
 import com.stopokhod.app.core.data.tracking.TrackingController
 import com.stopokhod.app.core.data.tracking.TrackingStateStore
@@ -34,6 +35,7 @@ class TodayViewModel
         private val settings: SettingsRepository,
         private val trackingState: TrackingStateStore,
         private val tracking: TrackingController,
+        private val debug: StepDebugRepository,
         private val debugControls: DebugStepControls,
     ) : ViewModel() {
         private val metrics = CalculateMetrics()
@@ -49,9 +51,10 @@ class TodayViewModel
                 steps.history,
                 steps.today,
                 settings.settings,
-                trackingState.state,
+                combine(trackingState.state, debug.state) { state, debugState -> state to debugState.enabled },
                 saveFailed,
-            ) { history, today, userSettings, state, failed ->
+            ) { history, today, userSettings, trackingAndDebug, failed ->
+                val (state, debugRecording) = trackingAndDebug
                 TodayUiState.from(
                     today = today,
                     settings = userSettings,
@@ -59,6 +62,7 @@ class TodayViewModel
                     metrics = metrics,
                     streakDays = streak.of(history, today, userSettings.goal),
                     saveFailed = failed,
+                    debugRecording = debugRecording,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
@@ -102,6 +106,7 @@ class TodayViewModel
                 metrics = metrics,
                 streakDays = streak.of(steps.history.value, today, userSettings.goal),
                 saveFailed = saveFailed.value,
+                debugRecording = debug.state.value.enabled,
             )
         }
 

@@ -9,6 +9,8 @@
     <string name="today_tracking_permission_body">Allow physical activity access to count steps.</string>
 <string name="today_progress_a11y">%1$d%% of the daily goal</string>
     <string name="today_history_note">Steps taken before counting started today cannot be restored: Android does not report them retroactively.</string>
+    <string name="today_debug_recording_title">Debug recording is on</string>
+    <string name="today_debug_recording_body">Steps are not being counted right now. Turn off debug mode to resume counting.</string>
     <string name="today_goal_reached">Goal reached!</string>
     <plurals name="today_streak_days">
         <item quantity="one">%1$d day in a row</item>

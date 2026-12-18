@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -156,6 +157,11 @@ fun TodayScreen(
         )
 
         Spacer(Modifier.height(Spacing.sm))
+
+        if (state.debugRecording) {
+            DebugRecordingWarning()
+            Spacer(Modifier.height(Spacing.md))
+        }
 
         ProgressRing(
             progress = state.progress,
@@ -299,6 +305,29 @@ fun TodayScreen(
         Spacer(Modifier.height(Spacing.lg))
 
         SupportProjectButton(onClick = onOpenSupport)
+    }
+}
+
+@Composable
+private fun DebugRecordingWarning() {
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("today_debug_warning"),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Column(Modifier.padding(Dimensions.cardPadding)) {
+            Text(
+                text = stringResource(R.string.today_debug_recording_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Spacer(Modifier.height(Spacing.xs))
+            Text(
+                text = stringResource(R.string.today_debug_recording_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
     }
 }
 
