@@ -19,6 +19,8 @@ import com.stopokhod.app.core.model.RouteKml
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -183,6 +185,13 @@ class RouteMapViewModel
             local.update { it.copy(showOriginalRoute = !state.showOriginalRoute) }
         }
 
+        fun onToggleLap(index: Int) {
+            local.update { state ->
+                val hidden = if (index in state.hiddenLaps) state.hiddenLaps - index else state.hiddenLaps + index
+                state.copy(hiddenLaps = hidden)
+            }
+        }
+
         fun suggestedRouteFileName(name: String): String = RouteGpx.fileName(name)
 
         fun suggestedKmlFileName(name: String): String = RouteKml.fileName(name)
@@ -308,6 +317,7 @@ class RouteMapViewModel
             provider: MapProvider,
         ): MapCamera = camera.copy(zoom = camera.zoom.coerceAtMost(provider.maxZoom))
 
+        @Suppress("LongMethod", "CyclomaticComplexMethod")
         private fun buildUiState(
             session: WorkoutSession?,
             userSettings: UserSettings,
@@ -352,8 +362,14 @@ class RouteMapViewModel
                     viewport
                         ?.routePoints
                         .orEmpty()
-                        .map { MapPointUi(it.x, it.y) }
-                        .toImmutableList(),
+                        .mapIndexed { index, point ->
+                            MapPointUi(
+                                x = point.x,
+                                y = point.y,
+                                lapIndex =
+                                    session?.laps?.let { lapIndexAt(route.getOrNull(index)?.elapsedMs ?: 0L, it) } ?: 0,
+                            )
+                        }.toImmutableList(),
                 provider = provider,
                 routeLengthKm = MapProjection.routeLengthMeters(route) / METERS_PER_KM,
                 routeLengthMeters = MapProjection.routeLengthMeters(route),
@@ -366,6 +382,17 @@ class RouteMapViewModel
                 routeSaveFailed = state.routeSaveFailed,
                 showOriginalRoute = state.showOriginalRoute,
                 originalRouteAvailable = userSettings.routeCorrectionEnabled && (session?.route?.size ?: 0) > 1,
+                laps =
+                    if (session != null && session.laps.size > 1) {
+                        session.laps
+                            .map {
+                                com.stopokhod.app.feature.workout
+                                    .RouteLapUi(it.index)
+                            }.toImmutableList()
+                    } else {
+                        persistentListOf()
+                    },
+                hiddenLaps = state.hiddenLaps,
             )
         }
 
@@ -397,6 +424,7 @@ class RouteMapViewModel
             val routeSavedName: String? = null,
             val routeSaveFailed: Boolean = false,
             val showOriginalRoute: Boolean = false,
+            val hiddenLaps: Set<Int> = emptySet(),
         )
 
         private companion object {
@@ -405,3 +433,17 @@ class RouteMapViewModel
             const val METERS_PER_KM = 1000f
         }
     }
+
+/** Lap index (1-based) of a route point at [elapsedMs], or 0 when there are no laps. */
+internal fun lapIndexAt(
+    elapsedMs: Long,
+    laps: List<com.stopokhod.app.core.model.WorkoutLap>,
+): Int {
+    if (laps.isEmpty()) return 0
+    var end = 0L
+    for (lap in laps) {
+        end += lap.durationMs
+        if (elapsedMs <= end) return lap.index
+    }
+    return laps.last().index
+}

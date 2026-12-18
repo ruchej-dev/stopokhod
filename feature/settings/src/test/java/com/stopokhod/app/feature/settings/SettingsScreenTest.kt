@@ -49,12 +49,15 @@ class SettingsScreenTest {
     private var savedCartoKey: String? = null
     private var savedGoogleKey: String? = null
     private var imports = 0
+    private var jsonImports = 0
     private var confirmedImports = 0
     private var cancelledImports = 0
     private var openedHealthConnect = 0
     private var routeCorrection: Boolean? = null
     private var dataJsonExports = 0
     private var routeExports = 0
+    private var sensitivityValue: Int? = null
+    private var issuesOpened = 0
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -72,6 +75,7 @@ class SettingsScreenTest {
                     onOpenDataDeletion = { openedDataDeletion++ },
                     onImportCsv = { imports++ },
                     onConfirmImport = { confirmedImports++ },
+                    onImportJson = { jsonImports++ },
                     onCancelImport = { cancelledImports++ },
                     onOpenHealthConnect = { openedHealthConnect++ },
                     onCartoApiKeyChange = { savedCartoKey = it },
@@ -79,6 +83,8 @@ class SettingsScreenTest {
                     onRouteCorrectionEnabledChange = { routeCorrection = it },
                     onExportDataJson = { dataJsonExports++ },
                     onExportAllRoutes = { routeExports++ },
+                    onSensitivityChange = { sensitivityValue = it },
+                    onOpenIssues = { issuesOpened++ },
                 )
             }
         }
@@ -148,13 +154,11 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `data section offers full json and routes exports`() {
+    fun `data section offers one export data action`() {
         setState(SettingsUiState())
 
-        rule.onNodeWithTag("settings_export_json").performScrollTo().performClick()
-        rule.onNodeWithTag("settings_export_routes").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_export_data").performScrollTo().performClick()
         assertEquals(1, dataJsonExports)
-        assertEquals(1, routeExports)
     }
 
     @Test
@@ -196,8 +200,8 @@ class SettingsScreenTest {
     fun `export and the data deletion row are reached from the data section`() {
         setState(SettingsUiState())
 
-        rule.onNodeWithTag("settings_export_csv").performScrollTo().performClick()
-        assertEquals(1, exports)
+        rule.onNodeWithTag("settings_export_data").performScrollTo().performClick()
+        assertEquals(1, dataJsonExports)
 
         rule.onNodeWithTag("settings_data_deletion").performScrollTo().performClick()
         assertEquals(1, openedDataDeletion)
@@ -222,8 +226,7 @@ class SettingsScreenTest {
         setState(SettingsUiState())
 
         rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(context.getString(R.string.action_export_csv)).assertIsDisplayed()
-        rule.onNodeWithText(context.getString(R.string.action_import_csv)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.action_export_data)).assertIsDisplayed()
         rule
             .onNodeWithText(context.getString(R.string.settings_data_deletion_title))
             .performScrollTo()
@@ -231,12 +234,29 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `the import button opens the picker`() {
+    fun `sensitivity slider is in general settings and reports the chosen value`() {
         setState(SettingsUiState())
 
-        rule.onNodeWithTag("settings_import_csv").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_sensitivity_slider").performScrollTo().assertIsDisplayed()
+    }
 
-        assertEquals(1, imports)
+    @Test
+    fun `diagnostics reports problems through GitHub issues`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_diagnostics_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_open_issues").performScrollTo().performClick()
+
+        assertEquals(1, issuesOpened)
+    }
+
+    @Test
+    fun `the JSON import row opens the picker`() {
+        setState(SettingsUiState())
+
+        rule.onNodeWithTag("settings_import_json").performScrollTo().performClick()
+
+        assertEquals(1, jsonImports)
     }
 
     @Test

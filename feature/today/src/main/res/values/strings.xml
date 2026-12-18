@@ -22,4 +22,5 @@
     <string name="today_edit_steps_error_range">Enter a number from 0 to %1$s</string>
     <string name="today_edit_steps_save_error">The step count could not be saved. Please try again.</string>
     <string name="today_change_goal">Change daily goal</string>
+    <string name="help_today_body">Today shows the live step count, progress toward the daily goal, distance and calories. Tap the ring to change the goal, edit the step value if the counter missed something, and start or stop counting. The streak counts consecutive days the goal was reached.</string>
 </resources>

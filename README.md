@@ -63,7 +63,8 @@ on your device.
   (steps/min) and distance/speed charts. In Laps mode **Measure lap length (GPS)** measures the
   real circle with pause/resume and applies the result as the corrected lap length. Sensors run
   only while a session is active and are released on pause or finish. Before starting you can
-  turn on **Record route (GPS)** (optional, needs location permission) and, for a free workout,
+  turn on **Record route (GPS)** (optional, needs precise location permission; approximate
+  location is not enough for GPS routes) and, for a free workout,
   **Use GPS for distance and speed**. A saved session has **Show route** with the polyline on a
   map, an original/corrected toggle, share and copy-link actions, opening in Google Maps or
   Yandex Maps, and saving the route as **GPX or KML**. The map provider (OpenStreetMap,
@@ -115,11 +116,13 @@ paid features, telemetry or third-party SDKs.
   and can be turned off in **Settings → Diagnostics**, which also deletes the saved report.
 - **Analytics** is off by default and opt-in only; there is no analytics backend. When enabled
   it records four coarse local event names without payloads.
-- **Export and deletion** live in **Settings → Data**: export the step history as CSV, the
-  complete bundle (settings, steps, workouts with laps, samples and raw/corrected routes) as
-  versioned JSON ([`docs/PROTOCOL.md`](docs/PROTOCOL.md)), all routes as GPX or a single route
-  as GPX/KML through the system document picker, and import CSV. Workout deletion is a soft
-  delete into the trash (1–7 days); **Delete data** offers a storage summary, cleanup by
+- **Export and deletion** live in **Settings → Data**: one **Export data** form chooses all-time
+  or a date range and checkboxes for settings, steps, workouts and routes, then writes the
+  versioned JSON bundle ([`docs/PROTOCOL.md`](docs/PROTOCOL.md)); **Import data (JSON)** validates
+  such a backup, shows a preview and applies settings, step days and new workouts after
+  confirmation. A single route can still be saved as GPX/KML from the map screen. Workout
+  deletion is a soft delete into the trash
+  (1–7 days); **Delete data** offers a storage summary, cleanup by
   year/month/"older than N years" and a full reset (history, workouts, trash, settings, launcher
   icon, diagnostics, map cache and legacy files) after confirmation. Nothing is deleted
   silently except expired trash entries and the documented 365-day step-history cap.
@@ -191,8 +194,10 @@ and the session kind decides where distance comes from:
   Pausing a workout also closes the route segment so movement during the pause is never counted
   or corrected as a jump.
 
-Optional route recording (off by default) stores GPS points only while the route switch is on
-and the workout is running; points stay in Room (`workout_track_point`). The route screen lets
+Optional route recording (off by default) stores raw GPS points only while the route switch is
+on and the workout is running; points stay in Room (`workout_track_point`). While a workout is
+active, **Live route** opens the current track on the map without stopping tracking; tiles are
+cached and load asynchronously, so a poor connection does not affect recording. The route screen lets
 you share and copy links, open the route in Google Maps or Yandex Maps and save it as a named
 GPX or KML file. The map uses tile providers from **Settings → Map and route** (tiles are
 cached; without internet the route is drawn without a basemap) and shows provider attribution.

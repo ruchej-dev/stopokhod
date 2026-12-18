@@ -2,6 +2,8 @@ package com.stopokhod.app.feature.settings
 
 import app.cash.turbine.test
 import com.stopokhod.app.core.data.DataExportSummary
+import com.stopokhod.app.core.data.DataImportPlan
+import com.stopokhod.app.core.data.DataImportSummary
 import com.stopokhod.app.core.data.DataManagement
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
@@ -194,7 +196,7 @@ class SettingsViewModelTest {
 
                 viewModel.exportDataJson("content://test/all.json")
                 val jsonState = awaitItem()
-                assertEquals(4, jsonState.dataAction.exportedWorkouts)
+                assertEquals(4, jsonState.dataAction.exportSummary?.workouts)
                 assertFalse(jsonState.dataAction.dataExportFailed)
 
                 viewModel.exportAllRoutesGpx("content://test/routes.gpx")
@@ -324,6 +326,50 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `a valid JSON backup shows a preview and imports only after confirmation`() =
+        runTest {
+            data.jsonPlan =
+                DataImportPlan(
+                    settings = null,
+                    days = listOf(StepDay(LocalDate.of(2024, 5, 14), 10)),
+                    workouts = emptyList(),
+                )
+            data.jsonSummary =
+                DataImportSummary(importedDays = 1, importedWorkouts = 0, skippedWorkouts = 0, settingsApplied = false)
+
+            viewModel.uiState.test {
+                assertNull(awaitItem().pendingJsonImport)
+
+                viewModel.importJson("content://test/backup.json")
+                val preview = awaitItem().pendingJsonImport
+                assertEquals(1, preview?.days)
+                assertEquals(0, data.importCalls)
+
+                viewModel.confirmJsonImport()
+                val imported = awaitItem()
+                assertNull(imported.pendingJsonImport)
+                assertEquals(1, data.importCalls)
+                assertEquals(1, imported.dataAction.dataImportSummary?.importedDays)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `a failed JSON backup read is visible`() =
+        runTest {
+            data.failJsonRead = true
+
+            viewModel.uiState.test {
+                awaitItem()
+                viewModel.importJson("content://test/broken.json")
+                val state = awaitItem()
+                assertNull(state.pendingJsonImport)
+                assertTrue(state.dataAction.dataImportFailed)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `a successful export reports the number of exported days`() =
         runTest {
             data.exportDays = 12
@@ -406,6 +452,24 @@ class SettingsViewModelTest {
             route: List<RoutePoint>,
             startedAtEpochMs: Long,
         ): Result<Unit> = Result.success(Unit)
+
+        var jsonPlan: DataImportPlan? = null
+        var jsonSummary: DataImportSummary = DataImportSummary(0, 0, 0, false)
+        var failJsonRead = false
+        var failJsonImport = false
+        var importCalls = 0
+
+        override suspend fun readDataJson(documentUri: String): Result<DataImportPlan> =
+            if (failJsonRead) {
+                Result.failure(IOException("bad json"))
+            } else {
+                Result.success(jsonPlan ?: DataImportPlan(null, emptyList(), emptyList()))
+            }
+
+        override suspend fun importData(plan: DataImportPlan): Result<DataImportSummary> {
+            importCalls++
+            return if (failJsonImport) Result.failure(IOException("disk full")) else Result.success(jsonSummary)
+        }
 
         var exportWorkouts = 0
         var exportRoutes = 0

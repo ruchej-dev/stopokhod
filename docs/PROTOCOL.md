@@ -90,6 +90,18 @@ Notes:
 - `lapLengthMeters` is the corrected lap length pre-filled into the Laps plan (default 400 m);
   the field is additive and optional for readers of older bundles.
 
+### Importing a v1 JSON backup
+
+**Settings → Data → Import data (JSON)** reads a file created by the export form, validates
+`protocol`/`protocolVersion` and rejects future step days. Before writing anything the app shows
+a preview (step days, workouts, routes, whether settings are present). After confirmation:
+
+- settings from the file are applied (device-local map API keys are kept);
+- included step days overwrite matching dates, like CSV import;
+- workouts are appended with new local ids; a workout whose start and end timestamps already
+  exist in history is skipped as a duplicate;
+- raw routes are imported as recorded; corrected routes are recomputed from them.
+
 ## 3. Other export formats
 
 - **CSV** — Settings → Data → Export CSV (step history only, existing format).

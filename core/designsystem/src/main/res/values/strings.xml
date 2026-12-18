@@ -39,4 +39,5 @@
 <string name="action_save">Save</string>
 <string name="action_cancel">Cancel</string>
     <string name="action_open_debug">Open step debug</string>
+<string name="action_help">Help</string>
 </resources>

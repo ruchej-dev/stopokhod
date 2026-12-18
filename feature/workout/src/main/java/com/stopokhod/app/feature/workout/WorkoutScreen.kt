@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.core.designsystem.components.HelpSection
 import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
@@ -96,6 +97,7 @@ data class WorkoutActions(
     val onHistoryPrevMonth: () -> Unit = {},
     val onHistoryNextMonth: () -> Unit = {},
     val onSelectHistoryDate: (java.time.LocalDate) -> Unit = {},
+    val onOpenLiveRoute: () -> Unit = {},
 )
 
 /** User events of the standalone GPS lap measurement card and result dialog. */
@@ -126,6 +128,7 @@ fun WorkoutRoute(
     onRequestLocation: () -> Unit = {},
     onOpenLocationSettings: () -> Unit = {},
     onOpenRoute: (Long) -> Unit = {},
+    onOpenLiveRoute: () -> Unit = {},
     viewModel: WorkoutViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -174,6 +177,7 @@ fun WorkoutRoute(
                 onHistoryPrevMonth = viewModel::showPreviousHistoryMonth,
                 onHistoryNextMonth = viewModel::showNextHistoryMonth,
                 onSelectHistoryDate = viewModel::selectHistoryDate,
+                onOpenLiveRoute = onOpenLiveRoute,
             )
         }
     val planActions =
@@ -258,7 +262,7 @@ fun WorkoutScreen(
 
                 measure?.active == true -> {
                     item(key = "lap_measure") {
-                        LapMeasureCard(measure = measure, actions = measureActions)
+                        LapMeasureCard(measure = measure, actions = measureActions, distanceUnit = state.distanceUnit)
                     }
                 }
 
@@ -288,6 +292,7 @@ fun WorkoutScreen(
         if (measure?.resultDistanceMeters != null) {
             LapMeasureResultDialog(
                 measure = measure,
+                distanceUnit = state.distanceUnit,
                 currentLapLength =
                     state.lapLengthInput
                         .toFloatOrNull()
@@ -304,8 +309,8 @@ private fun LazyListScope.activeItems(
     actions: WorkoutActions,
     distanceUnit: DistanceUnit,
 ) {
-    item(key = "active_metrics") { ActiveWorkoutCard(active, distanceUnit) }
-    item(key = "active_lap") { CurrentLapCard(active, onLap = actions.onLap) }
+    item(key = "active_metrics") { ActiveWorkoutCard(active, distanceUnit, onOpenLiveRoute = actions.onOpenLiveRoute) }
+    item(key = "active_lap") { CurrentLapCard(active, onLap = actions.onLap, distanceUnit = distanceUnit) }
     item(key = "active_chart") {
         SectionCard(title = stringResource(R.string.workout_chart_title)) {
             WorkoutChart(active.chart, distanceUnit = distanceUnit)
@@ -324,7 +329,7 @@ private fun LazyListScope.activeItems(
             key = { "active_lap_${it.index}" },
             contentType = { "active_lap" },
         ) { lap ->
-            LapCardRow(lap = lap)
+            LapCardRow(lap = lap, distanceUnit = distanceUnit)
         }
     }
 }
@@ -408,6 +413,7 @@ private fun LazyListScope.idleItems(
 private fun ActiveWorkoutCard(
     active: ActiveWorkoutUi,
     distanceUnit: DistanceUnit,
+    onOpenLiveRoute: () -> Unit = {},
 ) {
     val locale = currentLocale()
     SectionCard(modifier = Modifier.testTag("workout_active")) {
@@ -429,6 +435,13 @@ private fun ActiveWorkoutCard(
         }
         Spacer(Modifier.height(Spacing.md))
         ActiveMetricTiles(active = active, distanceUnit = distanceUnit, locale = locale)
+        Spacer(Modifier.height(Spacing.md))
+        OutlinedButton(
+            onClick = onOpenLiveRoute,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("workout_live_map_button"),
+        ) {
+            Text(stringResource(R.string.live_route_map_title))
+        }
     }
 }
 
@@ -507,6 +520,7 @@ private fun modeSummary(
 private fun CurrentLapCard(
     active: ActiveWorkoutUi,
     onLap: () -> Unit,
+    distanceUnit: DistanceUnit,
 ) {
     val locale = currentLocale()
     SectionCard(
@@ -537,11 +551,7 @@ private fun CurrentLapCard(
         }
         InfoRow(
             title = stringResource(R.string.workout_metric_distance),
-            value =
-                stringResource(
-                    R.string.workout_unit_m,
-                    formatDecimal(active.currentLapDistanceMeters, locale, decimals = 0),
-                ),
+            value = formatDistance(active.currentLapDistanceMeters, distanceUnit, locale),
         )
         InfoRow(
             title = stringResource(R.string.workout_metric_duration),
@@ -631,29 +641,26 @@ private fun StartWorkoutCard(
     SectionCard(
         title = stringResource(R.string.workout_start_title),
         modifier = Modifier.testTag("workout_start_card"),
-    ) {
-        Text(
-            text = stringResource(R.string.workout_start_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Spacing.md))
-        Text(
-            text =
-                stringResource(
-                    R.string.workout_step_length,
-                    formatDecimal(state.stepLengthCm, locale, decimals = 0),
+        helpSections =
+            listOf(
+                HelpSection(
+                    title = stringResource(R.string.workout_help_modes_title),
+                    body = stringResource(R.string.workout_help_modes_body),
                 ),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.testTag("workout_step_length"),
-        )
-        Text(
-            text = stringResource(R.string.workout_step_length_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Spacing.lg))
+                HelpSection(
+                    title = stringResource(R.string.workout_help_laps_title),
+                    body = stringResource(R.string.workout_help_laps_body),
+                ),
+                HelpSection(
+                    title = stringResource(R.string.workout_help_gps_title),
+                    body = stringResource(R.string.workout_help_gps_body),
+                ),
+                HelpSection(
+                    title = stringResource(R.string.workout_help_sensors_title),
+                    body = stringResource(R.string.workout_help_sensors_body),
+                ),
+            ),
+    ) {
         WorkoutPlanSection(
             state = state,
             planActions = planActions,
@@ -869,6 +876,7 @@ private fun HistoryNumbers(
 internal fun LapCardRow(
     lap: WorkoutLapUi,
     speedUnit: SpeedUnit = SpeedUnit.KMH,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
 ) {
     val locale = currentLocale()
     val speedText =
@@ -887,7 +895,7 @@ internal fun LapCardRow(
             value =
                 stringResource(
                     R.string.workout_lap_summary,
-                    formatDistance(lap.distanceMeters, DistanceUnit.METERS, locale),
+                    formatDistance(lap.distanceMeters, distanceUnit, locale),
                     stringResource(
                         R.string.workout_metrics_duration_speed,
                         formatDuration(lap.durationMs),

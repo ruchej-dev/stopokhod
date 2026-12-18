@@ -21,14 +21,17 @@ object WorkoutPermissions {
                 Manifest.permission.ACTIVITY_RECOGNITION,
             ) == PackageManager.PERMISSION_GRANTED
 
-    /** True when either precise or approximate location access is granted. */
-    fun hasLocation(context: Context): Boolean =
+    /**
+     * True only when precise location is granted.
+     *
+     * Route recording and lap measurement need `ACCESS_FINE_LOCATION`: with the approximate
+     * (`ACCESS_COARSE_LOCATION`) permission Android never starts the GPS provider, so a request
+     * looks registered but delivers no usable fixes. Treat approximate-only as "not granted" so
+     * the UI asks the user to allow precise location instead of silently saving empty routes.
+     */
+    fun hasPreciseLocation(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-            ) == PackageManager.PERMISSION_GRANTED
+        ) == PackageManager.PERMISSION_GRANTED
 }

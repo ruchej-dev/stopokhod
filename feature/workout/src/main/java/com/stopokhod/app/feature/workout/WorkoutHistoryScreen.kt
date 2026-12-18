@@ -115,7 +115,10 @@ fun WorkoutHistoryScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         item(key = "header") {
-            ScreenHeader(title = stringResource(R.string.workout_history_screen_title), onBack = onBack)
+            ScreenHeader(
+                title = stringResource(R.string.workout_history_screen_title),
+                onBack = onBack,
+            )
         }
         item(key = "calendar") {
             WorkoutHistoryCalendar(

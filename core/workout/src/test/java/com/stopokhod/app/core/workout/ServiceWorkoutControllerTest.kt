@@ -217,6 +217,20 @@ class ServiceWorkoutControllerTest {
     }
 
     @Test
+    fun `a lap measurement with approximate location only fails without starting the service`() {
+        shadowOf(application).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        shadowOf(application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+
+        controller().startLapMeasurement()
+
+        assertEquals(
+            LapMeasureState.Failed(TrackingFailure.MISSING_PERMISSION),
+            store.lapMeasure.value,
+        )
+        assertNull(shadowOf(application).nextStartedService)
+    }
+
+    @Test
     fun `lap measurement commands are sent to the service`() {
         val controller = controller()
 

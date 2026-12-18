@@ -73,6 +73,10 @@ internal class WorkoutSession(
     private var lastNotifyMs = 0L
     private val routeSegments = mutableListOf<MutableList<RoutePoint>>()
     private var routeSegment: MutableList<RoutePoint>? = null
+    private val rawRouteSegments = mutableListOf<MutableList<RoutePoint>>()
+    private var rawRouteSegment: MutableList<RoutePoint>? = null
+    private var cachedRoute: List<RoutePoint> = emptyList()
+    private var cachedRouteCount = 0
     private var lastLocation: RoutePoint? = null
     private var lastLocationAtMs = 0L
     private var routeRequested = false
@@ -94,7 +98,20 @@ internal class WorkoutSession(
             store.setWorkout(WorkoutState.Failed(TrackingFailure.NO_SENSOR))
             return false
         }
-        useGpsDistance = plan.kind == WorkoutKind.FREE && plan.recordRoute && plan.useGpsDistance
+        lastNotifyMs = 0L
+        routeSegments.clear()
+        routeSegment = null
+        rawRouteSegments.clear()
+        rawRouteSegment = null
+        cachedRoute = emptyList()
+        cachedRouteCount = 0
+        lastLocation = null
+        routeCorrectionEnabled = settings.settings.value.routeCorrectionEnabled
+        routeRequested = plan.recordRoute && hasLocationPermission()
+        if (routeRequested) startLocationUpdates()
+        // Without a live location source GPS distance would stay at zero for the whole session;
+        // fall back to step-based distance when the route cannot be recorded.
+        useGpsDistance = plan.kind == WorkoutKind.FREE && routeRecording && plan.useGpsDistance
         val engineConfig =
             WorkoutEngine.Config(
                 stepLengthCm = settings.stepLength.value.centimeters,
@@ -109,13 +126,6 @@ internal class WorkoutSession(
         config = engineConfig
         engine = WorkoutEngine(engineConfig, startedAtEpochMs = wallNowMs(), nowMs = nowMs())
         mode = Mode.WORKOUT
-        lastNotifyMs = 0L
-        routeSegments.clear()
-        routeSegment = null
-        lastLocation = null
-        routeCorrectionEnabled = settings.settings.value.routeCorrectionEnabled
-        routeRequested = plan.recordRoute && hasLocationPermission()
-        if (routeRequested) startLocationUpdates()
         publishWorkout(forceNotify = true)
         scheduleTick()
         return true
@@ -171,6 +181,7 @@ internal class WorkoutSession(
         // Close the route segment so movement during the pause is neither measured nor treated
         // as a jump by the correction filter when the workout resumes.
         routeSegment = null
+        rawRouteSegment = null
         lastLocation = null
         publishWorkout(forceNotify = true)
     }
@@ -248,14 +259,9 @@ internal class WorkoutSession(
         val current = engine ?: return
         val finished = current.finish(nowMs(), wallNowMs())
         stopSensors()
-        val route =
-            routeSegments.flatMap { segment ->
-                if (routeCorrectionEnabled && segment.size > 1) {
-                    RouteCorrection.correctRoute(segment)
-                } else {
-                    segment
-                }
-            }
+        // Persist the raw recorded points; correction is applied only for display/analysis so
+        // the user can still switch to the original track later.
+        val route = rawRouteSegments.flatten()
         val session = finished.copy(route = route)
         val hasRoute = route.size > 1
         mode = Mode.NONE
@@ -264,6 +270,10 @@ internal class WorkoutSession(
         routeRequested = false
         routeSegments.clear()
         routeSegment = null
+        rawRouteSegments.clear()
+        rawRouteSegment = null
+        cachedRoute = emptyList()
+        cachedRouteCount = 0
         lastLocation = null
         store.setWorkout(WorkoutState.Idle)
         if (session.steps <= 0 && !hasRoute) return
@@ -301,6 +311,10 @@ internal class WorkoutSession(
         routeRequested = false
         routeSegments.clear()
         routeSegment = null
+        rawRouteSegments.clear()
+        rawRouteSegment = null
+        cachedRoute = emptyList()
+        cachedRouteCount = 0
         lastLocation = null
         if (wasWorkout) {
             Log.w(TAG, "The workout service stopped while a session was active")
@@ -421,6 +435,7 @@ internal class WorkoutSession(
                         engineConfig.goalLaps?.let { snap.laps.size >= it } == true,
                 stepLengthCm = engineConfig.stepLengthCm,
                 source = engineConfig.source,
+                route = currentRoute(),
             )
         store.setWorkout(active)
         if (shouldNotify(forceNotify)) notification.notifyWorkout(active)
@@ -482,6 +497,15 @@ internal class WorkoutSession(
         val now = nowMs()
         val elapsed = engine?.snapshot(now)?.elapsedMs ?: return
         val candidate = RoutePoint(fix.latitude, fix.longitude, elapsed, fix.accuracyMeters)
+        if (candidate.latitude.isFinite() && candidate.longitude.isFinite()) {
+            val raw =
+                rawRouteSegment
+                    ?: mutableListOf<RoutePoint>().also {
+                        rawRouteSegment = it
+                        rawRouteSegments += it
+                    }
+            raw.add(candidate)
+        }
         val previous = lastLocation
         if (!acceptLocation(fix, candidate, previous)) return
         val deltaMeters =
@@ -552,6 +576,15 @@ internal class WorkoutSession(
                 0f
             }
         }
+    }
+
+    private fun currentRoute(): List<RoutePoint> {
+        val count = routeSegments.sumOf { it.size }
+        if (count != cachedRouteCount) {
+            cachedRoute = routeSegments.flatten()
+            cachedRouteCount = count
+        }
+        return cachedRoute
     }
 
     private fun stopSensors() {

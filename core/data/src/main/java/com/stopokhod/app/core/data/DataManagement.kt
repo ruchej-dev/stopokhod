@@ -11,28 +11,42 @@ import com.stopokhod.app.core.data.local.StopokhodDatabase
 import com.stopokhod.app.core.data.local.toStepDay
 import com.stopokhod.app.core.data.settings.LegacySettings
 import com.stopokhod.app.core.data.settings.SettingsRepository
+import com.stopokhod.app.core.model.AppIcon
+import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.CleanupPreview
 import com.stopokhod.app.core.model.CleanupResult
 import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.DataBundle
+import com.stopokhod.app.core.model.DataProtocol
 import com.stopokhod.app.core.model.DataProtocolCodec
 import com.stopokhod.app.core.model.DateRange
+import com.stopokhod.app.core.model.DistanceUnit
+import com.stopokhod.app.core.model.Goal
+import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteCorrection
 import com.stopokhod.app.core.model.RouteCorrectionPayload
+import com.stopokhod.app.core.model.RouteDetail
 import com.stopokhod.app.core.model.RouteGpx
 import com.stopokhod.app.core.model.RouteKml
 import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.RoutePointPayload
+import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.SettingsPayload
 import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepDayPayload
 import com.stopokhod.app.core.model.StepHistoryCsv
+import com.stopokhod.app.core.model.StepLength
+import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.StorageSpec
 import com.stopokhod.app.core.model.StorageSummary
 import com.stopokhod.app.core.model.UserSettings
+import com.stopokhod.app.core.model.Weight
 import com.stopokhod.app.core.model.WorkoutKind
+import com.stopokhod.app.core.model.WorkoutLap
 import com.stopokhod.app.core.model.WorkoutLapPayload
 import com.stopokhod.app.core.model.WorkoutPayload
+import com.stopokhod.app.core.model.WorkoutPlanSpec
+import com.stopokhod.app.core.model.WorkoutSample
 import com.stopokhod.app.core.model.WorkoutSamplePayload
 import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.coroutines.CancellationException
@@ -48,6 +62,10 @@ data class DataSelection(
     val includeSteps: Boolean = true,
     val includeSettings: Boolean = true,
     val includeWorkouts: Boolean = true,
+    /** Include recorded raw/corrected route points and correction counters in workouts. */
+    val includeRoutes: Boolean = true,
+    /** Inclusive calendar-day window for steps and workouts; null means all history. */
+    val dateRange: DateRange? = null,
     /** Null means all workouts; an empty set exports no workouts. */
     val workoutIds: Set<Long>? = null,
 )
@@ -57,6 +75,21 @@ data class DataExportSummary(
     val days: Int,
     val workouts: Int,
     val routes: Int,
+)
+
+/** Parsed user-data JSON backup waiting for confirmation. */
+data class DataImportPlan(
+    val settings: UserSettings?,
+    val days: List<StepDay>,
+    val workouts: List<WorkoutSession>,
+)
+
+/** Result of applying an imported JSON backup. */
+data class DataImportSummary(
+    val importedDays: Int,
+    val importedWorkouts: Int,
+    val skippedWorkouts: Int,
+    val settingsApplied: Boolean,
 )
 
 /**
@@ -111,6 +144,14 @@ interface DataManagement {
         documentUri: String,
         selection: DataSelection = DataSelection(),
     ): Result<DataExportSummary> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    /** Reads and validates a Stopokhod JSON backup without writing anything. */
+    suspend fun readDataJson(documentUri: String): Result<DataImportPlan> =
+        Result.failure(UnsupportedOperationException("Not implemented"))
+
+    /** Applies a parsed JSON backup: settings if present, step days overwrite, new workouts append. */
+    suspend fun importData(plan: DataImportPlan): Result<DataImportSummary> =
+        Result.failure(UnsupportedOperationException("Not implemented"))
 
     /** Writes every recorded route (corrected when enabled) as tracks of one GPX file. */
     suspend fun exportAllRoutesGpx(documentUri: String): Result<Int> =
@@ -241,18 +282,36 @@ internal class RoomDataManagement(
     override suspend fun buildDataBundle(selection: DataSelection): Result<DataBundle> =
         try {
             val allSessions = workouts.snapshot().getOrThrow()
+            val zone = clock.zone()
+            val range = selection.dateRange
             val selected =
-                allSessions.filter { selection.workoutIds == null || it.id in selection.workoutIds }
+                allSessions.filter { session ->
+                    (selection.workoutIds == null || session.id in selection.workoutIds) &&
+                        (
+                            range == null ||
+                                range.contains(
+                                    Instant.ofEpochMilli(session.startedAtEpochMs).atZone(zone).toLocalDate(),
+                                )
+                        )
+                }
             val settingsPayload =
                 if (selection.includeSettings) settings.current().toPayload() else null
             val stepPayloads =
                 if (selection.includeSteps) {
-                    dao.getAll().mapNotNull { it.toStepDay() }.map { StepDayPayload(it.date.toString(), it.steps) }
+                    dao
+                        .getAll()
+                        .mapNotNull { it.toStepDay() }
+                        .filter { range == null || range.contains(it.date) }
+                        .map { StepDayPayload(it.date.toString(), it.steps) }
                 } else {
                     null
                 }
             val workoutPayloads =
-                if (selection.includeWorkouts) selected.map { it.toPayload() } else null
+                if (selection.includeWorkouts) {
+                    selected.map { it.toPayload(includeRoutes = selection.includeRoutes) }
+                } else {
+                    null
+                }
             val bundle =
                 DataBundle(
                     exportedAtEpochMs = clock.now().toEpochMilli(),
@@ -292,6 +351,92 @@ internal class RoomDataManagement(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Cannot export the data bundle", e)
+            Result.failure(e)
+        }
+
+    override suspend fun readDataJson(documentUri: String): Result<DataImportPlan> =
+        try {
+            val text =
+                withContext(ioDispatcher) {
+                    val stream =
+                        contentResolver.openInputStream(documentUri.toUri())
+                            ?: throw IOException("Cannot open the selected JSON file for reading")
+                    val bytes = stream.use { it.readBytes() }
+                    if (bytes.size > MAX_JSON_IMPORT_BYTES) {
+                        throw IOException("The selected JSON file is too large")
+                    }
+                    bytes.toString(Charsets.UTF_8)
+                }
+            val bundle = DataProtocolCodec.decode(text).getOrThrow()
+            if (bundle.protocol != DataProtocol.NAME) {
+                throw IllegalArgumentException("Unsupported data protocol: ${bundle.protocol}")
+            }
+            if (bundle.protocolVersion < 1 || bundle.protocolVersion > DataProtocol.VERSION) {
+                throw IllegalArgumentException("Unsupported protocol version: ${bundle.protocolVersion}")
+            }
+            val today = clock.today()
+            val days =
+                bundle.steps
+                    .orEmpty()
+                    .map { payload ->
+                        val date = LocalDate.parse(payload.date)
+                        if (date.isAfter(today)) {
+                            throw IllegalArgumentException("The JSON file contains a future day: $date")
+                        }
+                        if (payload.steps < 0) {
+                            throw IllegalArgumentException("Negative steps for $date")
+                        }
+                        StepDay(date, payload.steps.coerceAtMost(StepDay.MAX_STEPS_PER_DAY))
+                    }.associateBy { it.date }
+                    .values
+                    .sortedBy { it.date }
+            val workouts = bundle.workouts.orEmpty().map { it.toDomain() }
+            Result.success(
+                DataImportPlan(
+                    settings = bundle.settings?.toDomain(),
+                    days = days,
+                    workouts = workouts,
+                ),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot read the JSON import", e)
+            Result.failure(e)
+        }
+
+    override suspend fun importData(plan: DataImportPlan): Result<DataImportSummary> =
+        try {
+            val settingsApplied = plan.settings?.let { settings.applyImported(it).getOrThrow() } != null
+            val importedDays =
+                if (plan.days.isEmpty()) {
+                    0
+                } else {
+                    steps.importDays(plan.days).getOrThrow()
+                }
+            val existingKeys =
+                workouts
+                    .snapshot()
+                    .getOrThrow()
+                    .map { it.startedAtEpochMs to it.endedAtEpochMs }
+                    .toSet()
+            val newSessions =
+                plan.workouts.filterNot { session ->
+                    (session.startedAtEpochMs to session.endedAtEpochMs) in existingKeys
+                }
+            newSessions.forEach { session -> workouts.save(session.copy(id = 0)).getOrThrow() }
+            Result.success(
+                DataImportSummary(
+                    importedDays = importedDays,
+                    importedWorkouts = newSessions.size,
+                    skippedWorkouts = plan.workouts.size - newSessions.size,
+                    settingsApplied = settingsApplied,
+                ),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot import the JSON data", e)
             Result.failure(e)
         }
 
@@ -464,8 +609,8 @@ internal class RoomDataManagement(
             workoutUseGpsDistance = workoutUseGpsDistance,
         )
 
-    private fun WorkoutSession.toPayload(): WorkoutPayload {
-        val correction = if (route.size > 1) RouteCorrection.correct(route) else null
+    private fun WorkoutSession.toPayload(includeRoutes: Boolean = true): WorkoutPayload {
+        val correction = if (includeRoutes && route.size > 1) RouteCorrection.correct(route) else null
         return WorkoutPayload(
             id = id,
             name = name,
@@ -501,7 +646,7 @@ internal class RoomDataManagement(
                         steps = it.steps,
                     )
                 },
-            route = route.map { it.toPayload() },
+            route = if (includeRoutes) route.map { it.toPayload() } else emptyList(),
             correctedRoute = correction?.route?.map { it.toPayload() },
             routeCorrection =
                 correction?.let {
@@ -515,6 +660,79 @@ internal class RoomDataManagement(
                 },
         )
     }
+
+    private fun SettingsPayload.toDomain(): UserSettings =
+        UserSettings(
+            goal = Goal.of(goal),
+            weight = Weight.of(weightKg),
+            stepLength = StepLength.of(stepLengthCm),
+            sensitivity = Sensitivity.of(sensitivity),
+            appIcon = AppIcon.entries.firstOrNull { it.name == appIcon } ?: AppIcon.DEFAULT,
+            trackingPaused = trackingPaused,
+            crashReportsOptOut = crashReportsOptOut,
+            analyticsOptIn = analyticsOptIn,
+            appLanguage = AppLanguage.entries.firstOrNull { it.name == appLanguage } ?: AppLanguage.DEFAULT,
+            mapProvider = MapProvider.entries.firstOrNull { it.name == mapProvider } ?: MapProvider.OPEN_STREET_MAP,
+            routeDetail = RouteDetail.entries.firstOrNull { it.name == routeDetail } ?: RouteDetail.NORMAL,
+            onboardingCompleted = onboardingCompleted,
+            showEmptyDays = showEmptyDays,
+            healthConnectEnabled = healthConnectEnabled,
+            routeCorrectionEnabled = routeCorrectionEnabled,
+            lapLengthMeters = WorkoutPlanSpec.clampLapLength(lapLengthMeters),
+            distanceUnit = DistanceUnit.entries.firstOrNull { it.name == distanceUnit } ?: DistanceUnit.KM,
+            workoutKind = WorkoutKind.entries.firstOrNull { it.name == workoutKind } ?: WorkoutKind.FREE,
+            workoutAutoLap = workoutAutoLap,
+            workoutGoalLaps = workoutGoalLaps,
+            workoutRecordRoute = workoutRecordRoute,
+            workoutUseGpsDistance = workoutUseGpsDistance,
+        )
+
+    private fun WorkoutPayload.toDomain(): WorkoutSession =
+        WorkoutSession(
+            id = 0,
+            name = name,
+            startedAtEpochMs = startedAtEpochMs,
+            endedAtEpochMs = endedAtEpochMs,
+            activeDurationMs = activeDurationMs,
+            steps = steps,
+            distanceMeters = distanceMeters,
+            averageSpeedKmh = averageSpeedKmh,
+            maxSpeedKmh = maxSpeedKmh,
+            stepLengthCm = stepLengthCm,
+            source = source?.let { raw -> StepSourceType.entries.firstOrNull { it.name == raw } },
+            kind = WorkoutKind.entries.firstOrNull { it.name == kind } ?: WorkoutKind.FREE,
+            lapLengthMeters = lapLengthMeters,
+            goalLaps = goalLaps,
+            usesGpsDistance = usesGpsDistance,
+            route =
+                route.map {
+                    RoutePoint(
+                        latitude = it.latitude,
+                        longitude = it.longitude,
+                        elapsedMs = it.elapsedMs,
+                        accuracyMeters = it.accuracyMeters,
+                    )
+                },
+            laps =
+                laps.map {
+                    WorkoutLap(
+                        index = it.index,
+                        durationMs = it.durationMs,
+                        steps = it.steps,
+                        distanceMeters = it.distanceMeters,
+                        averageSpeedKmh = it.averageSpeedKmh,
+                    )
+                },
+            samples =
+                samples.map {
+                    WorkoutSample(
+                        elapsedMs = it.elapsedMs,
+                        distanceMeters = it.distanceMeters,
+                        speedKmh = it.speedKmh,
+                        steps = it.steps,
+                    )
+                },
+        )
 
     private fun DateRange.epochBounds(): Pair<Long, Long> {
         val zone = clock.zone()
@@ -550,3 +768,5 @@ internal class RoomDataManagement(
         const val MAX_CSV_CHARS = 1_000_000
     }
 }
+
+private const val MAX_JSON_IMPORT_BYTES = 32 * 1024 * 1024

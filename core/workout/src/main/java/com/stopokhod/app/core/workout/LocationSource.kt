@@ -1,13 +1,16 @@
 package com.stopokhod.app.core.workout
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.util.Log
+import androidx.core.content.ContextCompat
 
 /** One accepted location fix delivered by a [LocationSource]. */
 data class LocationFix(
@@ -57,11 +60,24 @@ internal class AndroidLocationSource(
         onLocation: (LocationFix) -> Unit,
     ): Boolean {
         if (listener != null) return true
+        val hasPreciseLocation =
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
         val providers =
-            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-                .filter { provider -> runCatching { manager.allProviders.contains(provider) }.getOrDefault(false) }
+            if (hasPreciseLocation) {
+                listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                    .filter { provider -> isUsableProvider(provider) }
+            } else {
+                emptyList()
+            }
         if (providers.isEmpty()) {
-            Log.w(TAG, "No location providers available; the route will not be recorded")
+            val reason =
+                if (hasPreciseLocation) {
+                    "No enabled location providers; the route will not be recorded"
+                } else {
+                    "Precise location permission is missing; the route will not be recorded"
+                }
+            Log.w(TAG, reason)
             return false
         }
         pendingCallback = onLocation
@@ -78,15 +94,22 @@ internal class AndroidLocationSource(
                     )
                 }
             }
-        return try {
-            providers.forEach { provider -> requestOn(provider, intervalMs, minDistanceMeters, newListener, handler) }
+        var startedAny = false
+        providers.forEach { provider ->
+            try {
+                requestOn(provider, intervalMs, minDistanceMeters, newListener, handler)
+                startedAny = true
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Missing location permission for $provider; skipping it", e)
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot start location updates for $provider", e)
+            }
+        }
+        return if (startedAny) {
             listener = newListener
             true
-        } catch (e: SecurityException) {
-            Log.w(TAG, "Missing location permission; the route will not be recorded", e)
-            false
-        } catch (e: Exception) {
-            Log.w(TAG, "Cannot start location updates", e)
+        } else {
+            pendingCallback = null
             false
         }
     }
@@ -101,6 +124,14 @@ internal class AndroidLocationSource(
             Log.w(TAG, "Cannot remove location updates", e)
         }
     }
+
+    private fun isUsableProvider(provider: String): Boolean =
+        try {
+            manager.allProviders.contains(provider) && manager.isProviderEnabled(provider)
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot inspect location provider $provider", e)
+            false
+        }
 
     @SuppressLint("MissingPermission")
     private fun requestOn(

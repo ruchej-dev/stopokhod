@@ -129,7 +129,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reportItems(
     onShowEmptyDaysChange: (Boolean) -> Unit,
 ) {
     item(key = "header") {
-        ScreenHeader(title = stringResource(R.string.report_title))
+        ScreenHeader(
+            title = stringResource(R.string.report_title),
+        )
     }
     if (state.isEmpty) {
         item(key = "empty") { EmptyReportCard(onOpenToday = onOpenToday) }

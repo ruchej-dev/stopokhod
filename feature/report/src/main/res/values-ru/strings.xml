@@ -54,4 +54,5 @@
     <string name="report_best_day_detail">Лучший день · %1$s</string>
     <string name="report_open_today">Открыть «Сегодня»</string>
     <string name="report_days_title">Дни</string>
+    <string name="help_report_body">Отчёт суммирует последние 7 дней, показывает график и календарь за 30 дней и самые активные дни. Нажмите на столбец, день календаря или строку, чтобы открыть детали; прошлые дни можно поправить вручную. Пустые дни скрыты, пока их не включить.</string>
 </resources>

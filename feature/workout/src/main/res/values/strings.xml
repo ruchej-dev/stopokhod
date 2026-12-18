@@ -76,8 +76,8 @@
     </plurals>
     <string name="workout_route_label">Record route (GPS)</string>
     <string name="workout_route_hint">Location is used only for the route line and stays on this device.</string>
-    <string name="workout_location_needed">Location access is not granted: the route will not be recorded.</string>
-    <string name="action_grant_location">Allow location</string>
+    <string name="workout_location_needed">Precise location access is required: the route will not be recorded.</string>
+    <string name="action_grant_location">Allow precise location</string>
     <string name="action_open_settings">Open settings</string>
     <string name="workout_gps_distance_label">GPS distance and speed</string>
     <string name="workout_gps_distance_hint">Usually more accurate; steps and cadence are still counted.</string>
@@ -102,7 +102,8 @@
     <string name="workout_measure_points">GPS points</string>
     <string name="workout_measure_finish">Finish measurement</string>
     <string name="workout_measure_result_title">Lap measured</string>
-    <string name="workout_measure_result_body">Measured length: %1$s m\nCurrent lap length: %2$s m</string>
+    <string name="workout_measure_result_body">Measured length: %1$s
+Current lap length: %2$s</string>
     <string name="workout_measure_result_duration">Active time: %1$s</string>
     <string name="workout_measure_out_of_range">The measured length is outside %1$s–%2$s m and cannot be applied.</string>
     <string name="workout_measure_apply">Correct lap length</string>
@@ -172,4 +173,24 @@
     <string name="route_save_error">The route could not be saved. Try again.</string>
     <string name="route_map_duration">Time: %1$s</string>
     <string name="route_map_stats">%1$s · %2$s</string>
+    <string name="help_workout_start_body">Start screen: choose Free or Laps, adjust lap length, auto laps and goal, and enable route recording. GPS distance is available in Free mode; precise location permission is required for routes. Step length comes from Profile.</string>
+    <string name="help_workout_active_body">Active workout counts steps, distance and speed. Pause keeps the session open without sensors; Lap starts a manual lap in Laps mode; Finish saves the session to history. The map button shows your current route live.</string>
+    <string name="help_workout_measure_body">Lap measurement records one GPS circle to find its exact length. Walk one lap, pause if needed, then finish to apply the measured length to your Laps workouts.</string>
+    <string name="help_workout_detail_body">Session details show totals, laps and the chart. Swipe or use arrows to move between sessions; the overflow menu renames or moves a session to trash. Units switch distance and speed display. Show route opens the map with the corrected track and an Original toggle.</string>
+    <string name="help_workout_history_body">History groups workouts by month and day. Pick a date with a marker to see its sessions; arrows move between months.</string>
+    <string name="help_route_map_body">The map shows the recorded route with start and finish markers. Pinch or buttons zoom; Fit centers the route. Toggle Original to see unfiltered points. Lap colors and the legend appear when the route has laps; save GPX or KML from the bottom bar. Tiles are cached; without internet the route still draws.</string>
+    <string name="help_live_route_body">Live map follows the current workout route. Tiles are cached and loading them never blocks the tracking service; pan, zoom and return to the workout with back.</string>
+    <string name="workout_chart_distance_hint">Cumulative distance grows over time; the line bends when pace or stops change. Speed is charted separately.</string>
+    <string name="route_map_lap_label">Lap %1$d</string>
+    <string name="live_route_map_title">Live route</string>
+    <string name="live_route_map_stats">Length: %1$s · Time: %2$s</string>
+    <string name="live_route_map_waiting">Waiting for the first GPS points…</string>
+    <string name="workout_help_modes_title">Workout modes</string>
+    <string name="workout_help_modes_body">Free workout counts steps with the selected step sensor and estimates distance and speed from steps × step length and cadence. Laps workout takes distance from completed laps of the entered lap length (50–999 m, 400 m by default) and gives exact lap speed from lap length and time; the current incomplete lap is estimated from steps until it is closed. In both modes steps, cadence, laps and chart samples are recorded; Pause stops the sensors but keeps the session open, Resume continues, Finish saves the session to history.</string>
+    <string name="workout_help_laps_title">Laps, auto lap and lap measurement</string>
+    <string name="workout_help_laps_body">Lap length is the distance of one circle in meters; goal laps is an optional 1–999 target shown as progress and a goal-reached badge. Auto lap closes a lap automatically when the estimated lap distance reaches the entered lap length (with carry-over into the next lap); turn it off if you prefer closing laps only with the Lap button. The Lap button is always available in an active Laps workout. Measure lap length (GPS) records one real GPS circle: start it, walk one lap, pause/resume if needed and finish; the measured distance (if 50–999 m) can replace the lap length for future Laps workouts. Measurement needs precise location access and is not saved as a workout.</string>
+    <string name="workout_help_gps_title">GPS route and GPS distance/speed</string>
+    <string name="workout_help_gps_body">Record route (GPS) stores raw GPS points only while the route switch is on and the workout is running; it needs precise location permission (approximate permission is not enough and will not record a route). During an active workout the Live route button opens the current route on the map without stopping tracking; after finishing, Show route draws the corrected track, lets you switch to Original and save GPX/KML. GPS distance and speed is available in a Free workout when route recording is on: it replaces step-based distance and speed with GPS movement (usually more accurate outdoors with a good signal); steps, cadence, laps and charts are still recorded. If the location source cannot start, a Free workout falls back to step-based distance instead of showing zero. In Laps mode distance and speed always come from exact laps and time; GPS is used only for the route.</string>
+    <string name="workout_help_sensors_title">Permissions, sensors and active controls</string>
+    <string name="workout_help_sensors_body">Starting a workout requires ACTIVITY_RECOGNITION permission for step sensors; precise location is requested only when route recording or lap measurement is used. Approximate location shows a notice with buttons to grant precise access or open system settings. While active: Pause unregisters sensors (session stays open), Resume restarts them, Lap adds a manual lap, Live route opens the map, Finish asks for confirmation and saves to history. Pause and Finish are pinned at the bottom. Sensors are unregistered as soon as the session is paused or finished.</string>
 </resources>

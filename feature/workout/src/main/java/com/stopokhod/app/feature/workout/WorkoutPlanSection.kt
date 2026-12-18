@@ -66,12 +66,6 @@ internal fun WorkoutPlanSection(
             planActions = planActions,
             onMeasure = onMeasure,
         )
-    } else {
-        Text(
-            text = stringResource(R.string.workout_kind_free_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
     if (state.planSaveFailed) {
         Text(
@@ -89,12 +83,6 @@ private fun LapsPlanFields(
     planActions: WorkoutPlanActions,
     onMeasure: () -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.workout_kind_laps_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(Spacing.sm))
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -108,13 +96,6 @@ private fun LapsPlanFields(
             state = state,
             onGoalLapsChange = planActions.onGoalLapsChange,
             modifier = Modifier.weight(1f),
-        )
-    }
-    if (!state.goalLapsInvalid) {
-        Text(
-            text = stringResource(R.string.workout_goal_laps_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     Spacer(Modifier.height(Spacing.sm))
@@ -236,19 +217,8 @@ internal fun RouteOptions(
         testTag = "workout_record_route_switch",
     )
     if (!state.recordRoute) return
-    Text(
-        text = stringResource(R.string.workout_route_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     if (state.kind == WorkoutKind.FREE) {
         GpsDistanceSwitch(state = state, onUseGpsDistanceChange = planActions.onUseGpsDistanceChange)
-    } else {
-        Text(
-            text = stringResource(R.string.workout_gps_laps_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -311,7 +281,6 @@ private fun GpsDistanceSwitch(
         title = stringResource(R.string.workout_gps_distance_label),
         checked = state.useGpsDistance,
         onCheckedChange = onUseGpsDistanceChange,
-        description = stringResource(R.string.workout_gps_distance_hint),
         testTag = "workout_gps_distance_switch",
     )
 }

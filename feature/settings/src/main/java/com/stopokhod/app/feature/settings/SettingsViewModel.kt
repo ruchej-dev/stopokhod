@@ -2,7 +2,9 @@ package com.stopokhod.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.stopokhod.app.core.data.DataImportPlan
 import com.stopokhod.app.core.data.DataManagement
+import com.stopokhod.app.core.data.DataSelection
 import com.stopokhod.app.core.data.StepRepository
 import com.stopokhod.app.core.data.diagnostics.CrashReporting
 import com.stopokhod.app.core.data.settings.SettingsRepository
@@ -61,6 +63,7 @@ class SettingsViewModel
                                 lastDate = days.last().date,
                             )
                         },
+                    pendingJsonImport = localState.pendingDataImport?.toPreview(),
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), state())
 
@@ -90,6 +93,8 @@ class SettingsViewModel
         fun setAnalyticsOptIn(optIn: Boolean) = save { settings.setAnalyticsOptIn(optIn) }
 
         fun setDistanceUnit(unit: DistanceUnit) = save { settings.setDistanceUnit(unit) }
+
+        fun setSensitivity(points: Int) = save { settings.setSensitivity(points) }
 
         fun setMapProvider(provider: MapProvider) = save { settings.setMapProvider(provider) }
 
@@ -127,14 +132,17 @@ class SettingsViewModel
         fun suggestedAllRoutesFileName(): String = dataManagement.suggestedAllRoutesFileName()
 
         /** Writes the complete protocol v1 JSON export (settings, steps, workouts, routes). */
-        fun exportDataJson(documentUri: String) {
+        fun exportDataJson(
+            documentUri: String,
+            selection: DataSelection = DataSelection(),
+        ) {
             viewModelScope.launch {
-                val result = dataManagement.exportDataJson(documentUri)
+                val result = dataManagement.exportDataJson(documentUri, selection)
                 local.update {
                     it.copy(
                         dataAction =
                             DataActionState(
-                                exportedWorkouts = result.getOrNull()?.workouts,
+                                exportSummary = result.getOrNull(),
                                 dataExportFailed = result.isFailure,
                             ),
                     )
@@ -202,6 +210,58 @@ class SettingsViewModel
             local.update { it.copy(pendingImport = null) }
         }
 
+        /** Reads and validates a JSON backup; nothing is written until [confirmJsonImport]. */
+        fun importJson(documentUri: String) {
+            viewModelScope.launch {
+                val result = dataManagement.readDataJson(documentUri)
+                local.update { state ->
+                    result.fold(
+                        onSuccess = { plan ->
+                            state.copy(pendingDataImport = plan, dataAction = DataActionState())
+                        },
+                        onFailure = {
+                            state.copy(
+                                pendingDataImport = null,
+                                dataAction = DataActionState(dataImportFailed = true),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        /** Applies the confirmed JSON backup: settings, step days and new workouts. */
+        fun confirmJsonImport() {
+            val plan = local.value.pendingDataImport ?: return
+            viewModelScope.launch {
+                val result = dataManagement.importData(plan)
+                local.update { state ->
+                    state.copy(
+                        pendingDataImport = null,
+                        dataAction =
+                            DataActionState(
+                                dataImportSummary = result.getOrNull(),
+                                dataImportFailed = result.isFailure,
+                            ),
+                    )
+                }
+            }
+        }
+
+        fun cancelJsonImport() {
+            local.update { it.copy(pendingDataImport = null) }
+        }
+
+        private fun DataImportPlan.toPreview(): com.stopokhod.app.feature.settings.JsonImportPreview =
+            com.stopokhod.app.feature.settings.JsonImportPreview(
+                days = days.size,
+                firstDate = days.firstOrNull()?.date,
+                lastDate = days.lastOrNull()?.date,
+                workouts = workouts.size,
+                routes = workouts.count { it.route.size > 1 },
+                hasSettings = settings != null,
+            )
+
         /** Writes a setting off the main thread and reports failures through [SettingsUiState.saveFailed]. */
         private fun save(action: suspend () -> Result<Unit>) {
             viewModelScope.launch {
@@ -218,6 +278,7 @@ class SettingsViewModel
                 lastCrash = crashReporting.lastReport.value,
                 dataAction = local.value.dataAction,
                 languageChangeFailed = local.value.languageChangeFailed,
+                pendingJsonImport = local.value.pendingDataImport?.toPreview(),
             )
 
         private data class LocalState(
@@ -226,6 +287,7 @@ class SettingsViewModel
             val languageChangeFailed: Boolean = false,
             val dataAction: DataActionState = DataActionState(),
             val pendingImport: List<StepDay>? = null,
+            val pendingDataImport: DataImportPlan? = null,
         )
 
         private companion object {

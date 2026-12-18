@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -94,6 +98,7 @@ data class RouteMapActions(
     val onSaveRoute: (String) -> Unit = {},
     val onSaveKml: (String) -> Unit = {},
     val onToggleOriginalRoute: () -> Unit = {},
+    val onToggleLap: (Int) -> Unit = {},
 )
 
 @Composable
@@ -141,10 +146,12 @@ fun RouteMapRoute(
                     kmlLauncher.launch(viewModel.suggestedKmlFileName(name))
                 },
                 onToggleOriginalRoute = viewModel::onToggleOriginalRoute,
+                onToggleLap = viewModel::onToggleLap,
             ),
     )
 }
 
+@Suppress("LongMethod")
 @Composable
 fun RouteMapScreen(
     state: RouteMapUiState,
@@ -155,7 +162,10 @@ fun RouteMapScreen(
     val mapDescription = stringResource(R.string.route_map_a11y)
     Column(modifier = Modifier.fillMaxSize().testTag("route_map_screen")) {
         Box(Modifier.padding(horizontal = 20.dp)) {
-            ScreenHeader(title = stringResource(R.string.route_map_title), onBack = onBack)
+            ScreenHeader(
+                title = stringResource(R.string.route_map_title),
+                onBack = onBack,
+            )
         }
         if (!state.hasRoute && state.sessionLoaded) {
             Text(
@@ -194,6 +204,13 @@ fun RouteMapScreen(
                     onClick = actions.onToggleOriginalRoute,
                 )
             }
+        }
+        if (state.laps.size > 1) {
+            LapLegendRow(
+                state = state,
+                palette = lapPalette(),
+                onToggleLap = actions.onToggleLap,
+            )
         }
         RouteMapViewport(
             state = state,
@@ -338,7 +355,7 @@ private fun RouteSaveDialog(
 }
 
 @Composable
-private fun RouteMapViewport(
+internal fun RouteMapViewport(
     state: RouteMapUiState,
     actions: RouteMapActions,
     mapDescription: String,
@@ -432,10 +449,60 @@ private fun MapOriginalToggle(
 }
 
 @Composable
+internal fun lapPalette(): List<Color> =
+    listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.tertiary,
+        MaterialTheme.colorScheme.secondary,
+        MaterialTheme.extendedColors.chartDistance,
+        MaterialTheme.extendedColors.chartSpeed,
+        MaterialTheme.colorScheme.error,
+    )
+
+@Composable
+internal fun LapLegendRow(
+    state: RouteMapUiState,
+    palette: List<Color>,
+    onToggleLap: (Int) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 2.dp)
+                .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        state.laps.forEach { lap ->
+            val visible = lap.index !in state.hiddenLaps
+            val color = palette[Math.floorMod(lap.index - 1, palette.size)]
+            FilterChip(
+                selected = visible,
+                onClick = { onToggleLap(lap.index) },
+                label = { Text(stringResource(R.string.route_map_lap_label, lap.index)) },
+                leadingIcon = {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (visible) color else MaterialTheme.colorScheme.outlineVariant),
+                    )
+                },
+                modifier = Modifier.testTag("route_map_lap_${lap.index}"),
+            )
+        }
+    }
+}
+
+@Suppress("LongMethod")
+@Composable
 private fun MapCanvas(
     state: RouteMapUiState,
     description: String,
 ) {
+    val palette = lapPalette()
     val routeColor =
         if (state.showOriginalRoute) {
             MaterialTheme.colorScheme.error
@@ -463,17 +530,33 @@ private fun MapCanvas(
         }
         val points = state.routePoints
         if (points.size >= 2) {
-            val path = Path()
-            points.forEachIndexed { index, point ->
-                val x = point.x * size.width
-                val y = point.y * size.height
-                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            if (state.laps.size > 1 && !state.showOriginalRoute) {
+                for (index in 1 until points.size) {
+                    val current = points[index]
+                    val previous = points[index - 1]
+                    if (current.lapIndex in state.hiddenLaps || previous.lapIndex in state.hiddenLaps) continue
+                    val color = palette[Math.floorMod(current.lapIndex - 1, palette.size)]
+                    drawLine(
+                        color = color,
+                        start = Offset(previous.x * size.width, previous.y * size.height),
+                        end = Offset(current.x * size.width, current.y * size.height),
+                        strokeWidth = 4.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            } else {
+                val path = Path()
+                points.forEachIndexed { index, point ->
+                    val x = point.x * size.width
+                    val y = point.y * size.height
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path = path,
+                    color = routeColor,
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
             }
-            drawPath(
-                path = path,
-                color = routeColor,
-                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
             val first = points.first()
             val last = points.last()
             drawCircle(startColor, radius = 7.dp.toPx(), center = Offset(first.x * size.width, first.y * size.height))

@@ -44,6 +44,8 @@ fun CollapsibleSectionCard(
     modifier: Modifier = Modifier,
     testTag: String? = null,
     initiallyExpanded: Boolean = false,
+    helpBody: String? = null,
+    helpSections: List<HelpSection> = emptyList(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
@@ -55,32 +57,42 @@ fun CollapsibleSectionCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(Modifier.padding(16.dp).animateContentSize()) {
+            val resolvedHelp =
+                helpSections.ifEmpty { listOfNotNull(helpBody?.let { HelpSection(body = it) }) }
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .semantics { role = Role.Button }
-                        .clickable { expanded = !expanded }
-                        .testTag(toggleTag),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text =
-                        stringResource(
-                            if (expanded) R.string.action_show_less else R.string.action_show_more,
-                        ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .semantics { role = Role.Button }
+                            .clickable { expanded = !expanded }
+                            .testTag(toggleTag),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text =
+                            stringResource(
+                                if (expanded) R.string.action_show_less else R.string.action_show_more,
+                            ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (resolvedHelp.isNotEmpty()) {
+                    BlockHelpButton(title = title, sections = resolvedHelp)
+                }
             }
             if (expanded) {
                 Spacer(Modifier.height(12.dp))

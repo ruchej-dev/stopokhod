@@ -212,6 +212,25 @@ class DataStoreSettingsRepository
             return update { it.copy(appIcon = icon) }
         }
 
+        override suspend fun applyImported(settings: UserSettings): Result<Unit> {
+            languageGateway.apply(settings.appLanguage).onFailure {
+                Log.w(TAG, "Cannot apply the imported app language ${settings.appLanguage.name}", it)
+            }
+            withContext(ioDispatcher) {
+                if (appIcons.enabled() != listOf(settings.appIcon)) {
+                    appIcons.apply(settings.appIcon).onFailure {
+                        Log.w(TAG, "Cannot apply the imported launcher icon ${settings.appIcon.name}", it)
+                    }
+                }
+            }
+            return update { current ->
+                settings.copy(
+                    cartoApiKey = current.cartoApiKey,
+                    googleApiKey = current.googleApiKey,
+                )
+            }
+        }
+
         /**
          * Resets every setting to the product default and switches the launcher icon back.
          *

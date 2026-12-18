@@ -188,7 +188,10 @@ fun DataDeletionScreen(
 
 private fun LazyListScope.deletionHeaderItems(onBack: () -> Unit) {
     item(key = "header") {
-        ScreenHeader(title = stringResource(R.string.data_deletion_title), onBack = onBack)
+        ScreenHeader(
+            title = stringResource(R.string.data_deletion_title),
+            onBack = onBack,
+        )
     }
     item(key = "intro") {
         Text(

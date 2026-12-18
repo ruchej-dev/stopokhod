@@ -58,4 +58,14 @@
     <string name="profile_open_info">Help and information</string>
     <string name="profile_open_info_desc">How counting works, device capabilities, updates</string>
     <string name="profile_section_more">More</string>
+    <string name="help_profile_body">Profile holds your daily goal, average step length and weight; sensitivity affects step detection. Calibration measures your step length by walking a known distance. Changes are saved immediately.</string>
+    <string name="help_calibration_body">Calibration takes a known distance in meters, starts counting and computes your step length from steps. Repeat at least two rounds; the median is saved.</string>
+    <string name="profile_help_goal_title">Daily goal</string>
+    <string name="profile_help_goal_body">Your daily step target: the Today ring fills toward it, shows percent, reaches 100% with a celebration, and feeds the streak and report goal lines. It does not change how steps are counted.</string>
+    <string name="profile_help_step_length_title">Step length</string>
+    <string name="profile_help_step_length_body">Average length of one step in centimetres (40–120 cm). It converts steps into distance and affects calorie estimates in Free workouts; it does not change the step count. If distance looks wrong, calibrate it.</string>
+    <string name="profile_help_weight_title">Weight</string>
+    <string name="profile_help_weight_body">Body weight in kilograms (30–200 kg). Used only to estimate calories burned from steps; it does not affect step counting or distance.</string>
+    <string name="profile_help_calibration_title">Step length calibration</string>
+    <string name="profile_help_calibration_body">Calibration measures your real step length: enter a known distance in metres (for example a 100 m segment), start counting, walk that distance at your usual pace and finish. Repeat at least two rounds; the app computes step length from distance ÷ steps for each round and saves the median. You can reset to the default 75 cm at any time. Calibration is more accurate than guessing and affects distance in Free workouts.</string>
 </resources>

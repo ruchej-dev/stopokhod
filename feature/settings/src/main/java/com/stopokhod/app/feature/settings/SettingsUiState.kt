@@ -1,12 +1,15 @@
 package com.stopokhod.app.feature.settings
 
 import androidx.compose.runtime.Immutable
+import com.stopokhod.app.core.data.DataExportSummary
+import com.stopokhod.app.core.data.DataImportSummary
 import com.stopokhod.app.core.data.diagnostics.CrashReport
 import com.stopokhod.app.core.model.AppIcon
 import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
+import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.UserSettings
 import java.time.LocalDate
 
@@ -21,6 +24,20 @@ data class DataActionState(
     val dataExportFailed: Boolean = false,
     val exportedRoutes: Int? = null,
     val routesExportFailed: Boolean = false,
+    val exportSummary: DataExportSummary? = null,
+    val dataImportSummary: DataImportSummary? = null,
+    val dataImportFailed: Boolean = false,
+)
+
+/** A JSON backup that was read and validated, waiting for the user's confirmation. */
+@Immutable
+data class JsonImportPreview(
+    val days: Int,
+    val firstDate: LocalDate?,
+    val lastDate: LocalDate?,
+    val workouts: Int,
+    val routes: Int,
+    val hasSettings: Boolean,
 )
 
 /** A CSV file that was read and validated, waiting for the user's confirmation. */
@@ -55,7 +72,9 @@ data class SettingsUiState(
     val googleApiKey: String = "",
     /** Parsed CSV waiting for confirmation; null when no import dialog is open. */
     val pendingImport: ImportPreview? = null,
+    val pendingJsonImport: JsonImportPreview? = null,
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
+    val sensitivity: Sensitivity = Sensitivity.Default,
 ) {
     companion object {
         fun from(
@@ -68,6 +87,7 @@ data class SettingsUiState(
             mapProvider: MapProvider = MapProvider.OPEN_STREET_MAP,
             routeDetail: RouteDetail = RouteDetail.NORMAL,
             pendingImport: ImportPreview? = null,
+            pendingJsonImport: JsonImportPreview? = null,
         ): SettingsUiState =
             SettingsUiState(
                 appIcon = settings.appIcon,
@@ -85,7 +105,9 @@ data class SettingsUiState(
                 cartoApiKey = settings.cartoApiKey,
                 googleApiKey = settings.googleApiKey,
                 pendingImport = pendingImport,
+                pendingJsonImport = pendingJsonImport,
                 distanceUnit = settings.distanceUnit,
+                sensitivity = settings.sensitivity,
             )
     }
 }

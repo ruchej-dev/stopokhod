@@ -48,6 +48,8 @@ data class WorkoutChartUi(
     val maxSpeedKmh: Float = 0f,
     val maxCadenceSpm: Int = 0,
     val maxElapsedMs: Long = 0L,
+    /** Positions 0..1 of lap boundaries on the time axis. */
+    val lapBoundaries: ImmutableList<Float> = persistentListOf(),
 )
 
 @Immutable
@@ -240,7 +242,7 @@ internal fun WorkoutState.Active.toUi(lapsUi: ImmutableList<WorkoutLapUi>): Acti
         currentLapDistanceMeters = currentLapDistanceMeters,
         currentLapDurationMs = currentLapDurationMs,
         laps = lapsUi,
-        chart = buildChart(samples, stepLengthCm),
+        chart = buildChart(samples, stepLengthCm, laps.map { it.durationMs }),
         kind = kind,
         lapLengthMeters = lapLengthMeters,
         autoLap = autoLap,
@@ -339,7 +341,7 @@ internal fun WorkoutSession.toDetailUi(routeCorrectionEnabled: Boolean = true): 
         id = id,
         summary = toSummaryUi(cleanedRoute, routeCorrectionEnabled),
         laps = laps.map { it.toUi() }.toImmutableList(),
-        chart = buildChart(cleanedSamples, stepLengthCm),
+        chart = buildChart(cleanedSamples, stepLengthCm, laps.map { it.durationMs }),
     )
 }
 
@@ -417,6 +419,7 @@ private fun WorkoutLap.toUi(): WorkoutLapUi =
 internal fun buildChart(
     samples: List<WorkoutSample>,
     stepLengthCm: Float = StepLength.Default.centimeters,
+    lapDurationsMs: List<Long> = emptyList(),
 ): WorkoutChartUi {
     val maxElapsed = samples.maxOfOrNull { it.elapsedMs } ?: 0L
     val maxDistance = samples.maxOfOrNull { it.distanceMeters } ?: 0f
@@ -444,6 +447,18 @@ internal fun buildChart(
                     )
                 }.toImmutableList()
         }
+    val boundaries =
+        if (maxElapsed > 0L && lapDurationsMs.size > 1) {
+            var cumulative = 0L
+            lapDurationsMs
+                .dropLast(1)
+                .map { duration ->
+                    cumulative += duration
+                    (cumulative.toFloat() / maxElapsed).coerceIn(0f, 1f)
+                }.toImmutableList()
+        } else {
+            persistentListOf()
+        }
     return WorkoutChartUi(
         points = points,
         maxDistanceKm = maxDistance / METERS_PER_KM,
@@ -451,6 +466,7 @@ internal fun buildChart(
         maxSpeedKmh = maxSpeed,
         maxCadenceSpm = speedKmhToSpm(maxSpeed, stepLengthCm),
         maxElapsedMs = maxElapsed,
+        lapBoundaries = boundaries,
     )
 }
 

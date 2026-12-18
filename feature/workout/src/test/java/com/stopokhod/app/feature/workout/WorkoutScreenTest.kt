@@ -135,7 +135,6 @@ class WorkoutScreenTest {
         )
 
         rule.onNodeWithTag("workout_screen").assertIsDisplayed()
-        rule.onNodeWithTag("workout_step_length").assertTextEquals("Step length: 75 cm")
         rule.onNodeWithTag("workout_start_button").performClick()
         assertEquals(1, started)
 

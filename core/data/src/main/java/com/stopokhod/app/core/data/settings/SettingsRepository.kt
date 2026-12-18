@@ -133,6 +133,9 @@ interface SettingsRepository {
     /** Applies and stores the app language chosen by the user. */
     suspend fun setAppLanguage(language: AppLanguage): Result<Unit>
 
+    /** Applies a full settings payload from an imported JSON backup (device API keys are kept). */
+    suspend fun applyImported(settings: UserSettings): Result<Unit> = Result.success(Unit)
+
     /** Resets every setting to the product default, including the launcher icon. */
     suspend fun resetToDefaults(): Result<Unit>
 

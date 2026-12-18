@@ -76,7 +76,7 @@ internal class ServiceWorkoutController
         }
 
         override fun startLapMeasurement() {
-            if (!WorkoutPermissions.hasLocation(context)) {
+            if (!WorkoutPermissions.hasPreciseLocation(context)) {
                 store.setLapMeasure(LapMeasureState.Failed(TrackingFailure.MISSING_PERMISSION))
                 return
             }

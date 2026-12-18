@@ -409,6 +409,58 @@ class DataManagementTest {
         }
 
     @Test
+    fun `selection limits export by date range and can omit routes`() =
+        runTest {
+            dao.upsert(StepDayEntity("2024-05-14", 100, 0))
+            dao.upsert(StepDayEntity("2024-05-15", 200, 0))
+            workouts.sessionsFlow.value =
+                listOf(
+                    sessionAt(1L, "2024-05-14T10:00:00Z").copy(
+                        route = listOf(RoutePoint(55.0, 37.0, 0L), RoutePoint(55.001, 37.001, 60_000L)),
+                    ),
+                    sessionAt(2L, "2024-05-15T10:00:00Z"),
+                )
+
+            val bundle =
+                management()
+                    .buildDataBundle(
+                        DataSelection(
+                            includeSettings = false,
+                            includeRoutes = false,
+                            dateRange = DateRange(LocalDate.of(2024, 5, 14), LocalDate.of(2024, 5, 14)),
+                        ),
+                    ).getOrThrow()
+
+            assertEquals(null, bundle.settings)
+            assertEquals(listOf("2024-05-14"), bundle.steps?.map { it.date })
+            assertEquals(listOf(1L), bundle.workouts?.map { it.id })
+            assertTrue(bundle.workouts.orEmpty().all { it.route.isEmpty() && it.correctedRoute == null })
+        }
+
+    @Test
+    fun `a JSON export can be read back and applied as an import`() =
+        runTest {
+            dao.upsert(StepDayEntity("2024-05-15", 300, 0))
+            workouts.sessionsFlow.value = listOf(sessionAt(1L, "2024-05-15T10:00:00Z"))
+            val file = File(tempFolder.root, "backup.json")
+            management().exportDataJson(Uri.fromFile(file).toString()).getOrThrow()
+
+            val plan = management().readDataJson(Uri.fromFile(file).toString()).getOrThrow()
+
+            assertEquals(listOf(StepDay(LocalDate.of(2024, 5, 15), 300)), plan.days)
+            assertEquals(listOf(0L), plan.workouts.map { it.id })
+            assertTrue(plan.settings != null)
+
+            workouts.sessionsFlow.value = emptyList()
+            val summary = management().importData(plan).getOrThrow()
+
+            assertEquals(1, summary.importedDays)
+            assertEquals(1, summary.importedWorkouts)
+            assertEquals(0, summary.skippedWorkouts)
+            assertTrue(summary.settingsApplied)
+        }
+
+    @Test
     fun `deleteAllData wipes steps workouts settings legacy files and the crash report`() =
         runTest {
             val result = management().deleteAllData()

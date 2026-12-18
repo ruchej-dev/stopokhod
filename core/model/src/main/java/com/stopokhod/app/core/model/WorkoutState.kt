@@ -31,6 +31,8 @@ sealed interface WorkoutState {
         val goalReached: Boolean,
         val stepLengthCm: Float,
         val source: StepSourceType,
+        /** Raw accepted route points of the running workout (empty when route recording is off). */
+        val route: List<RoutePoint> = emptyList(),
     ) : WorkoutState
 
     data class Failed(

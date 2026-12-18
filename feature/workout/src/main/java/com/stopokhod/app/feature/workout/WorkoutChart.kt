@@ -46,6 +46,7 @@ import java.util.Locale
  * and legend. Keeping the series apart avoids the misleading crossing of independently normalized
  * curves (docs/UI_AUDIT.md §3.4).
  */
+@Suppress("LongMethod")
 @Composable
 fun WorkoutChart(
     chart: WorkoutChartUi,
@@ -80,12 +81,14 @@ fun WorkoutChart(
                 fractions = chart.points.map { it.distanceFraction },
                 color = distanceColor,
                 label = stringResource(R.string.workout_chart_legend_distance, distanceText),
+                lapBoundaries = chart.lapBoundaries,
             )
             Spacer(Modifier.height(Spacing.md))
             Sparkline(
                 fractions = chart.points.map { it.speedFraction },
                 color = speedColor,
                 label = speedLegendText(chart = chart, speedUnit = speedUnit, locale = locale),
+                lapBoundaries = chart.lapBoundaries,
             )
             if (chart.maxElapsedMs > 0L) {
                 Row(
@@ -104,6 +107,12 @@ fun WorkoutChart(
                     )
                 }
             }
+            Text(
+                text = stringResource(R.string.workout_chart_distance_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacing.sm).testTag("workout_chart_hint"),
+            )
         }
     }
 }
@@ -147,11 +156,13 @@ private fun Sparkline(
     fractions: List<Float>,
     color: Color,
     label: String,
+    lapBoundaries: List<Float> = emptyList(),
 ) {
     Column(Modifier.fillMaxWidth()) {
         ChartLegend(color = color, text = label)
         Spacer(Modifier.height(Spacing.xs))
         val gridColor = color.copy(alpha = GRID_ALPHA)
+        val lapColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = LAP_MARKER_ALPHA)
         Box(modifier = Modifier.fillMaxWidth().height(SPARKLINE_HEIGHT)) {
             Canvas(Modifier.fillMaxSize()) {
                 drawLine(
@@ -160,6 +171,17 @@ private fun Sparkline(
                     end = Offset(size.width, size.height),
                     strokeWidth = 1.dp.toPx(),
                 )
+                lapBoundaries.forEach { boundary ->
+                    if (boundary > 0f && boundary < 1f) {
+                        val x = boundary * size.width
+                        drawLine(
+                            color = lapColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x, size.height),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                }
                 val path = Path()
                 fractions.forEachIndexed { index, fraction ->
                     val x = if (fractions.size > 1) index.toFloat() / (fractions.size - 1) * size.width else 0f
@@ -200,4 +222,5 @@ private fun ChartLegend(
 
 private val SPARKLINE_HEIGHT = 96.dp
 private const val GRID_ALPHA = 0.15f
+private const val LAP_MARKER_ALPHA = 0.45f
 private const val MIN_CHART_POINTS = 2

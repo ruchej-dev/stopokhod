@@ -4,6 +4,54 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-18
+
+### Added
+
+- **Block help**: the `?` button moved from screen headers into the top-right corner of complex
+  blocks: New workout (all modes, laps, GPS switches, permissions and active controls), Profile
+  (goal, step length, weight, calibration), Settings → Data and Health Connect (what Health
+  Connect is, why and how it works, with and without it), Map and route (including route
+  correction for jammed/spoofed GPS), and Diagnostics (where the local crash report is, how to
+  copy it and report on GitHub Issues). The sensitivity slider moved from Profile to Settings →
+  Step counting with its explanation in the block help.
+- **Support the project** button in Info → About.
+- **Live route map**: an active workout has a map button that opens the current route while the
+  tracking service keeps running; map tiles use the shared disk/memory cache and load
+  asynchronously, so poor connectivity never blocks route recording.
+- **Lap colors on the map**: recorded and live routes with laps show a color legend and allow
+  hiding or showing individual laps.
+- **Unified export form**: Settings → Data has one "Export data" form with all-time or a date
+  range and checkboxes for settings, step history, workouts and routes; it writes a single JSON
+  file. Separate CSV/all-routes export rows and CSV import were removed from the UI.
+- **JSON backup import**: Settings → Data reads a Stopokhod JSON export back, validates the
+  protocol and shows a preview; after confirmation it applies settings, overwrites included
+  step days and appends workouts whose start/end time is not already in history (duplicates are
+  skipped). Malformed files and future days are rejected with a visible error.
+- **Chart markers**: lap boundaries are drawn on both distance and speed charts, and the card
+  explains that cumulative distance bends only when pace or stops change.
+
+### Fixed
+
+- **Original route**: workouts now persist the raw recorded GPS points; outlier filtering and
+  smoothing are applied only for display, calculated distance/speed and export, so "Original"
+  on the route map really shows the unfiltered track.
+- **Workout lap and lap-measure cards** now use the selected distance unit and speed unit instead
+  of hard-coded meters and km/h.
+- The start workout card no longer shows the step-length reference block; step length remains in
+  Profile and calibration.
+
+## [1.5.1] - 2026-12-18
+
+### Fixed
+
+- **Empty GPS routes with approximate location**: route recording and lap measurement now require
+  precise (`ACCESS_FINE_LOCATION`) permission instead of treating approximate location as enough.
+  With only approximate access Android never started the GPS provider, so workouts claimed GPS
+  distance, saved empty routes and showed 0.00 km without any warning. The Workout screen now
+  explains that precise access is needed, and a free workout falls back to step-based distance if
+  the location source cannot start.
+
 ## [1.5.0] - 2026-12-16
 
 ### Added

@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
+import com.stopokhod.app.core.designsystem.components.HelpSection
 import com.stopokhod.app.core.designsystem.components.SectionDescription
 import com.stopokhod.app.core.designsystem.components.SwitchRow
 import com.stopokhod.app.core.designsystem.theme.Dimensions
@@ -60,6 +61,13 @@ internal fun MapSettingsSection(
         title = stringResource(R.string.settings_section_map_route),
         testTag = "settings_map",
         initiallyExpanded = false,
+        helpSections =
+            listOf(
+                HelpSection(
+                    title = stringResource(R.string.settings_help_map_title),
+                    body = stringResource(R.string.settings_help_map_body),
+                ),
+            ),
     ) {
         SectionDescription(
             text = stringResource(R.string.settings_map_desc),

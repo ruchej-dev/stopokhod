@@ -35,6 +35,7 @@ class InfoScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var updateChecks = 0
     private var batterySettings = 0
+    private var supportOpened = 0
     private val capabilities =
         DeviceCapabilities(
             hasStepCounter = true,
@@ -55,6 +56,7 @@ class InfoScreenTest {
                     onBack = {},
                     onOpenBatterySettings = { batterySettings++ },
                     onCheckUpdates = { updateChecks++ },
+                    onOpenSupport = { supportOpened++ },
                 )
             }
         }
@@ -115,6 +117,15 @@ class InfoScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         rule.onNodeWithTag("info_open_release").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `about has a support project button`() {
+        setState(InfoUiState(capabilities = capabilities))
+
+        rule.onNodeWithTag("info_support").performScrollTo().performClick()
+
+        assertEquals(1, supportOpened)
     }
 
     @Test

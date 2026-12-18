@@ -49,7 +49,7 @@ class WorkoutService : Service() {
                 notification = notification,
                 persistScope = entryPoint.applicationScope(),
                 locationSource = locationSource,
-                hasLocationPermission = { WorkoutPermissions.hasLocation(applicationContext) },
+                hasLocationPermission = { WorkoutPermissions.hasPreciseLocation(applicationContext) },
             )
         }
     private val session: WorkoutSession get() = sessionHolder.value
@@ -105,7 +105,7 @@ class WorkoutService : Service() {
     private fun startWorkout(intent: Intent) {
         if (session.isActive) return
         val plan = parsePlan(intent)
-        val withLocation = plan.recordRoute && WorkoutPermissions.hasLocation(this)
+        val withLocation = plan.recordRoute && WorkoutPermissions.hasPreciseLocation(this)
         val failure = startWorkoutForeground(notification.buildWorkout(null), withLocation)
         if (failure != null) {
             entryPoint.workoutStateStore().setWorkout(WorkoutState.Failed(failure))

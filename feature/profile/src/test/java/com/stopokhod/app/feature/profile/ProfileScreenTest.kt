@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
-import com.stopokhod.app.core.model.Sensitivity
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -59,8 +58,6 @@ class ProfileScreenTest {
         rule.onNodeWithTag("profile_goal").assertIsDisplayed()
         rule.onNodeWithTag("profile_step_length").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("profile_weight").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("profile_sensitivity_section_toggle").performScrollTo().performClick()
-        rule.onNodeWithTag("profile_sensitivity").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -90,12 +87,16 @@ class ProfileScreenTest {
     }
 
     @Test
-    fun `the sensitivity band description follows the stored value`() {
-        setState(ProfileUiState(sensitivity = Sensitivity.of(95)))
+    fun `the goal block help opens the parameter explanations`() {
+        setState(ProfileUiState())
 
-        rule.onNodeWithTag("profile_sensitivity_section_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("block_help").performScrollTo().performClick()
+        rule.onNodeWithTag("help_overlay").assertIsDisplayed()
         rule
-            .onNodeWithText(context.getString(R.string.profile_sensitivity_high))
+            .onNodeWithText(context.getString(R.string.profile_help_goal_title))
+            .assertIsDisplayed()
+        rule
+            .onNodeWithText(context.getString(R.string.profile_help_calibration_title))
             .performScrollTo()
             .assertIsDisplayed()
     }

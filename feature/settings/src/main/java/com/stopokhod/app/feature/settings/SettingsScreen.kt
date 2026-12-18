@@ -30,12 +30,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,9 +56,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stopokhod.app.core.data.DataSelection
 import com.stopokhod.app.core.data.diagnostics.CrashComponent
+import com.stopokhod.app.core.data.settings.SettingsSpec
 import com.stopokhod.app.core.designsystem.components.ActionRow
 import com.stopokhod.app.core.designsystem.components.CollapsibleSectionCard
+import com.stopokhod.app.core.designsystem.components.HelpSection
 import com.stopokhod.app.core.designsystem.components.ScreenHeader
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.components.SectionDescription
@@ -73,13 +78,16 @@ import com.stopokhod.app.core.model.AppLanguage
 import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RouteDetail
+import com.stopokhod.app.core.model.Sensitivity
 import java.util.Locale
 
+@Suppress("LongMethod")
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
     onOpenHealthConnect: () -> Unit = {},
     onOpenDataDeletion: () -> Unit = {},
+    onOpenIssues: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,9 +99,15 @@ fun SettingsRoute(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.importCsv(uri.toString())
         }
+    val jsonImportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importJson(uri.toString())
+        }
+    var exportDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var pendingExportSelection by remember { mutableStateOf(DataSelection()) }
     val dataExportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON_MIME_TYPE)) { uri ->
-            if (uri != null) viewModel.exportDataJson(uri.toString())
+            if (uri != null) viewModel.exportDataJson(uri.toString(), pendingExportSelection)
         }
     val routesExportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME_TYPE)) { uri ->
@@ -104,17 +118,22 @@ fun SettingsRoute(
         onBack = onBack,
         onAppIconSelect = viewModel::setAppIcon,
         onDistanceUnitChange = viewModel::setDistanceUnit,
+        onSensitivityChange = viewModel::setSensitivity,
         onLanguageSelect = viewModel::setAppLanguage,
         onCrashReportsOptOutChange = viewModel::setCrashReportsOptOut,
         onAnalyticsOptInChange = viewModel::setAnalyticsOptIn,
         onClearCrashReport = viewModel::clearCrashReport,
         onExportCsv = { exportLauncher.launch(viewModel.suggestedExportFileName()) },
-        onExportDataJson = { dataExportLauncher.launch(viewModel.suggestedDataExportFileName()) },
+        onExportDataJson = { exportDialogOpen = true },
         onExportAllRoutes = { routesExportLauncher.launch(viewModel.suggestedAllRoutesFileName()) },
         onOpenDataDeletion = onOpenDataDeletion,
         onImportCsv = { importLauncher.launch(IMPORT_MIME_TYPES) },
         onConfirmImport = viewModel::confirmImport,
         onCancelImport = viewModel::cancelImport,
+        onImportJson = { jsonImportLauncher.launch(IMPORT_JSON_MIME_TYPES) },
+        onConfirmJsonImport = viewModel::confirmJsonImport,
+        onCancelJsonImport = viewModel::cancelJsonImport,
+        onOpenIssues = onOpenIssues,
         onOpenHealthConnect = onOpenHealthConnect,
         onMapProviderSelect = viewModel::setMapProvider,
         onRouteDetailSelect = viewModel::setRouteDetail,
@@ -122,6 +141,16 @@ fun SettingsRoute(
         onCartoApiKeyChange = viewModel::setCartoApiKey,
         onGoogleApiKeyChange = viewModel::setGoogleApiKey,
     )
+    if (exportDialogOpen) {
+        ExportDataDialog(
+            onDismiss = { exportDialogOpen = false },
+            onConfirm = { selection ->
+                pendingExportSelection = selection
+                exportDialogOpen = false
+                dataExportLauncher.launch(viewModel.suggestedDataExportFileName())
+            },
+        )
+    }
 }
 
 @Composable
@@ -131,6 +160,7 @@ fun SettingsScreen(
     onAppIconSelect: (AppIcon) -> Unit,
     onLanguageSelect: (AppLanguage) -> Unit = {},
     onDistanceUnitChange: (DistanceUnit) -> Unit = {},
+    onSensitivityChange: (Int) -> Unit = {},
     onCrashReportsOptOutChange: (Boolean) -> Unit = {},
     onAnalyticsOptInChange: (Boolean) -> Unit = {},
     onClearCrashReport: () -> Unit = {},
@@ -141,6 +171,10 @@ fun SettingsScreen(
     onImportCsv: () -> Unit = {},
     onConfirmImport: () -> Unit = {},
     onCancelImport: () -> Unit = {},
+    onImportJson: () -> Unit = {},
+    onConfirmJsonImport: () -> Unit = {},
+    onCancelJsonImport: () -> Unit = {},
+    onOpenIssues: () -> Unit = {},
     onOpenHealthConnect: () -> Unit = {},
     onMapProviderSelect: (MapProvider) -> Unit = {},
     onRouteDetailSelect: (RouteDetail) -> Unit = {},
@@ -150,6 +184,7 @@ fun SettingsScreen(
 ) {
     val locale = currentLocale()
     val pendingImport = state.pendingImport
+    val pendingJsonImport = state.pendingJsonImport
     val snackbarHostState = remember { SnackbarHostState() }
     val saveError = stringResource(R.string.settings_save_error)
     LaunchedEffect(state.saveFailed) {
@@ -169,7 +204,10 @@ fun SettingsScreen(
                     .padding(horizontal = Dimensions.screenHorizontal)
                     .padding(bottom = Spacing.xxl),
         ) {
-            ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
+            ScreenHeader(
+                title = stringResource(R.string.settings_title),
+                onBack = onBack,
+            )
 
             Spacer(Modifier.height(Spacing.xs))
 
@@ -182,6 +220,11 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(Spacing.xl))
 
+            GroupHeader(stringResource(R.string.settings_group_counting))
+            CountingSection(state = state, onSensitivityChange = onSensitivityChange)
+
+            Spacer(Modifier.height(Spacing.xl))
+
             GroupHeader(stringResource(R.string.settings_group_data))
             HealthConnectSection(onOpenHealthConnect = onOpenHealthConnect)
             Spacer(Modifier.height(Spacing.md))
@@ -191,6 +234,7 @@ fun SettingsScreen(
                 onExportDataJson = onExportDataJson,
                 onExportAllRoutes = onExportAllRoutes,
                 onImportCsv = onImportCsv,
+                onImportJson = onImportJson,
                 onOpenDataDeletion = onOpenDataDeletion,
             )
 
@@ -213,6 +257,7 @@ fun SettingsScreen(
                 onCrashReportsOptOutChange = onCrashReportsOptOutChange,
                 onAnalyticsOptInChange = onAnalyticsOptInChange,
                 onClearCrashReport = onClearCrashReport,
+                onOpenIssues = onOpenIssues,
             )
         }
     }
@@ -245,6 +290,42 @@ fun SettingsScreen(
             },
         )
     }
+
+    if (pendingJsonImport != null) {
+        AlertDialog(
+            onDismissRequest = onCancelJsonImport,
+            title = { Text(stringResource(R.string.settings_json_import_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.settings_json_import_confirm_body,
+                        pendingJsonImport.days,
+                        pendingJsonImport.workouts,
+                        pendingJsonImport.routes,
+                        stringResource(
+                            if (pendingJsonImport.hasSettings) {
+                                R.string.settings_json_import_settings_yes
+                            } else {
+                                R.string.settings_json_import_settings_no
+                            },
+                        ),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = onConfirmJsonImport,
+                    modifier = Modifier.testTag("settings_json_import_confirm"),
+                ) { Text(stringResource(R.string.settings_json_import_confirm_action)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onCancelJsonImport,
+                    modifier = Modifier.testTag("settings_json_import_cancel"),
+                ) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -255,6 +336,63 @@ private fun GroupHeader(title: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = Spacing.xs, top = Spacing.sm, bottom = Spacing.xs),
     )
+}
+
+@Composable
+private fun CountingSection(
+    state: SettingsUiState,
+    onSensitivityChange: (Int) -> Unit,
+) {
+    val locale = currentLocale()
+    SectionCard(
+        title = stringResource(R.string.settings_section_counting),
+        modifier = Modifier.testTag("settings_counting"),
+        helpBody = stringResource(R.string.settings_help_counting_body),
+    ) {
+        SensitivitySlider(
+            value = state.sensitivity.value,
+            locale = locale,
+            onValueChange = onSensitivityChange,
+        )
+    }
+}
+
+@Composable
+private fun SensitivitySlider(
+    value: Int,
+    locale: Locale,
+    onValueChange: (Int) -> Unit,
+) {
+    val spec = SettingsSpec.sensitivity
+    var local by remember { mutableFloatStateOf(value.toFloat()) }
+    LaunchedEffect(value) { local = value.toFloat() }
+    val formatted = formatInt(local.toInt(), locale)
+    Column(Modifier.fillMaxWidth().testTag("settings_sensitivity")) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_sensitivity_level),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = formatted,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Slider(
+            value = local.coerceIn(spec.range.start, spec.range.endInclusive),
+            onValueChange = { local = it },
+            onValueChangeFinished = { onValueChange(local.toInt()) },
+            valueRange = spec.range,
+            steps = spec.sliderSteps,
+            modifier = Modifier.testTag("settings_sensitivity_slider"),
+        )
+    }
 }
 
 @Composable
@@ -365,26 +503,37 @@ private fun DataSection(
     onExportDataJson: () -> Unit,
     onExportAllRoutes: () -> Unit,
     onImportCsv: () -> Unit,
+    onImportJson: () -> Unit,
     onOpenDataDeletion: () -> Unit,
 ) {
     SectionCard(
         title = stringResource(R.string.settings_section_data),
         modifier = Modifier.testTag("settings_data"),
+        helpBody = stringResource(R.string.settings_help_data_body),
     ) {
         SectionDescription(
             text = stringResource(R.string.settings_data_desc),
             modifier = Modifier.testTag("settings_data_desc"),
         )
         Spacer(Modifier.height(Spacing.xs))
-        DataExportRows(
-            onExportCsv = onExportCsv,
-            onExportDataJson = onExportDataJson,
-            onExportAllRoutes = onExportAllRoutes,
+        ActionRow(
+            title = stringResource(R.string.action_export_data),
+            description = stringResource(R.string.settings_export_data_desc),
+            onClick = onExportDataJson,
+            showChevron = false,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_export_csv),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            modifier = Modifier.testTag("settings_export_data"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         ActionRow(
-            title = stringResource(R.string.action_import_csv),
-            onClick = onImportCsv,
+            title = stringResource(R.string.action_import_json),
+            onClick = onImportJson,
             showChevron = false,
             leadingIcon = {
                 Icon(
@@ -393,7 +542,7 @@ private fun DataSection(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
-            modifier = Modifier.testTag("settings_import_csv"),
+            modifier = Modifier.testTag("settings_import_json"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         ActionRow(
@@ -411,41 +560,6 @@ private fun DataSection(
         )
         DataActionMessages(action = state.dataAction)
     }
-}
-
-@Composable
-private fun DataExportRows(
-    onExportCsv: () -> Unit,
-    onExportDataJson: () -> Unit,
-    onExportAllRoutes: () -> Unit,
-) {
-    ActionRow(
-        title = stringResource(R.string.action_export_csv),
-        onClick = onExportCsv,
-        showChevron = false,
-        leadingIcon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_export_csv),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        modifier = Modifier.testTag("settings_export_csv"),
-    )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    ActionRow(
-        title = stringResource(R.string.action_export_all_json),
-        onClick = onExportDataJson,
-        showChevron = false,
-        modifier = Modifier.testTag("settings_export_json"),
-    )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    ActionRow(
-        title = stringResource(R.string.action_export_all_routes),
-        onClick = onExportAllRoutes,
-        showChevron = false,
-        modifier = Modifier.testTag("settings_export_routes"),
-    )
 }
 
 @Composable
@@ -481,6 +595,7 @@ private fun DataActionMessages(action: DataActionState) {
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun FullExportMessages(action: DataActionState) {
     action.exportedWorkouts?.let { workouts ->
@@ -490,11 +605,44 @@ private fun FullExportMessages(action: DataActionState) {
             testTag = "settings_export_json_success",
         )
     }
+    action.exportSummary?.let { summary ->
+        DataActionMessage(
+            text =
+                stringResource(
+                    R.string.settings_export_data_success,
+                    summary.days,
+                    summary.workouts,
+                    summary.routes,
+                ),
+            color = MaterialTheme.colorScheme.secondary,
+            testTag = "settings_export_data_success",
+        )
+    }
     if (action.dataExportFailed) {
         DataActionMessage(
             text = stringResource(R.string.settings_export_json_error),
             color = MaterialTheme.colorScheme.error,
             testTag = "settings_export_json_error",
+        )
+    }
+    action.dataImportSummary?.let { summary ->
+        DataActionMessage(
+            text =
+                stringResource(
+                    R.string.settings_json_import_success,
+                    summary.importedDays,
+                    summary.importedWorkouts,
+                    summary.skippedWorkouts,
+                ),
+            color = MaterialTheme.colorScheme.secondary,
+            testTag = "settings_json_import_success",
+        )
+    }
+    if (action.dataImportFailed) {
+        DataActionMessage(
+            text = stringResource(R.string.settings_json_import_error),
+            color = MaterialTheme.colorScheme.error,
+            testTag = "settings_json_import_error",
         )
     }
     action.exportedRoutes?.let { routes ->
@@ -518,6 +666,25 @@ private fun HealthConnectSection(onOpenHealthConnect: () -> Unit) {
     SectionCard(
         title = stringResource(R.string.settings_section_health_connect),
         modifier = Modifier.testTag("settings_health_connect_section"),
+        helpSections =
+            listOf(
+                HelpSection(
+                    title = stringResource(R.string.settings_help_health_title),
+                    body = stringResource(R.string.settings_help_health_body),
+                ),
+                HelpSection(
+                    title = stringResource(R.string.settings_help_health_why_title),
+                    body = stringResource(R.string.settings_help_health_body_why),
+                ),
+                HelpSection(
+                    title = stringResource(R.string.settings_help_health_how_title),
+                    body = stringResource(R.string.settings_help_health_body_how),
+                ),
+                HelpSection(
+                    title = stringResource(R.string.settings_help_health_need_title),
+                    body = stringResource(R.string.settings_help_health_body_need),
+                ),
+            ),
     ) {
         SectionDescription(
             text = stringResource(R.string.settings_health_connect_desc),
@@ -609,10 +776,12 @@ private fun DiagnosticsSection(
     onCrashReportsOptOutChange: (Boolean) -> Unit,
     onAnalyticsOptInChange: (Boolean) -> Unit,
     onClearCrashReport: () -> Unit,
+    onOpenIssues: () -> Unit = {},
 ) {
     CollapsibleSectionCard(
         title = stringResource(R.string.settings_section_diagnostics),
         testTag = "settings_diagnostics",
+        helpBody = stringResource(R.string.settings_help_diagnostics_body),
     ) {
         SectionDescription(
             text = stringResource(R.string.settings_privacy_summary),
@@ -633,6 +802,13 @@ private fun DiagnosticsSection(
             onCheckedChange = onAnalyticsOptInChange,
             testTag = "settings_analytics",
         )
+        Spacer(Modifier.height(Spacing.sm))
+        OutlinedButton(
+            onClick = onOpenIssues,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dimensions.touchTarget).testTag("settings_open_issues"),
+        ) {
+            Text(stringResource(R.string.settings_open_issues))
+        }
         state.lastCrash?.let { report ->
             CrashReportBlock(report = report, locale = locale, onClearCrashReport = onClearCrashReport)
         }
@@ -697,6 +873,7 @@ private fun CrashReportBlock(
 
 private const val MAX_CRASH_REPORT_LINES = 12
 private val IMPORT_MIME_TYPES = arrayOf("text/*", "application/csv", "application/vnd.ms-excel")
+private val IMPORT_JSON_MIME_TYPES = arrayOf("application/json", "text/plain", "*/*")
 
 private const val CSV_MIME_TYPE = "text/csv"
 private const val JSON_MIME_TYPE = "application/json"

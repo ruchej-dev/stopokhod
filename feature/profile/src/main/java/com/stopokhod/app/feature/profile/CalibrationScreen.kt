@@ -87,7 +87,10 @@ fun CalibrationScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = stringResource(R.string.calibration_title), onBack = onBack)
+        ScreenHeader(
+            title = stringResource(R.string.calibration_title),
+            onBack = onBack,
+        )
         Text(
             text = stringResource(R.string.calibration_intro),
             style = MaterialTheme.typography.bodySmall,

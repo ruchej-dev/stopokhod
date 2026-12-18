@@ -22,6 +22,14 @@ data class MapTileUi(
 data class MapPointUi(
     val x: Float,
     val y: Float,
+    /** 1-based lap index, or 0 when the route has no laps. */
+    val lapIndex: Int = 0,
+)
+
+/** One lap in the map legend. */
+@Immutable
+data class RouteLapUi(
+    val index: Int,
 )
 
 /** Everything the route map screen renders: tiles, projected polyline and service notes. */
@@ -44,4 +52,6 @@ data class RouteMapUiState(
     val routeSaveFailed: Boolean = false,
     val showOriginalRoute: Boolean = false,
     val originalRouteAvailable: Boolean = false,
+    val laps: ImmutableList<RouteLapUi> = persistentListOf(),
+    val hiddenLaps: Set<Int> = emptySet(),
 )

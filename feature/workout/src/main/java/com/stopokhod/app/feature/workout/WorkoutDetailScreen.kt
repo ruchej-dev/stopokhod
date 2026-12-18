@@ -387,7 +387,7 @@ fun WorkoutDetailScreen(
                                 key = { it.index },
                                 contentType = { "workout_lap" },
                             ) { lap ->
-                                LapCardRow(lap = lap, speedUnit = speedUnit)
+                                LapCardRow(lap = lap, speedUnit = speedUnit, distanceUnit = distanceUnit)
                             }
                         }
                     }

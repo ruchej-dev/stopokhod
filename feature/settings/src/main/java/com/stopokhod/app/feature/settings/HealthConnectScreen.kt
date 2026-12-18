@@ -75,7 +75,10 @@ fun HealthConnectScreen(
                 .padding(horizontal = Dimensions.screenHorizontal)
                 .padding(bottom = Spacing.xxl),
     ) {
-        ScreenHeader(title = stringResource(R.string.hc_title), onBack = onBack)
+        ScreenHeader(
+            title = stringResource(R.string.hc_title),
+            onBack = onBack,
+        )
         Spacer(Modifier.height(Spacing.sm))
         SectionCard(modifier = Modifier.testTag("hc_intro")) {
             SectionDescription(text = stringResource(R.string.hc_intro))

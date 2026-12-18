@@ -48,4 +48,5 @@
     <string name="report_best_day_detail">Best day · %1$s</string>
     <string name="report_open_today">Open Today</string>
     <string name="report_days_title">Days</string>
+    <string name="help_report_body">Report summarizes the last 7 days and shows a 30-day chart, calendar and busiest days. Tap a bar, calendar day or row to see details; past days can be corrected manually. Empty days are hidden unless enabled.</string>
 </resources>

@@ -89,7 +89,10 @@ fun DebugScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = stringResource(R.string.debug_title), onBack = onBack)
+        ScreenHeader(
+            title = stringResource(R.string.debug_title),
+            onBack = onBack,
+        )
         Spacer(Modifier.height(Spacing.sm))
         DebugToggleCard(
             state = state,

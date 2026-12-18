@@ -26,9 +26,11 @@ import com.stopokhod.app.core.designsystem.components.InfoRow
 import com.stopokhod.app.core.designsystem.components.SectionCard
 import com.stopokhod.app.core.designsystem.currentLocale
 import com.stopokhod.app.core.designsystem.formatDecimal
+import com.stopokhod.app.core.designsystem.formatDistance
 import com.stopokhod.app.core.designsystem.formatDuration
 import com.stopokhod.app.core.designsystem.formatInt
 import com.stopokhod.app.core.designsystem.theme.Spacing
+import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.TrackingFailure
 import com.stopokhod.app.core.model.WorkoutPlanSpec
 import java.util.Locale
@@ -37,6 +39,7 @@ import java.util.Locale
 internal fun LapMeasureCard(
     measure: LapMeasureUi,
     actions: LapMeasureActions,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
 ) {
     val locale = currentLocale()
     var confirmCancel by rememberSaveable { mutableStateOf(false) }
@@ -50,7 +53,7 @@ internal fun LapMeasureCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Spacing.md))
-        LapMeasureMetrics(measure = measure, locale = locale)
+        LapMeasureMetrics(measure = measure, locale = locale, distanceUnit = distanceUnit)
         Spacer(Modifier.height(Spacing.md))
         LapMeasureButtons(paused = measure.paused, actions = actions, onCancelClick = { confirmCancel = true })
     }
@@ -86,6 +89,7 @@ internal fun LapMeasureCard(
 private fun LapMeasureMetrics(
     measure: LapMeasureUi,
     locale: Locale,
+    distanceUnit: DistanceUnit,
 ) {
     Text(
         text = formatDuration(measure.elapsedMs),
@@ -106,11 +110,7 @@ private fun LapMeasureMetrics(
     Spacer(Modifier.height(Spacing.md))
     InfoRow(
         title = stringResource(R.string.workout_measure_distance),
-        value =
-            stringResource(
-                R.string.workout_unit_m,
-                formatDecimal(measure.distanceMeters, locale, decimals = 1),
-            ),
+        value = formatDistance(measure.distanceMeters, distanceUnit, locale),
     )
     InfoRow(
         title = stringResource(R.string.workout_measure_points),
@@ -185,6 +185,7 @@ internal fun LapMeasureResultDialog(
     measure: LapMeasureUi,
     currentLapLength: Float?,
     actions: LapMeasureActions,
+    distanceUnit: DistanceUnit = DistanceUnit.KM,
 ) {
     val measured = measure.resultDistanceMeters ?: return
     AlertDialog(
@@ -197,6 +198,7 @@ internal fun LapMeasureResultDialog(
                 currentLapLength = currentLapLength,
                 durationMs = measure.resultDurationMs,
                 canApply = measure.canApply,
+                distanceUnit = distanceUnit,
             )
         },
         confirmButton = {
@@ -235,6 +237,7 @@ private fun LapMeasureResultBody(
     currentLapLength: Float?,
     durationMs: Long,
     canApply: Boolean,
+    distanceUnit: DistanceUnit,
 ) {
     val locale = currentLocale()
     Column {
@@ -242,8 +245,8 @@ private fun LapMeasureResultBody(
             text =
                 stringResource(
                     R.string.workout_measure_result_body,
-                    formatDecimal(measured, locale, decimals = 0),
-                    formatDecimal(currentLapLength ?: 0f, locale, decimals = 0),
+                    formatDistance(measured, distanceUnit, locale),
+                    formatDistance(currentLapLength ?: 0f, distanceUnit, locale),
                 ),
             modifier = Modifier.testTag("workout_measure_result_body"),
         )

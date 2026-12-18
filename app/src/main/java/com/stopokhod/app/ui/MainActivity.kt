@@ -165,7 +165,7 @@ class MainActivity : AppCompatActivity() {
                 activityRecognitionGranted = TrackingPermissions.hasActivityRecognition(this),
                 canShowRationale = canShowRationale,
                 requestedBefore = activityPermissionRequested,
-                locationGranted = WorkoutPermissions.hasLocation(this),
+                locationGranted = WorkoutPermissions.hasPreciseLocation(this),
             )
     }
 

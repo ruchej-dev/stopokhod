@@ -41,6 +41,7 @@ import com.stopokhod.app.core.designsystem.R as DesignR
 fun InfoRoute(
     onBack: () -> Unit,
     onOpenBatterySettings: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     viewModel: InfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,6 +50,7 @@ fun InfoRoute(
         onBack = onBack,
         onOpenBatterySettings = onOpenBatterySettings,
         onCheckUpdates = viewModel::checkForUpdates,
+        onOpenSupport = onOpenSupport,
     )
 }
 
@@ -58,6 +60,7 @@ fun InfoScreen(
     onBack: () -> Unit,
     onOpenBatterySettings: () -> Unit = {},
     onCheckUpdates: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
 ) {
     val capabilities = state.capabilities
     val source = (state.tracking as? TrackingState.Running)?.source
@@ -71,7 +74,10 @@ fun InfoScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
     ) {
-        ScreenHeader(title = stringResource(R.string.info_title), onBack = onBack)
+        ScreenHeader(
+            title = stringResource(R.string.info_title),
+            onBack = onBack,
+        )
 
         Spacer(Modifier.height(Spacing.sm))
 
@@ -90,7 +96,7 @@ fun InfoScreen(
 
         Spacer(Modifier.height(Spacing.lg))
 
-        AboutSection(state = state.about, onCheckUpdates = onCheckUpdates)
+        AboutSection(state = state.about, onCheckUpdates = onCheckUpdates, onOpenSupport = onOpenSupport)
     }
 }
 
@@ -206,6 +212,7 @@ private fun CapabilityRow(
 private fun AboutSection(
     state: AboutUiState,
     onCheckUpdates: () -> Unit,
+    onOpenSupport: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val checking = state.updateStatus == UpdateStatus.CHECKING
@@ -244,6 +251,13 @@ private fun AboutSection(
             state = state,
             onOpenRelease = { url -> uriHandler.openUri(url) },
         )
+        Spacer(Modifier.height(Spacing.md))
+        OutlinedButton(
+            onClick = onOpenSupport,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("info_support"),
+        ) {
+            Text(stringResource(R.string.info_support_project))
+        }
     }
 }
 

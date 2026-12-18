@@ -47,6 +47,7 @@ import com.stopokhod.app.feature.settings.DataDeletionRoute
 import com.stopokhod.app.feature.settings.HealthConnectRoute
 import com.stopokhod.app.feature.settings.SettingsRoute
 import com.stopokhod.app.feature.today.TodayRoute
+import com.stopokhod.app.feature.workout.LiveRouteMapRoute
 import com.stopokhod.app.feature.workout.RouteMapRoute
 import com.stopokhod.app.feature.workout.WorkoutRoute
 import com.stopokhod.app.ui.components.PermissionCard
@@ -76,6 +77,9 @@ data object CalibrationDestination
 data class RouteMapDestination(
     val sessionId: Long,
 )
+
+@Serializable
+data object LiveRouteMapDestination
 
 @Serializable
 data object ProfileDestination
@@ -114,6 +118,7 @@ private sealed interface TabIcon {
 
 /** Free, no-ads project support link from README (CloudTips). */
 private const val SUPPORT_URL = "https://pay.cloudtips.ru/p/3f1bbf53"
+private const val ISSUES_URL = "https://github.com/ruchej-dev/stopokhod/issues"
 
 private val fullScreenDestinations =
     listOf(
@@ -124,6 +129,7 @@ private val fullScreenDestinations =
         DebugDestination::class,
         CalibrationDestination::class,
         RouteMapDestination::class,
+        LiveRouteMapDestination::class,
     )
 
 private val tabs =
@@ -309,6 +315,7 @@ private fun tabIconPainter(icon: TabIcon): Painter =
 private fun NavGraphBuilder.secondaryRoutes(
     navController: NavHostController,
     onOpenBatterySettings: () -> Unit,
+    onOpenUrl: (String) -> Unit,
 ) {
     composable<SettingsDestination> {
         SettingsRoute(
@@ -319,6 +326,7 @@ private fun NavGraphBuilder.secondaryRoutes(
             onOpenDataDeletion = {
                 navController.navigate(DataDeletionDestination) { launchSingleTop = true }
             },
+            onOpenIssues = { onOpenUrl(ISSUES_URL) },
         )
     }
     composable<DataDeletionDestination> {
@@ -331,6 +339,7 @@ private fun NavGraphBuilder.secondaryRoutes(
         InfoRoute(
             onBack = { navController.popBackStack() },
             onOpenBatterySettings = onOpenBatterySettings,
+            onOpenSupport = { onOpenUrl(SUPPORT_URL) },
         )
     }
     composable<DebugDestination> {
@@ -359,6 +368,8 @@ private fun AppNavHost(
     fun openRouteMap(sessionId: Long) =
         navController.navigate(RouteMapDestination(sessionId)) { launchSingleTop = true }
 
+    fun openLiveRouteMap() = navController.navigate(LiveRouteMapDestination) { launchSingleTop = true }
+
     NavHost(
         navController = navController,
         startDestination = TodayDestination,
@@ -366,11 +377,23 @@ private fun AppNavHost(
     ) {
         todayDestination(navController, ::openSettings, ::openInfo, ::openDebug, onOpenUrl)
         reportDestination(navController)
-        workoutDestination(navController, locationGranted, onRequestLocation, onOpenLocationSettings, ::openRouteMap)
+        workoutDestination(
+            navController,
+            locationGranted,
+            onRequestLocation,
+            onOpenLocationSettings,
+            ::openRouteMap,
+            ::openLiveRouteMap,
+        )
         calibrationDestination(navController)
         routeMapDestination(navController, ::openSettings)
+        liveRouteMapDestination(navController, ::openSettings)
         profileDestination(navController, ::openInfo, ::openSettings, ::openCalibration)
-        secondaryRoutes(navController = navController, onOpenBatterySettings = onOpenBatterySettings)
+        secondaryRoutes(
+            navController = navController,
+            onOpenBatterySettings = onOpenBatterySettings,
+            onOpenUrl = onOpenUrl,
+        )
     }
 }
 
@@ -405,6 +428,7 @@ private fun NavGraphBuilder.workoutDestination(
     onRequestLocation: () -> Unit,
     onOpenLocationSettings: () -> Unit,
     openRouteMap: (Long) -> Unit,
+    openLiveRouteMap: () -> Unit,
 ) {
     composable<WorkoutDestination> {
         WorkoutRoute(
@@ -412,6 +436,7 @@ private fun NavGraphBuilder.workoutDestination(
             onRequestLocation = onRequestLocation,
             onOpenLocationSettings = onOpenLocationSettings,
             onOpenRoute = openRouteMap,
+            onOpenLiveRoute = openLiveRouteMap,
         )
     }
 }
@@ -431,6 +456,18 @@ private fun NavGraphBuilder.profileDestination(
             onOpenInfo = openInfo,
             onOpenSettings = openSettings,
             onOpenCalibration = openCalibration,
+        )
+    }
+}
+
+private fun NavGraphBuilder.liveRouteMapDestination(
+    navController: NavHostController,
+    openSettings: () -> Unit,
+) {
+    composable<LiveRouteMapDestination> {
+        LiveRouteMapRoute(
+            onBack = { navController.popBackStack() },
+            onOpenSettings = openSettings,
         )
     }
 }

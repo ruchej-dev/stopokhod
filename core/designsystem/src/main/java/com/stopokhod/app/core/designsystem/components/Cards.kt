@@ -29,6 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,16 +55,36 @@ import com.stopokhod.app.core.designsystem.theme.Spacing
 fun SectionCard(
     modifier: Modifier = Modifier,
     title: String? = null,
+    helpBody: String? = null,
+    helpSections: List<HelpSection> = emptyList(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val resolvedHelp = helpSections.ifEmpty { listOfNotNull(helpBody?.let { HelpSection(body = it) }) }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.padding(Dimensions.cardPadding)) {
-            if (title != null) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+            if (title != null || resolvedHelp.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (resolvedHelp.isNotEmpty()) {
+                        BlockHelpButton(
+                            title = title ?: stringResource(R.string.action_help),
+                            sections = resolvedHelp,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(Spacing.md))
             }
             content()
@@ -256,6 +280,7 @@ fun SwitchRow(
 }
 
 /** Screen header: optional back button on the left, optional actions on the right. */
+@Suppress("LongMethod")
 @Composable
 fun ScreenHeader(
     title: String,
