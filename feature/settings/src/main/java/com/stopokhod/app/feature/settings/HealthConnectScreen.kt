@@ -1,5 +1,7 @@
 package com.stopokhod.app.feature.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Column
@@ -7,20 +9,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +48,7 @@ fun HealthConnectRoute(
     onBack: () -> Unit,
     viewModel: HealthConnectViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val launcher =
         rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
@@ -54,8 +61,17 @@ fun HealthConnectRoute(
         onDisable = viewModel::disable,
         onImport = viewModel::importSteps,
         onExport = viewModel::exportSteps,
+        onOpenSettings = {
+            try {
+                context.startActivity(Intent(HEALTH_HOME_SETTINGS_ACTION))
+            } catch (e: ActivityNotFoundException) {
+                android.util.Log.w("HealthConnectScreen", "No Health Connect settings activity", e)
+            }
+        },
     )
 }
+
+private const val HEALTH_HOME_SETTINGS_ACTION = "android.health.connect.action.HEALTH_HOME_SETTINGS"
 
 @Composable
 fun HealthConnectScreen(
@@ -65,6 +81,7 @@ fun HealthConnectScreen(
     onDisable: () -> Unit = {},
     onImport: () -> Unit = {},
     onExport: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -84,6 +101,17 @@ fun HealthConnectScreen(
             SectionDescription(text = stringResource(R.string.hc_intro))
             Spacer(Modifier.height(Spacing.sm))
             SectionDescription(text = stringResource(R.string.hc_privacy))
+            Spacer(Modifier.height(Spacing.md))
+            OutlinedButton(
+                onClick = onOpenSettings,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("hc_open_settings"),
+            ) {
+                Text(stringResource(R.string.hc_open_settings))
+            }
         }
         HealthConnectStatusMessage(state = state)
         Spacer(Modifier.height(Spacing.md))

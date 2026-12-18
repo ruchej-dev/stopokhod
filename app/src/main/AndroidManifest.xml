@@ -58,9 +58,15 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:label="@string/app_name">
-            <!-- Health Connect opens this to show the app's privacy rationale. -->
+            <!-- Health Connect opens this to show the app's privacy rationale.
+                 Android 14+ checks VIEW_PERMISSION_USAGE + HEALTH_PERMISSIONS; older
+                 Health Connect versions use ACTION_SHOW_PERMISSIONS_RATIONALE. -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity>
 

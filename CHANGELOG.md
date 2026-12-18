@@ -4,6 +4,17 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] - 2026-12-19
+
+### Fixed
+
+- **Health Connect permission request** was cancelled immediately on Android 14+ (including
+  Android 16): the app declared only the legacy rationale intent, while the platform Health
+  Connect controller requires `android.intent.action.VIEW_PERMISSION_USAGE` with the
+  `android.intent.category.HEALTH_PERMISSIONS` category. Added the intent filter, handled the
+  rationale intent in `MainActivity`, and added a button on the Health Connect screen to open
+  the system Health Connect settings where the permissions live.
+
 ## [1.6.1] - 2026-12-19
 
 ### Fixed

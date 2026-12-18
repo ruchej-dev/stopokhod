@@ -77,7 +77,7 @@ class MainActivity : AppCompatActivity() {
         activityPermissionRequested = permissionPrefs.getBoolean(KEY_ACTIVITY_REQUESTED, false)
         CrashContext.mark(CrashComponent.APP)
         analytics.track(AnalyticsEvent.APP_OPENED)
-        if (intent?.action == ACTION_SHOW_PERMISSIONS_RATIONALE) {
+        if (intent?.action == ACTION_SHOW_PERMISSIONS_RATIONALE || intent?.action == ACTION_VIEW_PERMISSION_USAGE) {
             // Health Connect asks the app for its privacy rationale (docs/REFACTOR_PLAN.md R6.6).
             openUrl(PRIVACY_POLICY_URL)
             finish()
@@ -242,6 +242,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val TAG = "MainActivity"
         const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+        const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
         const val PRIVACY_POLICY_URL = "https://github.com/ruchej-dev/stopokhod/blob/main/docs/PRIVACY.md"
         const val PERMISSION_PREFS = "permission_state"
         const val KEY_ACTIVITY_REQUESTED = "activity_recognition_requested"

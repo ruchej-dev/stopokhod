@@ -303,6 +303,7 @@ class HealthConnectScreenTest {
     private var disabled = 0
     private var imports = 0
     private var exports = 0
+    private var openedSettings = 0
 
     private fun setState(state: HealthConnectUiState) {
         rule.setContent {
@@ -314,6 +315,7 @@ class HealthConnectScreenTest {
                     onDisable = { disabled++ },
                     onImport = { imports++ },
                     onExport = { exports++ },
+                    onOpenSettings = { openedSettings++ },
                 )
             }
         }
@@ -354,6 +356,20 @@ class HealthConnectScreenTest {
         assertEquals(1, imports)
         assertEquals(1, exports)
         assertEquals(1, disabled)
+    }
+
+    @Test
+    fun `the screen offers opening system Health Connect settings`() {
+        setState(
+            HealthConnectUiState(
+                loaded = true,
+                status = HealthConnectStatus.AVAILABLE,
+            ),
+        )
+
+        rule.onNodeWithTag("hc_open_settings").performClick()
+
+        assertEquals(1, openedSettings)
     }
 
     @Test

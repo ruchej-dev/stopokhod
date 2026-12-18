@@ -156,7 +156,7 @@
     <string name="action_open_health_connect">Open Health Connect</string>
     <string name="hc_title">Health Connect</string>
     <string name="hc_intro">With your permission Stopokhod can read steps other apps wrote to Health Connect and write its own steps there. Import fills only past days the app did not count.</string>
-    <string name="hc_privacy">Data stays on this phone and in Health Connect. Revoke access in the Health Connect app or turn sync off here.</string>
+    <string name="hc_privacy">Data stays on this phone and in Health Connect. Permissions can be revoked in Android Health Connect settings or sync can be turned off here.</string>
     <string name="hc_status_unavailable">Health Connect is not available on this phone. Install or update Health Connect from Google Play to use the sync.</string>
     <string name="hc_status_update_required">The Health Connect app needs an update. Update it from Google Play and come back.</string>
     <string name="hc_actions_title">Sync</string>
@@ -222,4 +222,5 @@
     <string name="settings_help_diagnostics_title">Where is the crash report and what to do with it</string>
     <string name="settings_help_diagnostics_body">Crash reports are stored only in the app-private folder on this device and are never sent automatically. When a crash has been saved, its date, component and stack trace appear in this Diagnostics block below the switches; you can select and copy the text. There is no server or account: to report a bug, copy the report and paste it into a new issue at github.com/ruchej-dev/stopokhod/issues (or send it to the developer together with what you were doing). Turning off "Save crash reports" stops collecting and deletes the saved report; "Delete crash report" removes the current file immediately. Anonymous analytics is a separate local counter, also never uploaded.</string>
     <string name="settings_open_issues">Report a problem on GitHub</string>
+    <string name="hc_open_settings">Open Health Connect settings</string>
 </resources>

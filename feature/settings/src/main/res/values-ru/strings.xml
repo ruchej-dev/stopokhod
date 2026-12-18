@@ -170,7 +170,7 @@
     <string name="action_open_health_connect">Открыть Health Connect</string>
     <string name="hc_title">Health Connect</string>
     <string name="hc_intro">С вашего разрешения «Стопоход» может читать шаги других приложений из Health Connect и записывать туда свои. Импорт заполняет только прошлые дни, которые приложение не считало.</string>
-    <string name="hc_privacy">Данные остаются на телефоне и в Health Connect. Доступ можно отозвать в приложении Health Connect или выключить синхронизацию здесь.</string>
+    <string name="hc_privacy">Данные остаются на телефоне и в Health Connect. Разрешения можно отозвать в системных настройках Health Connect или выключить синхронизацию здесь.</string>
     <string name="hc_status_unavailable">Health Connect недоступен на этом телефоне. Установите или обновите Health Connect из Google Play, чтобы пользоваться синхронизацией.</string>
     <string name="hc_status_update_required">Приложение Health Connect нужно обновить. Обновите его из Google Play и вернитесь.</string>
     <string name="hc_actions_title">Синхронизация</string>
@@ -236,4 +236,5 @@
     <string name="settings_help_diagnostics_title">Где отчёт о падении и что с ним делать</string>
     <string name="settings_help_diagnostics_body">Отчёты о падениях хранятся только в приватной папке приложения на этом устройстве и никогда не отправляются автоматически. Если падение сохранено, его дата, компонент и стек появляются в этом блоке «Диагностика» под переключателями; текст можно выделить и скопировать. Сервера и аккаунта нет: чтобы сообщить об ошибке, скопируйте отчёт и вставьте его в новое issue на github.com/ruchej-dev/stopokhod/issues (или отправьте разработчику вместе с описанием, что вы делали). Выключение «Сохранять отчёты о падениях» останавливает сбор и удаляет сохранённый отчёт; «Удалить отчёт о падении» сразу удаляет текущий файл. Анонимная аналитика — отдельный локальный счётчик, он тоже никуда не отправляется.</string>
     <string name="settings_open_issues">Сообщить о проблеме на GitHub</string>
+    <string name="hc_open_settings">Открыть настройки Health Connect</string>
 </resources>
