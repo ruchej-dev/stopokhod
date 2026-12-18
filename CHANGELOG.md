@@ -4,6 +4,16 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.3] - 2026-12-19
+
+### Changed
+
+- **Documentation refresh**: README/README.ru, privacy notes, protocol, Play/RuStore materials
+  and release notes now describe the 1.6.x feature set: unified JSON export form and JSON
+  backup import, live route map and lap colors, block-level help, sensitivity moved to
+  Settings, Health Connect rationale/settings flow, and the hardened raw step counter
+  (rate limiting plus reboot-versus-reset detection).
+
 ## [1.6.2] - 2026-12-19
 
 ### Fixed

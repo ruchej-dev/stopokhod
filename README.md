@@ -13,17 +13,19 @@ on your device.
   Lap button and automatic lap counting, optional lap goals.
 - **GPS lap measurement**: walk one real lap and apply the measured length — it is remembered
   for future Laps workouts.
-- **Route recording and map**: optional track recording, OpenStreetMap, OpenTopoMap, CARTO and
-  Google Maps providers, Kalman/RTS filtering and smoothing, GPX and KML export, links for
-  Google and Yandex Maps.
+- **Route recording and map**: optional raw track recording, live route during an active
+  workout, OpenStreetMap, OpenTopoMap, CARTO and Google Maps providers, Kalman/RTS filtering
+  and smoothing with an Original toggle, lap colors/legend on the map, GPX and KML export,
+  links for Google and Yandex Maps.
 - **Manual step correction** on Today and in the details of any Report day, step-length
-  calibration on a known distance and a sensitivity setting.
+  calibration on a known distance and a sensitivity setting in Settings → Step counting.
 - **Motivation**: a streak of goal days, a top-3 days rating with medals, a 30-day heatmap
   calendar and 2×2 / 2×1 widgets.
 - **Optional Health Connect**: import 30 days of steps and export your own steps; off by
   default.
-- **Control over your data**: CSV / JSON / GPX export, CSV import, workout trash with 1–7 day
-  recovery, cleanup by period and a full reset.
+- **Control over your data**: one Export data form (period + checkboxes, JSON), JSON backup
+  import with preview, route GPX/KML export, workout trash with 1–7 day recovery, cleanup by
+  period and a full reset.
 - **Privacy and no paid tiers**: no accounts, cloud, ads, paid features or third-party SDKs;
   the network is used only when you ask for it.
 - **Four launcher icons**, English and Russian, light and dark themes, large font support.
@@ -74,21 +76,26 @@ on your device.
   session to the **trash** (restorable for 1–7 days), and swiping in details moves between
   sessions. The tab shows the last 20 sessions and **Whole history** opens a month calendar with
   only the days that have workouts. The selected plan (kind, lap length, auto laps, goal, route
-  and GPS switches) is remembered between launches.
-- **Profile** — editable personal parameters: daily step goal, step length, weight and
-  sensitivity, set with sliders and saved immediately. Next to step length is **step length
-  calibration** (walk a known distance, repeat 2+ rounds, save the median or reset to the
-  default).
+  and GPS switches) is remembered between launches. While a workout is active, **Live route**
+  opens the current track without stopping tracking.
+- **Profile** — editable personal parameters: daily step goal, step length and weight, set with
+  sliders and saved immediately. Next to step length is **step length calibration** (walk a
+  known distance, repeat 2+ rounds, save the median or reset to the default). The sensitivity
+  slider lives in Settings → Step counting.
 - **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone capabilities
-  (which sensors exist), the app version and a GitHub update check.
+  (which sensors exist), the app version, a GitHub update check and **Support the project**.
 - **Settings** (gear icon in the header) — UI language (English / Русский), app icon choice,
-  distance units (km/m), map and route, Health Connect, local diagnostics and **Data**: CSV /
-  JSON / GPX export, CSV import and **Delete data** (storage summary, cleanup by period, trash
-  with 1–7 day retention and full reset).
-- **Health Connect** — a dedicated Settings screen. Sync is off by default and requests only
-  step permissions: import reads daily totals for the last 30 days and fills only past days
-  where the app has no steps of its own, and export writes the local step history to Health
-  Connect.
+  distance units (km/m), step-counting sensitivity, map and route, Health Connect, local
+  diagnostics and **Data**: one **Export data** form (all time/date range + checkboxes, JSON),
+  **Import data (JSON)** with a preview, and **Delete data** (storage summary, cleanup by
+  period, trash with 1–7 day retention and full reset).
+- **Block help** — complex blocks (New workout, Profile parameters, Data/Health Connect, Map
+  and route correction, Diagnostics) have a small `?` in the top-right corner that opens a
+  full-screen explanation for that block in English or Russian.
+- **Health Connect** — a dedicated Settings screen with a button to open system Health Connect
+  settings. Sync is off by default and requests only step permissions: import reads daily
+  totals for the last 30 days and fills only past days where the app has no steps of its own,
+  and export writes the local step history to Health Connect.
 - **Home-screen widgets** — a 2×2 tile with a full-size progress ring, steps, goal and percent
   on a translucent inner disc, plus a compact 2×1 tile with a large step count and a small
   percent; the area outside stays transparent, a tap opens the app and colors follow the
@@ -197,7 +204,8 @@ and the session kind decides where distance comes from:
 Optional route recording (off by default) stores raw GPS points only while the route switch is
 on and the workout is running; points stay in Room (`workout_track_point`). While a workout is
 active, **Live route** opens the current track on the map without stopping tracking; tiles are
-cached and load asynchronously, so a poor connection does not affect recording. The route screen lets
+cached and load asynchronously, so a poor connection does not affect recording. Route cards on
+the map are colored per lap with a legend that hides/shows individual laps. The route screen lets
 you share and copy links, open the route in Google Maps or Yandex Maps and save it as a named
 GPX or KML file. The map uses tile providers from **Settings → Map and route** (tiles are
 cached; without internet the route is drawn without a basemap) and shows provider attribution.
@@ -337,7 +345,7 @@ setting that is not committed).
 Requirements: Android SDK Platform 37.2 and Build-Tools 37.0.0, JDK 17, Kotlin 2.5, AGP 9.5.3,
 Gradle 9.9.4 (wrapper included, checksum pinned), Compose BOM 2026.12, Navigation Compose 2.10.
 `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26`. The current version is in
-`version.properties` (1.5.0).
+`version.properties` (1.6.3).
 
 What CI (`.github/workflows/ci.yml`) runs on every push/PR:
 

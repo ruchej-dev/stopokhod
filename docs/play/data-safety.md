@@ -39,8 +39,10 @@ Personal info (weight, step length) stays on the device, is not transmitted and 
 
 Stopokhod's use of Health Connect is optional and user-initiated. The Play Console Health Connect
 form declares reading and writing **Steps** only; import and export run only after the user grants
-the Health Connect permissions from the dedicated screen in Settings. The privacy policy
-(`docs/PRIVACY.md`) describes the import/export rules and how to revoke access.
+the Health Connect permissions from the dedicated screen in Settings. On Android 14+ the app
+declares the required `VIEW_PERMISSION_USAGE` / `HEALTH_PERMISSIONS` rationale activity and also
+provides a button to open system Health Connect settings for granting or revoking access. The
+privacy policy (`docs/PRIVACY.md`) describes the import/export rules and how to revoke access.
 
 ## Independent security review
 

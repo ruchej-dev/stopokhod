@@ -12,6 +12,7 @@
 | `RECEIVE_BOOT_COMPLETED` | Restore tracking after reboot unless the user paused it | Not a runtime permission |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Optional route recording during a workout and GPS distance/speed in a free workout; requested only when the user enables the route switch | Requested on demand from the Workout screen; the app works without it |
 | `FOREGROUND_SERVICE_LOCATION` | Foreground service type `location` while a workout records the route | Not a runtime permission |
+| `android.permission.health.READ_STEPS` / `health.WRITE_STEPS` | Optional Health Connect import/export of step totals; off by default | Requested only from Settings → Health Connect via the system Health Connect permission dialog |
 
 No camera, contacts, storage or `QUERY_ALL_PACKAGES` permissions. Location is optional and used
 only for the workout route map and the optional GPS distance/speed switch; route points stay on the
@@ -26,6 +27,14 @@ Location access is optional and requested only when the user turns on "Record ro
 a workout. It is used to record the workout route, draw it on the map on the device and (if the
 user enables the switch) to compute distance and speed of a free workout. Coordinates are stored
 only in the local Room database, are never uploaded, and are deleted by "Delete all data".
+
+## Health Connect declaration
+
+Health Connect permissions are optional and requested only from **Settings → Health Connect**
+after the user taps the sync switch; nothing is read or written while the opt-in is off. The app
+declares the Android 14+ privacy-rationale activity (`VIEW_PERMISSION_USAGE` with
+`HEALTH_PERMISSIONS`, plus the legacy `ACTION_SHOW_PERMISSIONS_RATIONALE` intent) and offers an
+**Open Health Connect settings** button for reviewing or revoking granted permissions.
 
 ## `ACTIVITY_RECOGNITION` declaration (Play Console → App content → Health)
 

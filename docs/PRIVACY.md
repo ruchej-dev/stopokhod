@@ -79,7 +79,12 @@ the Health Connect permissions for steps (`android.permission.health.READ_STEPS`
 - The app does not read any other Health Connect data type (no heart rate, sleep, weight,
   location or exercise records). Nothing is sent anywhere else; Health Connect stays on the
   device under Android's own Health Connect privacy rules.
-- Health Connect asks the app for a privacy rationale; the app opens this document.
+- Health Connect asks the app for a privacy rationale; the app handles both the legacy
+  `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE` intent and the Android 14+
+  `android.intent.action.VIEW_PERMISSION_USAGE` + `android.intent.category.HEALTH_PERMISSIONS`
+  intent, and opens this document.
+- The Health Connect screen has an **Open Health Connect settings** button for managing grants
+  and revocations in the system Health Connect UI; permissions are never granted silently.
 
 ## Permissions
 
@@ -98,7 +103,9 @@ the Health Connect permissions for steps (`android.permission.health.READ_STEPS`
   route.
 - `android.permission.health.READ_STEPS` / `android.permission.health.WRITE_STEPS` — optional
   Health Connect import/export, requested only from Settings → Health Connect and only when the
-  user chooses to allow it.
+  user chooses to allow it; the permission dialog is provided by the system Health Connect
+  controller and permissions can be reviewed or revoked in the system Health Connect settings
+  opened from that screen.
 
 The app does not request contacts, camera or storage permissions. Route coordinates never leave
 the device. When the route map is opened, the app downloads map tiles from the selected tile
@@ -116,11 +123,13 @@ database (`stopokhod.db`, including recorded route points when present) and the 
 
 ## Export and deletion
 
-**Settings → Data** exports only where the user chooses through the system document picker:
-CSV (date and step count per day), JSON (settings, steps, workout sessions with laps, chart
-samples, raw and corrected routes and correction stats — see `docs/PROTOCOL.md`) and GPX (all
-recorded routes, or one named route from session details). The app writes only to the selected
-document; it has no storage permissions.
+**Settings → Data** has one **Export data** form where the user chooses all time or a date
+range and ticks settings, step history, workouts and routes; it writes a single versioned JSON
+file (settings, steps, workout sessions with laps, chart samples, raw and corrected routes and
+correction stats — see `docs/PROTOCOL.md`). **Import data (JSON)** validates a previously
+exported JSON backup and shows a preview before anything is changed. A single recorded route
+can be saved as GPX or KML from the map screen. The app writes only to the document the user
+selects; it has no storage permissions.
 
 Workout deletion is a soft delete: **Settings → Delete data** keeps deleted sessions in the
 trash for 1–7 days (default 7) so they can be restored, then purges them automatically. The

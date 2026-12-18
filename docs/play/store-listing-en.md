@@ -25,11 +25,12 @@ FEATURES
 • Today: progress ring towards your daily goal, steps, distance, calories, a streak of goal days and manual step correction if the phone undercounted.
 • Report: totals, average and best day for the last 7 days, a chart with the goal line, a 30-day heatmap calendar, a top-3 days rating with medals and calories, and the last 30 days list. Steps of any day can be edited manually.
 • Home-screen widgets: a 2×2 square with progress ring and a compact 2×1 with steps; they follow light and dark theme.
-• Workout: Free and Laps modes. In Laps mode lap distance and speed are exact — from lap length and time; auto lap counting, a manual Lap button and a lap goal. GPS lap measurement with pause and apply. Optional route recording on the map, GPS distance and speed in a free workout, route filtering and smoothing (Kalman/RTS), a choice of map provider and point frequency, GPX or KML route export, route links for Google and Yandex Maps. History with a month calendar, swipe between workouts, renaming, distance/speed/cadence charts and a remembered start plan.
-• Profile: goal, step length, weight and sensitivity with sliders. Step-length calibration on a known distance (2+ rounds, median) or reset to the default value.
-• Health Connect (optional): import 30 days of steps and export your own steps; sync is off by default and only works with steps.
+• Workout: Free and Laps modes; Laps gives exact lap distance/speed from lap length and time, auto and manual laps, lap goal. GPS lap measurement with pause/apply. Optional live route on the map, GPS distance/speed in Free, Kalman/RTS filtering and smoothing with Original toggle, lap colors, map providers/point frequency, GPX/KML export and map links. Workout history with calendar, swipe, rename, charts and remembered plan.
+• Profile: goal, step length and weight with sliders. Step-length calibration on a known distance (2+ rounds, median) or reset to the default value; sensitivity is in Settings → Step counting.
+• Health Connect (optional): import 30 days of steps and export your own steps; sync is off by default, only works with steps, and the screen opens system Health Connect settings for permissions.
 • Settings: language (English / Русский), distance units (km/m), 4 launcher icons, maps, diagnostics and data.
-• Data: export steps as CSV, the full archive as JSON and routes as GPX; import CSV; workout trash with 1–7 day recovery; storage summary; cleanup by period; full reset.
+• Data: one Export data form (all time or date range, checkboxes, JSON), JSON backup import with preview, per-route GPX/KML export; workout trash with 1–7 day recovery; storage summary; cleanup by period; full reset.
+• Live route during a workout, lap colors/legend on the map, Original/corrected route toggle and block-level ? help.
 • Light and dark themes, large font support.
 
 PRIVACY

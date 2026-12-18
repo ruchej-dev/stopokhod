@@ -10,8 +10,9 @@
 
 ## 2. JSON envelope (`stopokhod.data`, v1)
 
-The app writes this document from **Settings → Data → Export all data (JSON)** (UTF-8, pretty
-printed). The same model lives in `core:model` (`DataProtocol.kt`, `DataProtocolCodec`).
+The app writes this document from **Settings → Data → Export data** (UTF-8, pretty printed):
+choose all time or a date range and tick settings, step history, workouts and routes. The same
+model lives in `core:model` (`DataProtocol.kt`, `DataProtocolCodec`).
 
 ```json
 {
@@ -82,7 +83,9 @@ Notes:
 - `route` is the raw recorded track; `correctedRoute` and `routeCorrection` are always computed
   for routes with 2+ points, regardless of the current toggle, so analysis tools can compare.
 - Optional sections appear only when selected (`DataSelection` in `core:data`): all data by
-  default, or a subset of workouts/ids for "selected data" exports (also usable from PC tooling).
+  default, or a subset of sections, routes, date range and workout ids for "selected data"
+  exports (also usable from PC tooling). `dateRange` is an inclusive calendar-day window for
+  steps and workouts; `includeRoutes = false` omits route points and correction stats.
 - API keys for map providers are **never** exported.
 - Unknown fields must be ignored by readers; breaking changes bump `protocolVersion`.
 - Timestamps are epoch milliseconds; `elapsedMs` is active workout time (pauses excluded).
@@ -104,12 +107,11 @@ a preview (step days, workouts, routes, whether settings are present). After con
 
 ## 3. Other export formats
 
-- **CSV** — Settings → Data → Export CSV (step history only, existing format).
-- **Single route GPX** — workout → Show route → Save (corrected when the setting is on).
-- **All routes GPX** — Settings → Data → Export all routes (GPX) writes one file with one
-  `<trk>` per route, corrected when enabled.
+- **Single route GPX / KML** — workout → Show route → Save (corrected when the setting is on).
 - **Route edits protocol** (`stopokhod.route-edits`, v1) — optional manual corrections from the
   route review map (`tools/route_analysis/`), used to validate and tune the correction algorithm.
+- Internal CSV history/GPX helpers remain in `core:data` for compatibility and tests; the app UI
+  exposes JSON import/export in Settings → Data and GPX/KML per route on the map.
 
 ## 4. Debug/PC access without root
 
