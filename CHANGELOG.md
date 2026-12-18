@@ -4,6 +4,21 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.4] - 2026-12-19
+
+### Added
+
+- **Debug-recording warning on Today**: while the hidden step debug recording is on, the main
+  screen shows a prominent warning that steps are not being counted. On some devices (observed
+  on Samsung SM-A336B) the debug accelerometer subscription blocks the hardware step counter;
+  turning debug mode off hides the warning and resumes normal counting.
+
+### Changed
+
+- Opening the hidden step debug screen now requires a 2-second long press on the Info (i) icon
+  instead of the system ~400 ms timeout, with haptic feedback on trigger, so the screen cannot
+  be opened by accident while scrolling or tapping.
+
 ## [1.6.3] - 2026-12-19
 
 ### Changed

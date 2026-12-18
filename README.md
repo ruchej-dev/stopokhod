@@ -52,7 +52,8 @@ on your device.
 - **Today** — progress ring towards the daily goal (tap opens Profile to change it), steps,
   distance, calories, a "Goal reached!" state and the goal-day streak. Today's steps can be
   edited manually if the phone undercounted. Shows the real tracking state with Start/Stop, the
-  active step source card and clear states for a missing permission or sensor.
+  active step source card and clear states for a missing permission or sensor. If the hidden
+  step debug recording is enabled, a warning explains that steps are not being counted.
 - **Report** — 7-day totals (sum, average, best day), a weekly bar chart with the daily goal
   line, a 30-day calendar heatmap colored by goal progress, a top-3 days rating with gold /
   silver / bronze turtle-head medals and calories, the last 30 days as a list with bars and a
@@ -345,7 +346,7 @@ setting that is not committed).
 Requirements: Android SDK Platform 37.2 and Build-Tools 37.0.0, JDK 17, Kotlin 2.5, AGP 9.5.3,
 Gradle 9.9.4 (wrapper included, checksum pinned), Compose BOM 2026.12, Navigation Compose 2.10.
 `compileSdk 37` (minor 2), `targetSdk 36`, `minSdk 26`. The current version is in
-`version.properties` (1.6.3).
+`version.properties` (1.6.4).
 
 What CI (`.github/workflows/ci.yml`) runs on every push/PR:
 
