@@ -35,16 +35,54 @@ class StepCounterTest {
     }
 
     @Test
-    fun `reboot resets the counter without counting steps`() {
-        var state = counter.onRaw(StepCounter.State(), 5_000f, LocalDate.parse("2024-05-01")).state
-        state = counter.onRaw(state, 5_200f, LocalDate.parse("2024-05-01")).state
+    fun `reboot resets the counter and counts only plausible steps since boot`() {
+        val day = LocalDate.parse("2024-05-01")
+        var state = counter.onRaw(StepCounter.State(), 5_000f, day, elapsedRealtimeMs = 600_000L).state
+        state = counter.onRaw(state, 5_200f, day, elapsedRealtimeMs = 660_000L).state
         assertEquals(200, state.steps)
 
-        // The phone was rebooted: the counter restarted at 20.
-        val afterReboot = counter.onRaw(state, 20f, LocalDate.parse("2024-05-01"))
+        // The phone was rebooted: the counter restarted at 20 and elapsedRealtime went back.
+        val afterReboot = counter.onRaw(state, 20f, day, elapsedRealtimeMs = 20_000L)
 
         assertEquals(220, afterReboot.state.steps)
         assertEquals(20f, afterReboot.state.lastRaw, 0.001f)
+        assertEquals(20_000L, afterReboot.state.lastRawAtMs)
+    }
+
+    @Test
+    fun `counter reset without a reboot is treated as a new baseline only`() {
+        val day = LocalDate.parse("2024-05-01")
+        var state = counter.onRaw(StepCounter.State(), 1_000f, day, elapsedRealtimeMs = 100_000L).state
+        state = counter.onRaw(state, 1_100f, day, elapsedRealtimeMs = 200_000L).state
+        assertEquals(100, state.steps)
+
+        // Same boot (monotonic time moved forward), but the hardware counter went backwards.
+        val reset = counter.onRaw(state, 20f, day, elapsedRealtimeMs = 300_000L)
+
+        assertEquals(100, reset.state.steps)
+        assertEquals(20f, reset.state.lastRaw, 0.001f)
+        assertEquals(300_000L, reset.state.lastRawAtMs)
+    }
+
+    @Test
+    fun `a huge raw jump inside a short interval is ignored`() {
+        val day = LocalDate.parse("2024-05-01")
+        val state = counter.onRaw(StepCounter.State(), 1_000f, day, elapsedRealtimeMs = 100_000L).state
+
+        val update = counter.onRaw(state, 1_100f, day, elapsedRealtimeMs = 110_000L)
+
+        // 100 steps in 10 seconds is faster than running; 50 is accepted below.
+        assertEquals(0, update.state.steps)
+        assertEquals(1_100f, update.state.lastRaw, 0.001f)
+
+        val plausible =
+            counter.onRaw(
+                counter.onRaw(StepCounter.State(), 1_000f, day, elapsedRealtimeMs = 100_000L).state,
+                1_050f,
+                day,
+                elapsedRealtimeMs = 110_000L,
+            )
+        assertEquals(50, plausible.state.steps)
     }
 
     @Test

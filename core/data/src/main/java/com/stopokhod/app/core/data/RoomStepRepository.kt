@@ -1,5 +1,6 @@
 package com.stopokhod.app.core.data
 
+import android.os.SystemClock
 import com.stopokhod.app.core.data.local.MetaDao
 import com.stopokhod.app.core.data.local.StepDayDao
 import com.stopokhod.app.core.data.local.StepDayStore
@@ -42,6 +43,7 @@ class RoomStepRepository
         private val clock: Clock,
         private val scope: CoroutineScope,
         legacy: LegacySteps? = null,
+        private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
     ) : StepRepository {
         private val counter = StepCounter()
         private val importer = legacy?.let { StepHistoryImporter(dao, metaDao, it, clock) }
@@ -63,6 +65,9 @@ class RoomStepRepository
 
         /** Raw baseline of the cumulative counter, or [StepCounter.NO_RAW] when there is none yet. */
         private var lastRaw: Float = StepCounter.NO_RAW
+
+        /** Monotonic time of [lastRaw], used for rate limiting and reboot detection. */
+        private var lastRawAtMs: Long = StepCounter.NO_TIME
 
         /** Days closed since the last successful write; the only data that must never be dropped. */
         private val closedDays = ArrayDeque<StepDay>()
@@ -130,7 +135,13 @@ class RoomStepRepository
             sensitivity: Sensitivity,
         ): Int =
             update { state ->
-                counter.onRaw(state, raw, clock.today(), sensitivity.maxDelta())
+                counter.onRaw(
+                    state = state,
+                    raw = raw,
+                    day = clock.today(),
+                    maxDelta = sensitivity.maxDelta(),
+                    elapsedRealtimeMs = elapsedRealtime(),
+                )
             }
 
         /** A ready number of steps from the step detector or the accelerometer. */
@@ -185,8 +196,16 @@ class RoomStepRepository
             return persistMutex.withLock {
                 if (isToday) {
                     val pending: Snapshot
-                    synchronized(lock) { pending = Snapshot(today = _today.value, lastRaw = lastRaw) }
-                    val saved = store.persist(closed = emptyList(), today = pending.today, lastRaw = pending.lastRaw)
+                    synchronized(lock) {
+                        pending = Snapshot(today = _today.value, lastRaw = lastRaw, lastRawAtMs = lastRawAtMs)
+                    }
+                    val saved =
+                        store.persist(
+                            closed = emptyList(),
+                            today = pending.today,
+                            lastRaw = pending.lastRaw,
+                            lastRawAtMs = pending.lastRawAtMs,
+                        )
                     if (saved) {
                         synchronized(lock) { lastWritten = pending }
                         Result.success(Unit)
@@ -230,7 +249,9 @@ class RoomStepRepository
                     return@withLock Result.failure(IllegalStateException("Cannot import ${clamped.size} days"))
                 }
                 if (todayRow != null) {
-                    synchronized(lock) { lastWritten = Snapshot(today = _today.value, lastRaw = lastRaw) }
+                    synchronized(lock) {
+                        lastWritten = Snapshot(today = _today.value, lastRaw = lastRaw, lastRawAtMs = lastRawAtMs)
+                    }
                 }
                 Result.success(clamped.size)
             }
@@ -247,12 +268,13 @@ class RoomStepRepository
                 closedDays.clear()
                 _today.value = StepDay(date = clock.today(), steps = 0)
                 lastRaw = StepCounter.NO_RAW
+                lastRawAtMs = StepCounter.NO_TIME
             }
             return persistMutex.withLock {
                 val cleared = store.clearAll()
                 if (cleared) {
                     synchronized(lock) {
-                        lastWritten = Snapshot(today = _today.value, lastRaw = lastRaw)
+                        lastWritten = Snapshot(today = _today.value, lastRaw = lastRaw, lastRawAtMs = lastRawAtMs)
                     }
                     Result.success(Unit)
                 } else {
@@ -282,6 +304,7 @@ class RoomStepRepository
             }
 
             lastRaw = update.state.lastRaw
+            lastRawAtMs = update.state.lastRawAtMs
             _today.value = StepDay(date = newDay, steps = update.state.steps)
         }
 
@@ -302,6 +325,12 @@ class RoomStepRepository
                 }
                 if (lastRaw == StepCounter.NO_RAW) {
                     lastRaw = restored.lastRaw ?: StepCounter.NO_RAW
+                    lastRawAtMs =
+                        if (lastRaw >= 0f) {
+                            restored.lastRawAtMs ?: StepCounter.NO_TIME
+                        } else {
+                            StepCounter.NO_TIME
+                        }
                 }
             }
         }
@@ -341,15 +370,27 @@ class RoomStepRepository
 
                 val pending: PendingWrite
                 synchronized(lock) {
-                    pending = PendingWrite(closed = closedDays.toList(), today = _today.value, lastRaw = lastRaw)
+                    pending =
+                        PendingWrite(
+                            closed = closedDays.toList(),
+                            today = _today.value,
+                            lastRaw = lastRaw,
+                            lastRawAtMs = lastRawAtMs,
+                        )
                     closedDays.clear()
                 }
 
-                val snapshot = Snapshot(today = pending.today, lastRaw = pending.lastRaw)
+                val snapshot =
+                    Snapshot(today = pending.today, lastRaw = pending.lastRaw, lastRawAtMs = pending.lastRawAtMs)
                 if (pending.closed.isEmpty() && snapshot == lastWritten) return@withLock
 
                 val saved =
-                    store.persist(closed = pending.closed, today = pending.today, lastRaw = pending.lastRaw)
+                    store.persist(
+                        closed = pending.closed,
+                        today = pending.today,
+                        lastRaw = pending.lastRaw,
+                        lastRawAtMs = pending.lastRawAtMs,
+                    )
                 if (saved) {
                     lastWritten = snapshot
                 } else {
@@ -361,19 +402,22 @@ class RoomStepRepository
             }
         }
 
-        private fun StepDay.toCounterState() = StepCounter.State(day = date, steps = steps, lastRaw = lastRaw)
+        private fun StepDay.toCounterState() =
+            StepCounter.State(day = date, steps = steps, lastRaw = lastRaw, lastRawAtMs = lastRawAtMs)
 
         /** What has to be written in one go; compared to detect no-op writes. */
         private data class PendingWrite(
             val closed: List<StepDay>,
             val today: StepDay,
             val lastRaw: Float,
+            val lastRawAtMs: Long,
         )
 
         /** The part of [PendingWrite] that survives a successful write as "already on disk". */
         private data class Snapshot(
             val today: StepDay,
             val lastRaw: Float,
+            val lastRawAtMs: Long,
         )
 
         private companion object {

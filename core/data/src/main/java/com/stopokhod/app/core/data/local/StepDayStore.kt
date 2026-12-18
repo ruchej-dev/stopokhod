@@ -28,14 +28,22 @@ internal class StepDayStore(
         val steps: Int,
         /** Raw counter baseline, but only when it belongs to today. */
         val lastRaw: Float?,
+        /** Monotonic time of the raw baseline, or null when unknown/not today. */
+        val lastRawAtMs: Long?,
     )
 
     suspend fun restoreToday(): Restored {
         val today = clock.today()
         val steps = dao.get(today.toStorageKey())?.toStepDay()?.steps ?: 0
         val storedRaw = metaDao.get(MetaKeys.LAST_RAW)?.toFloatOrNull()
+        val storedRawAt = metaDao.get(MetaKeys.LAST_RAW_ELAPSED)?.toLongOrNull()
         val storedDay = metaDao.get(MetaKeys.LAST_DAY)?.let(::parseDayOrNull)
-        return Restored(steps = steps, lastRaw = storedRaw.takeIf { storedDay == today })
+        val belongsToToday = storedDay == today
+        return Restored(
+            steps = steps,
+            lastRaw = storedRaw.takeIf { belongsToToday },
+            lastRawAtMs = storedRawAt?.takeIf { belongsToToday },
+        )
     }
 
     /** Writes the closed days (and gap days) and today's row. Returns false when nothing was saved. */
@@ -43,6 +51,7 @@ internal class StepDayStore(
         closed: List<StepDay>,
         today: StepDay,
         lastRaw: Float,
+        lastRawAtMs: Long,
     ): Boolean =
         safely("persist steps for ${today.date}") {
             val now = clock.now()
@@ -53,6 +62,9 @@ internal class StepDayStore(
             metaDao.put(MetaEntity(MetaKeys.LAST_DAY, today.date.toStorageKey()))
             if (lastRaw >= 0f) {
                 metaDao.put(MetaEntity(MetaKeys.LAST_RAW, lastRaw.toString()))
+            }
+            if (lastRaw >= 0f && lastRawAtMs >= 0L) {
+                metaDao.put(MetaEntity(MetaKeys.LAST_RAW_ELAPSED, lastRawAtMs.toString()))
             }
         }
 

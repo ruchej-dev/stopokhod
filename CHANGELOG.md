@@ -4,6 +4,17 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.1] - 2026-12-19
+
+### Fixed
+
+- **Step counter hardening**: raw hardware step-counter increments are now rate-limited by
+  monotonic elapsed time (max plausible walking cadence plus a small batch allowance) instead of
+  accepting any jump up to sensitivity `maxDelta`. Reboots are distinguished from in-boot counter
+  resets using persisted `elapsedRealtime`: a reset within the same boot only rebases the counter
+  and never adds steps; a reboot counts only plausible steps since boot. The monotonic baseline
+  time is persisted in Room `meta` with its raw counter value.
+
 ## [1.6.0] - 2026-12-18
 
 ### Added

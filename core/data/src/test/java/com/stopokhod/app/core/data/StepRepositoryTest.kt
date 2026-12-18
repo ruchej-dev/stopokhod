@@ -27,6 +27,7 @@ class StepRepositoryTest {
     private val dao = FakeStepDayDao()
     private val metaDao = FakeMetaDao()
     private val clock = FakeClock()
+    private var monotonicMs = 0L
 
     /**
      * The repository owns long-lived coroutines, so tests give it a scope on the test scheduler
@@ -39,6 +40,10 @@ class StepRepositoryTest {
             clock = clock,
             scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
             legacy = legacy,
+            elapsedRealtime = {
+                monotonicMs += 30_000L
+                monotonicMs
+            },
         )
 
     @Test
@@ -202,6 +207,24 @@ class StepRepositoryTest {
 
             // The counter kept running while the process was dead: the gap is recovered.
             assertEquals(150, restarted.onRawCounter(1_150f))
+        }
+
+    @Test
+    fun `restart persists and restores the raw counter timestamp`() =
+        runTest {
+            repository().apply {
+                initialize()
+                advanceUntilIdle()
+                onRawCounter(1_000f)
+                advanceUntilIdle()
+            }
+            val saved = metaDao.stored()[MetaKeys.LAST_RAW_ELAPSED]
+            assertNotNull(saved)
+
+            val restarted = repository()
+            restarted.initialize()
+            advanceUntilIdle()
+            assertEquals(42, restarted.onRawCounter(1_042f))
         }
 
     @Test
