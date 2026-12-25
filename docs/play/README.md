@@ -31,3 +31,6 @@ are in English; the store listing and release notes are provided in both store l
 - **App icon**: `docs/icons/01-warm_512.png` (512×512 PNG).
 - **Feature graphic**: [`feature-graphic.png`](feature-graphic.png) (1024×500), generated from
   `docs/social-preview.png`.
+- **VK Stories**: vertical 15-second clip [`vk/stopokhod-story-music.mp4`](vk/stopokhod-story-music.mp4)
+  with a cover still and silent variant, generated from the RuStore screenshots by
+  `tools/make_vk_story.py` and `tools/make_vk_story_music.py`.
