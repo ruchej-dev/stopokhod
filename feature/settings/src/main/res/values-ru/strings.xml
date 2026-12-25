@@ -147,6 +147,12 @@
     <string name="settings_route_desc">Как часто записывается точка GPS во время тренировки. Реже — экономит батарею, чаще — линия плавнее.</string>
     <string name="settings_route_correction_title">Корректировать ошибки GPS</string>
     <string name="settings_route_correction_desc">Отбрасывает невозможные скачки и сглаживает маршрут фильтром Калмана; полезно при глушении или подмене GPS. Включено по умолчанию.</string>
+    <string name="settings_accelerometer_title">Записывать акселерометр</string>
+    <string name="settings_accelerometer_desc">Сохраняет энергию движения каждые 5 секунд тренировки, чтобы проверять пропуски GPS и определять транспорт. Данные остаются на устройстве; включено по умолчанию.</string>
+    <string name="settings_accelerometer_high_freq_title">Высокая частота акселерометра</string>
+    <string name="settings_accelerometer_high_freq_desc">Снимает движение на 50 Гц вместо 10 Гц во время тренировки: пики и боковые ускорения точнее. Расходует больше батареи; хранятся только агрегаты, без сырого потока.</string>
+    <string name="settings_workout_reminders_title">Напоминания в тренировке</string>
+    <string name="settings_workout_reminders_desc">Предлагает паузу после долгого покоя и предупреждает, когда движение есть, а датчик шагов молчит. В транспорте не срабатывают; включено по умолчанию.</string>
     <string name="route_detail_economy">Экономно — каждые 10 с / 20 м</string>
     <string name="route_detail_normal">Обычно — каждые 5 с / 10 м</string>
     <string name="route_detail_detailed">Подробно — каждые 2 с / 5 м</string>
@@ -217,6 +223,10 @@
     <string name="settings_json_import_success">Импортировано: дней — %1$d, тренировок — %2$d, пропущено — %3$d</string>
     <string name="settings_json_import_error">Не удалось импортировать JSON. Проверьте, что это экспорт Stopokhod.</string>
     <string name="settings_group_counting">Подсчёт шагов</string>
+    <string name="settings_group_workout">Тренировка</string>
+    <string name="settings_section_workout">Движение и напоминания</string>
+    <string name="settings_help_workout_title">Запись движения и напоминания</string>
+    <string name="settings_help_workout_body">«Записывать акселерометр» сохраняет уровень движения в каждую точку графика тренировки (раз в 5 секунд) и включено по умолчанию: это позволяет проверять пропуски GPS, подтверждать движение и определять транспорт. Режим высокой частоты снимает движение на 50 Гц вместо 10 Гц ради более резких пиков и боковых ускорений ценой батареи и хранит только агрегаты; доступен только при включённой записи. Напоминания в тренировке предлагают паузу после долгого покоя и предупреждают о движении без шагов, но молчат в транспорте.</string>
     <string name="settings_section_counting">Чувствительность</string>
     <string name="settings_sensitivity_level">Уровень чувствительности</string>
     <string name="settings_help_counting_title">Чувствительность</string>

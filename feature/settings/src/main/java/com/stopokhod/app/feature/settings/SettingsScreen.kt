@@ -138,6 +138,9 @@ fun SettingsRoute(
         onMapProviderSelect = viewModel::setMapProvider,
         onRouteDetailSelect = viewModel::setRouteDetail,
         onRouteCorrectionEnabledChange = viewModel::setRouteCorrectionEnabled,
+        onRecordAccelerometerChange = viewModel::setRecordAccelerometer,
+        onWorkoutRemindersEnabledChange = viewModel::setWorkoutRemindersEnabled,
+        onHighFrequencyMotionEnabledChange = viewModel::setHighFrequencyMotionEnabled,
         onCartoApiKeyChange = viewModel::setCartoApiKey,
         onGoogleApiKeyChange = viewModel::setGoogleApiKey,
     )
@@ -179,6 +182,9 @@ fun SettingsScreen(
     onMapProviderSelect: (MapProvider) -> Unit = {},
     onRouteDetailSelect: (RouteDetail) -> Unit = {},
     onRouteCorrectionEnabledChange: (Boolean) -> Unit = {},
+    onRecordAccelerometerChange: (Boolean) -> Unit = {},
+    onWorkoutRemindersEnabledChange: (Boolean) -> Unit = {},
+    onHighFrequencyMotionEnabledChange: (Boolean) -> Unit = {},
     onCartoApiKeyChange: (String) -> Unit = {},
     onGoogleApiKeyChange: (String) -> Unit = {},
 ) {
@@ -222,6 +228,16 @@ fun SettingsScreen(
 
             GroupHeader(stringResource(R.string.settings_group_counting))
             CountingSection(state = state, onSensitivityChange = onSensitivityChange)
+
+            Spacer(Modifier.height(Spacing.xl))
+
+            GroupHeader(stringResource(R.string.settings_group_workout))
+            WorkoutSettingsSection(
+                state = state,
+                onRecordAccelerometerChange = onRecordAccelerometerChange,
+                onHighFrequencyMotionEnabledChange = onHighFrequencyMotionEnabledChange,
+                onWorkoutRemindersEnabledChange = onWorkoutRemindersEnabledChange,
+            )
 
             Spacer(Modifier.height(Spacing.xl))
 

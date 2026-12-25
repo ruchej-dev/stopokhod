@@ -117,6 +117,69 @@ internal object DatabaseMigrations {
             }
         }
 
+    /** Adds accelerometer motion energy to chart samples (0 for existing rows). */
+    val MIGRATION_6_7 =
+        object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `workout_sample` ADD COLUMN `motion_mps2` REAL NOT NULL DEFAULT 0")
+            }
+        }
+
+    /** Adds motion validation, transport classification, stop markers and peak motion aggregates. */
+    val MIGRATION_7_8 =
+        object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `workout_sample` ADD COLUMN `peak_motion_mps2` REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `workout_sample` ADD COLUMN `motion_peak_count` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `workout_sample` ADD COLUMN `lateral_peak_mps2` REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `workout_sample` ADD COLUMN `motion_sample_count` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `workout_track_point` ADD COLUMN `motion_confirmed` INTEGER")
+                db.execSQL("ALTER TABLE `workout_track_point` ADD COLUMN `motion_confidence` REAL")
+                db.execSQL("ALTER TABLE `workout_session` ADD COLUMN `route_transport` TEXT")
+                db.execSQL(
+                    "ALTER TABLE `workout_session` ADD COLUMN `route_transport_confidence` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL("ALTER TABLE `workout_session` ADD COLUMN `motion_validated` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "ALTER TABLE `workout_session` ADD COLUMN `motion_confirmed_distance_m` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `workout_session` ADD COLUMN `motion_unconfirmed_distance_m` REAL NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `workout_session` ADD COLUMN `motion_gap_confirmed_ms` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `workout_session` ADD COLUMN `motion_gap_unconfirmed_ms` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `workout_stop` (
+                        `session_id` INTEGER NOT NULL,
+                        `stop_index` INTEGER NOT NULL,
+                        `start_elapsed_ms` INTEGER NOT NULL,
+                        `end_elapsed_ms` INTEGER NOT NULL,
+                        `duration_ms` INTEGER NOT NULL,
+                        `steps` INTEGER NOT NULL,
+                        `distance_m` REAL NOT NULL,
+                        `latitude` REAL NOT NULL,
+                        `longitude` REAL NOT NULL,
+                        `radius_m` REAL NOT NULL,
+                        PRIMARY KEY(`session_id`, `stop_index`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
     val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+        )
 }

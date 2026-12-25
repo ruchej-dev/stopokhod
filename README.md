@@ -63,9 +63,17 @@ on your device.
   steps) or **Laps** (distance from completed laps of a manually entered lap length, default
   400 m, with an optional lap goal; the app counts laps automatically and a manual Lap button
   is always available). Shows time, steps, distance, speed (km/h and m/min), cadence
-  (steps/min) and distance/speed charts. In Laps mode **Measure lap length (GPS)** measures the
-  real circle with pause/resume and applies the result as the corrected lap length. Sensors run
-  only while a session is active and are released on pause or finish. Before starting you can
+  (steps/min) and distance/speed charts (tap or drag horizontally for a point readout, −/+
+  zoom the time axis down to a five-minute window). In Laps mode **Measure lap length (GPS)**
+  measures the real circle with pause/resume and applies the result as the corrected lap length.
+  In Free mode manual splits are **Stages**; automatic pauses with dwell time are **Stops**.
+  With **Record accelerometer** on (Settings → Workout → Motion and reminders, enabled by
+  default) every chart sample stores motion aggregates used to confirm GPS movement, mark GPS
+  ghosts, classify the route transport (walking/running, bike, car) and detect automatic stops;
+  high-frequency mode samples at 50 Hz instead of 10 Hz. Saved sessions show stops, transport
+  type and motion confirmation; reminders suggest a pause after a long rest and warn when motion
+  continues without steps. Sensors run only while a session is active and are released on pause
+  or finish. Before starting you can
   turn on **Record route (GPS)** (optional, needs precise location permission; approximate
   location is not enough for GPS routes) and, for a free workout,
   **Use GPS for distance and speed**. A saved session has **Show route** with the polyline on a
@@ -86,13 +94,14 @@ on your device.
 - **Info** (ⓘ icon in the header next to the gear) — how steps are counted, phone capabilities
   (which sensors exist), the app version, a GitHub update check and **Support the project**.
 - **Settings** (gear icon in the header) — UI language (English / Русский), app icon choice,
-  distance units (km/m), step-counting sensitivity, map and route, Health Connect, local
-  diagnostics and **Data**: one **Export data** form (all time/date range + checkboxes, JSON),
+  distance units (km/m), step-counting sensitivity, workout motion recording and reminders
+  (Settings → Workout), map and route, Health Connect, local diagnostics and **Data**: one
+  **Export data** form (all time/date range + checkboxes, JSON),
   **Import data (JSON)** with a preview, and **Delete data** (storage summary, cleanup by
   period, trash with 1–7 day retention and full reset).
-- **Block help** — complex blocks (New workout, Profile parameters, Data/Health Connect, Map
-  and route correction, Diagnostics) have a small `?` in the top-right corner that opens a
-  full-screen explanation for that block in English or Russian.
+- **Block help** — complex blocks (New workout, Profile parameters, Workout motion, Data/Health
+  Connect, Map and route correction, Diagnostics) have a quiet tonal help button in the
+  top-right corner that opens a full-screen explanation for that block in English or Russian.
 - **Health Connect** — a dedicated Settings screen with a button to open system Health Connect
   settings. Sync is off by default and requests only step permissions: import reads daily
   totals for the last 30 days and fills only past days where the app has no steps of its own,

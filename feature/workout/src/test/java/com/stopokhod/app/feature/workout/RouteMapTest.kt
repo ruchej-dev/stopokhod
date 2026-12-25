@@ -16,6 +16,8 @@ import com.stopokhod.app.core.data.MapTileRepository
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.RoutePoint
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.WorkoutKind
@@ -206,6 +208,79 @@ class RouteMapTest {
         }
 
     @Test
+    fun `stops transport and motion validation are mapped for the route map`() =
+        runTest {
+            val route = sampleRoute()
+            val session =
+                session(route = route).copy(
+                    stops =
+                        listOf(
+                            RouteStop(
+                                startElapsedMs = 10_000L,
+                                endElapsedMs = 190_000L,
+                                durationMs = 180_000L,
+                                steps = 120,
+                                distanceMeters = 60f,
+                                latitude = route.first().latitude,
+                                longitude = route.first().longitude,
+                                radiusMeters = 50f,
+                            ),
+                        ),
+                    routeTransport = RouteTransport.BIKE,
+                    routeTransportConfidence = 0.8f,
+                    motionValidated = true,
+                    motionConfirmedDistanceMeters = 90f,
+                    motionUnconfirmedDistanceMeters = 5f,
+                )
+            workouts.sessionsFlow.value = listOf(session)
+            val viewModel = collecting(RouteMapViewModel(workouts, settings, tiles, data))
+
+            viewModel.load(1L)
+            viewModel.onSizeChanged(800, 1200)
+
+            val state = viewModel.uiState.value
+            assertEquals(1, state.stops.size)
+            assertEquals(180_000L, state.stops.single().durationMs)
+            assertTrue(state.stops.single().x in 0f..1f)
+            assertTrue(state.motionValidated)
+            assertEquals(90f, state.motionConfirmedDistanceMeters, 0.001f)
+            assertEquals(5f, state.motionUnconfirmedDistanceMeters, 0.001f)
+            assertEquals(RouteTransport.BIKE, state.transport)
+            assertTrue(state.usesStages)
+        }
+
+    @Test
+    fun `stops motion notice and stage legend render on the map`() {
+        rule.setContent {
+            StopokhodTheme {
+                RouteMapScreen(
+                    state =
+                        RouteMapUiState(
+                            sessionLoaded = true,
+                            hasRoute = true,
+                            cameraReady = true,
+                            routePoints = persistentListOf(MapPointUi(0.2f, 0.7f), MapPointUi(0.8f, 0.3f)),
+                            routeLengthKm = 1.25f,
+                            durationMs = 900_000L,
+                            usesStages = true,
+                            laps = persistentListOf(RouteLapUi(1), RouteLapUi(2)),
+                            stops = persistentListOf(RouteStopUi(1, 0.5f, 0.5f, 720_000L)),
+                            motionValidated = true,
+                            motionConfirmedDistanceMeters = 1000f,
+                            motionUnconfirmedDistanceMeters = 25f,
+                        ),
+                    onBack = {},
+                )
+            }
+        }
+
+        rule.onNodeWithTag("route_map_motion_confirmed").assertIsDisplayed()
+        rule.onNodeWithTag("route_map_motion_unconfirmed").assertIsDisplayed()
+        rule.onNodeWithTag("route_map_stop_1").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.route_map_stage_label, 1)).assertIsDisplayed()
+    }
+
+    @Test
     fun `a missing route is reported instead of a map`() =
         runTest {
             workouts.sessionsFlow.value = listOf(session(route = emptyList()))
@@ -250,6 +325,52 @@ class RouteMapTest {
             ).performClick()
         assertEquals(1, fits)
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun `loading tiles show a progress indicator on the map`() {
+        rule.setContent {
+            StopokhodTheme {
+                RouteMapScreen(
+                    state =
+                        RouteMapUiState(
+                            sessionLoaded = true,
+                            hasRoute = true,
+                            cameraReady = true,
+                            routePoints = persistentListOf(MapPointUi(0.2f, 0.7f), MapPointUi(0.8f, 0.3f)),
+                            routeLengthKm = 1.25f,
+                            loadingTiles = true,
+                        ),
+                    onBack = {},
+                )
+            }
+        }
+
+        rule.onNodeWithTag("route_map_loading").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.route_map_loading)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a GPS gap shows the incomplete-route notice`() {
+        rule.setContent {
+            StopokhodTheme {
+                RouteMapScreen(
+                    state =
+                        RouteMapUiState(
+                            sessionLoaded = true,
+                            hasRoute = true,
+                            cameraReady = true,
+                            routePoints = persistentListOf(MapPointUi(0.2f, 0.7f), MapPointUi(0.8f, 0.3f)),
+                            routeLengthKm = 12.5f,
+                            gapDurationMs = 1_463_000L,
+                            durationMs = 2_725_000L,
+                        ),
+                    onBack = {},
+                )
+            }
+        }
+
+        rule.onNodeWithTag("route_map_gap_notice").assertIsDisplayed()
     }
 
     @Test
@@ -424,6 +545,7 @@ class RouteMapTest {
             name: String,
             route: List<RoutePoint>,
             startedAtEpochMs: Long,
+            stops: List<com.stopokhod.app.core.model.RouteStop>,
         ): Result<Unit> {
             savedName = name
             return Result.success(Unit)
@@ -434,6 +556,7 @@ class RouteMapTest {
             name: String,
             route: List<RoutePoint>,
             startedAtEpochMs: Long,
+            stops: List<com.stopokhod.app.core.model.RouteStop>,
         ): Result<Unit> {
             savedKmlName = name
             return Result.success(Unit)

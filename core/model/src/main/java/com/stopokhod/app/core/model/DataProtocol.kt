@@ -49,6 +49,9 @@ data class SettingsPayload(
     val workoutGoalLaps: Int? = WorkoutPlanSpec.DEFAULT_GOAL_LAPS,
     val workoutRecordRoute: Boolean = false,
     val workoutUseGpsDistance: Boolean = false,
+    val recordAccelerometer: Boolean = true,
+    val workoutRemindersEnabled: Boolean = true,
+    val highFrequencyMotionEnabled: Boolean = false,
 )
 
 @Serializable
@@ -63,6 +66,36 @@ data class RoutePointPayload(
     val longitude: Double,
     val elapsedMs: Long,
     val accuracyMeters: Float,
+    /** Optional accelerometer confirmation of this point's movement (R8.1). */
+    val motionConfirmed: Boolean? = null,
+    /** Optional confidence of [motionConfirmed] in `0..1`. */
+    val motionConfidence: Float? = null,
+)
+
+@Serializable
+data class WorkoutStopPayload(
+    val startElapsedMs: Long,
+    val endElapsedMs: Long,
+    val durationMs: Long,
+    val steps: Int,
+    val distanceMeters: Float,
+    val latitude: Double,
+    val longitude: Double,
+    val radiusMeters: Float,
+)
+
+/** Aggregate accelerometer and GPS-validation facts of one workout (R8.5–R8.7). */
+@Serializable
+data class WorkoutMotionPayload(
+    val averageMps2: Float = 0f,
+    val peakMps2: Float = 0f,
+    val peakCount: Int = 0,
+    val lateralPeakMps2: Float = 0f,
+    val validated: Boolean = false,
+    val confirmedDistanceMeters: Float = 0f,
+    val unconfirmedDistanceMeters: Float = 0f,
+    val confirmedGapMs: Long = 0L,
+    val unconfirmedGapMs: Long = 0L,
 )
 
 @Serializable
@@ -80,6 +113,16 @@ data class WorkoutSamplePayload(
     val distanceMeters: Float,
     val speedKmh: Float,
     val steps: Int,
+    /** RMS dynamic acceleration in m/s²; optional additive field for older exports. */
+    val motionMps2: Float = 0f,
+    /** Peak absolute dynamic acceleration in the sample interval (R8.5). */
+    val peakMotionMps2: Float = 0f,
+    /** Number of acceleration peaks above the threshold in the interval (R8.5). */
+    val motionPeakCount: Int = 0,
+    /** Horizontal/lateral acceleration peak when orientation was available (R8.5). */
+    val lateralPeakMps2: Float = 0f,
+    /** Raw accelerometer readings aggregated into this sample interval. */
+    val motionSampleCount: Int = 0,
 )
 
 @Serializable
@@ -113,6 +156,13 @@ data class WorkoutPayload(
     val route: List<RoutePointPayload>,
     val correctedRoute: List<RoutePointPayload>? = null,
     val routeCorrection: RouteCorrectionPayload? = null,
+    /** Automatic stops and their dwell time (R8.3/R8.7). */
+    val stops: List<WorkoutStopPayload> = emptyList(),
+    /** Transport inferred independently of the FREE/LAPS workout kind (R8.2). */
+    val routeTransport: String? = null,
+    val routeTransportConfidence: Float? = null,
+    /** Aggregated accelerometer motion and GPS validation facts (R8.7). */
+    val motion: WorkoutMotionPayload? = null,
 )
 
 /** Encodes and decodes the protocol envelope; unknown future fields are ignored on read. */

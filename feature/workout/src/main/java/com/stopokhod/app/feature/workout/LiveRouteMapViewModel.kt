@@ -11,6 +11,7 @@ import com.stopokhod.app.core.model.MapCamera
 import com.stopokhod.app.core.model.MapProjection
 import com.stopokhod.app.core.model.MapTileRef
 import com.stopokhod.app.core.model.RoutePoint
+import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutState
 import com.stopokhod.app.core.workout.WorkoutStateStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -255,6 +256,7 @@ class LiveRouteMapViewModel
                             x = point.x,
                             y = point.y,
                             lapIndex = lapIndexAt(points.getOrNull(index)?.elapsedMs ?: 0L, laps),
+                            startsNewSegment = point.startsNewSegment,
                         )
                     }.toImmutableList()
             return RouteMapUiState(
@@ -277,6 +279,7 @@ class LiveRouteMapViewModel
                         persistentListOf()
                     },
                 hiddenLaps = state.hiddenLaps,
+                usesStages = workout?.kind == WorkoutKind.FREE,
                 originalRouteAvailable = false,
             )
         }

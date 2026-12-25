@@ -1,5 +1,8 @@
 package com.stopokhod.app.core.model
 
+import kotlin.math.abs
+import kotlin.math.sqrt
+
 /**
  * Pure logic of one workout session: steps, distance, speed, cadence, laps and chart samples.
  *
@@ -13,6 +16,7 @@ package com.stopokhod.app.core.model
  *  - [WorkoutKind.LAPS]: `completed laps × lap length` plus the estimated current partial lap, so
  *    a stadium lap is exact by definition and its average speed does not depend on calibration.
  */
+@Suppress("TooManyFunctions")
 class WorkoutEngine(
     private val config: Config,
     private val startedAtEpochMs: Long,
@@ -27,6 +31,8 @@ class WorkoutEngine(
         val autoLap: Boolean = false,
         val goalLaps: Int? = null,
         val useGpsDistance: Boolean = false,
+        /** Whether rest/sensor advisories are computed for the active workout (R8.6). */
+        val remindersEnabled: Boolean = true,
     ) {
         init {
             if (kind == WorkoutKind.LAPS) {
@@ -53,6 +59,7 @@ class WorkoutEngine(
         val currentLapDurationMs: Long,
         val currentLapDistanceMeters: Float,
         val samples: List<WorkoutSample>,
+        val advisory: WorkoutAdvisory? = null,
     )
 
     private data class StepEvent(
@@ -79,6 +86,12 @@ class WorkoutEngine(
     private var lapStartGpsDistance = 0f
     private var maxSpeedKmh = 0f
     private var lastSampleElapsedMs = 0L
+    private var motionSquareSum = 0.0
+    private var motionSampleCount = 0
+    private var motionPeakMax = 0f
+    private var motionPeakCount = 0
+    private var lateralPeakMax = 0f
+    private var abovePeakThreshold = false
     private var lastSession: WorkoutSession? = null
 
     private val usesGpsDistance: Boolean
@@ -139,6 +152,32 @@ class WorkoutEngine(
     fun onTick(nowMs: Long): Snapshot = update(nowMs, recordSample = false)
 
     /**
+     * Feeds one dynamic acceleration sample (magnitude minus gravity, m/s²). The next chart sample
+     * stores the RMS over the interval; ignored while paused or finished.
+     */
+    fun onMotionSample(dynamicAccelerationMps2: Float) {
+        onMotionSample(MotionReading(dynamicMps2 = dynamicAccelerationMps2))
+    }
+
+    /** Feeds one accelerometer reading with optional linear/lateral estimates (R8.5). */
+    fun onMotionSample(reading: MotionReading) {
+        if (paused || finished || !reading.dynamicMps2.isFinite()) return
+        val dynamic = reading.dynamicMps2
+        motionSquareSum += dynamic.toDouble() * dynamic
+        motionSampleCount++
+        val magnitude = abs(dynamic)
+        if (magnitude > motionPeakMax) motionPeakMax = magnitude
+        if (magnitude >= MOTION_PEAK_THRESHOLD_MPS2 && !abovePeakThreshold) {
+            motionPeakCount++
+            abovePeakThreshold = true
+        } else if (magnitude <= MOTION_PEAK_RELEASE_MPS2) {
+            abovePeakThreshold = false
+        }
+        val lateral = reading.lateralMps2
+        if (lateral != null && lateral.isFinite() && lateral > lateralPeakMax) lateralPeakMax = lateral
+    }
+
+    /**
      * One accepted location fix: accumulates GPS distance and the current GPS speed for a FREE
      * workout started with the GPS distance switch. Ignored in every other mode.
      */
@@ -171,9 +210,12 @@ class WorkoutEngine(
         return snapshot(nowMs)
     }
 
-    /** Manual lap: closes the current lap when at least one step was taken in it. */
+    /**
+     * Manual lap: closes the current lap on every tap, even when no steps arrived since the
+     * previous lap (for example in a vehicle or when the user corrects a lap boundary manually).
+     */
     fun addLap(nowMs: Long): Snapshot {
-        if (finished || paused || steps == lapStartSteps) return snapshot(nowMs)
+        if (finished || paused) return snapshot(nowMs)
         closeLap(nowMs, manual = true)
         return update(nowMs, recordSample = true)
     }
@@ -210,6 +252,16 @@ class WorkoutEngine(
             currentLapDurationMs = (elapsed - lapStartActiveMs).coerceAtLeast(0L),
             currentLapDistanceMeters = currentLapDistanceMeters,
             samples = samples.toList(),
+            advisory =
+                if (paused || finished || !config.remindersEnabled) {
+                    null
+                } else {
+                    WorkoutAdvisor.advise(
+                        samples = samples,
+                        elapsedMs = elapsed,
+                        steps = steps,
+                    )
+                },
         )
     }
 
@@ -330,14 +382,31 @@ class WorkoutEngine(
     }
 
     private fun recordSample(current: Snapshot) {
+        val motionMps2 =
+            if (motionSampleCount > 0) {
+                sqrt(motionSquareSum / motionSampleCount).toFloat()
+            } else {
+                0f
+            }
         samples.add(
             WorkoutSample(
                 elapsedMs = current.elapsedMs,
                 distanceMeters = current.distanceMeters,
                 speedKmh = current.speedKmh,
                 steps = current.steps,
+                motionMps2 = motionMps2,
+                peakMotionMps2 = motionPeakMax,
+                motionPeakCount = motionPeakCount,
+                lateralPeakMps2 = lateralPeakMax,
+                motionSampleCount = motionSampleCount,
             ),
         )
+        motionSquareSum = 0.0
+        motionSampleCount = 0
+        motionPeakMax = 0f
+        motionPeakCount = 0
+        lateralPeakMax = 0f
+        abovePeakThreshold = false
         lastSampleElapsedMs = current.elapsedMs
     }
 
@@ -357,6 +426,8 @@ class WorkoutEngine(
         const val MIN_CADENCE_SPAN_MS = 500L
         const val MAX_CADENCE_SPM = 260
         const val SAMPLE_INTERVAL_MS = 5_000L
+        const val MOTION_PEAK_THRESHOLD_MPS2 = 1.5f
+        const val MOTION_PEAK_RELEASE_MPS2 = 0.8f
     }
 }
 

@@ -36,6 +36,7 @@ class WorkoutService : Service() {
         lazy { HandlerThread(SENSOR_THREAD_NAME).apply { start() } }
     private val sensorHandler by lazy { Handler(sensorThreadHolder.value.looper) }
     private val locationSource by lazy { AndroidLocationSource(applicationContext) }
+    private val accelerometerMonitor by lazy { AndroidAccelerometerMonitor(applicationContext) }
     private val sessionHolder =
         lazy {
             WorkoutSession(
@@ -49,6 +50,7 @@ class WorkoutService : Service() {
                 notification = notification,
                 persistScope = entryPoint.applicationScope(),
                 locationSource = locationSource,
+                accelerometerMonitor = accelerometerMonitor,
                 hasLocationPermission = { WorkoutPermissions.hasPreciseLocation(applicationContext) },
             )
         }

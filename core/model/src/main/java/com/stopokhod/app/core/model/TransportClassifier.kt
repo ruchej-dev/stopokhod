@@ -1,0 +1,152 @@
+package com.stopokhod.app.core.model
+
+/** Features used to classify how a workout route was travelled (R8.2). */
+data class TransportFeatures(
+    val steps: Int,
+    val activeDurationMs: Long,
+    val averageSpeedKmh: Float,
+    val maxSpeedKmh: Float,
+    val averageMotionMps2: Float,
+    val peakMotionMps2: Float,
+    val motionSampleCount: Int,
+    val gpsMoving: Boolean,
+)
+
+/** Classified transport and its confidence in `0..1`. */
+data class TransportVerdict(
+    val transport: RouteTransport,
+    val confidence: Float,
+)
+
+/**
+ * Pure transport classifier: WALK / BIKE / CAR from steps and cadence, accelerometer motion and
+ * GPS speed. It is used as confirmation of the vehicle icon and stored separately from
+ * [WorkoutKind] so FREE/LAPS and transport never mix.
+ *
+ * Accelerometer motion also catches a vehicle when GPS is jammed or route recording is off:
+ * sustained motion with no steps and no cadence is classified as CAR instead of WALK.
+ */
+object TransportClassifier {
+    const val CAR_SPEED_KMH = 45f
+    const val CAR_AVERAGE_SPEED_KMH = 35f
+    const val BIKE_MIN_SPEED_KMH = 12f
+    const val BIKE_MAX_SPEED_KMH = 35f
+    const val RUNNING_CADENCE_SPM = 140
+    const val WALK_CADENCE_SPM = 25
+    const val CAR_VIBRATION_MPS2 = 0.9f
+
+    fun classify(features: TransportFeatures): TransportVerdict {
+        val metrics = Metrics.of(features)
+        return when {
+            isCarBySpeed(metrics) -> TransportVerdict(RouteTransport.CAR, 0.95f)
+            isCarByVibration(metrics, features) -> TransportVerdict(RouteTransport.CAR, 0.7f)
+            isBike(metrics, features) -> TransportVerdict(RouteTransport.BIKE, 0.8f)
+            isWalkByCadence(metrics) -> TransportVerdict(RouteTransport.WALK, 0.9f)
+            features.steps > 0 -> TransportVerdict(RouteTransport.WALK, 0.6f)
+            features.activeDurationMs <= 0L && hasMotorVibration(features) -> TransportVerdict(RouteTransport.CAR, 0.3f)
+            else -> TransportVerdict(RouteTransport.UNKNOWN, 0f)
+        }
+    }
+
+    private data class Metrics(
+        val cadence: Int,
+        val averageSpeed: Float,
+        val maxSpeed: Float,
+    ) {
+        companion object {
+            fun of(features: TransportFeatures): Metrics {
+                val cadence =
+                    if (features.activeDurationMs <= 0L) {
+                        0
+                    } else {
+                        (features.steps * MILLIS_PER_MINUTE / features.activeDurationMs).toInt()
+                    }
+                return Metrics(
+                    cadence = cadence,
+                    averageSpeed = features.averageSpeedKmh.coerceAtLeast(0f),
+                    maxSpeed = features.maxSpeedKmh.coerceAtLeast(0f),
+                )
+            }
+        }
+    }
+
+    private fun isCarBySpeed(metrics: Metrics): Boolean {
+        val fast = metrics.maxSpeed >= CAR_SPEED_KMH
+        val brisk = metrics.averageSpeed >= CAR_AVERAGE_SPEED_KMH
+        val lowCadence = metrics.cadence < WALK_CADENCE_SPM
+        return fast || (brisk && lowCadence)
+    }
+
+    private fun isCarByVibration(
+        metrics: Metrics,
+        features: TransportFeatures,
+    ): Boolean {
+        val motionAvailable = features.motionSampleCount > 0
+        val stoppedGps = !features.gpsMoving
+        val vibration = features.averageMotionMps2 >= CAR_VIBRATION_MPS2
+        val lowCadence = metrics.cadence < WALK_CADENCE_SPM
+        val slowAverage = metrics.averageSpeed < BIKE_MIN_SPEED_KMH
+        return motionAvailable &&
+            stoppedGps &&
+            slowAverage &&
+            vibration &&
+            lowCadence &&
+            smoothMotion(features)
+    }
+
+    private fun isBike(
+        metrics: Metrics,
+        features: TransportFeatures,
+    ): Boolean {
+        val speedInRange = metrics.averageSpeed >= BIKE_MIN_SPEED_KMH && metrics.averageSpeed < BIKE_MAX_SPEED_KMH
+        val belowCar = metrics.maxSpeed < CAR_SPEED_KMH
+        val notRunning = metrics.cadence < RUNNING_CADENCE_SPM
+        return features.gpsMoving && speedInRange && belowCar && notRunning
+    }
+
+    private fun isWalkByCadence(metrics: Metrics): Boolean =
+        metrics.cadence >= WALK_CADENCE_SPM && metrics.averageSpeed < BIKE_MIN_SPEED_KMH
+
+    private fun hasMotorVibration(features: TransportFeatures): Boolean =
+        features.motionSampleCount > 0 && features.averageMotionMps2 >= CAR_VIBRATION_MPS2
+
+    /** Builds classifier features from a finished session (route is optional). */
+    fun featuresOf(session: WorkoutSession): TransportFeatures {
+        val route = session.route
+        val routeLength = if (route.size > 1) RouteGeometry.lengthMeters(route) else 0f
+        val gpsAverageSpeed =
+            if (route.size > 1 && session.activeDurationMs > 0L) {
+                routeLength / (session.activeDurationMs / 1000f) * 3.6f
+            } else {
+                session.averageSpeedKmh
+            }
+        val gpsMaxSpeed =
+            if (route.size > 1) {
+                RouteCorrection.maxSpeedKmh(route).toFloat()
+            } else {
+                session.maxSpeedKmh
+            }
+        val motion = WorkoutMotionSummary.of(session.samples)
+        val motionSampleCount = session.samples.sumOf { it.motionSampleCount }
+        return TransportFeatures(
+            steps = session.steps,
+            activeDurationMs = session.activeDurationMs,
+            averageSpeedKmh = gpsAverageSpeed,
+            maxSpeedKmh = maxOf(gpsMaxSpeed, session.maxSpeedKmh),
+            averageMotionMps2 = motion.averageMps2,
+            peakMotionMps2 = motion.peakMps2,
+            motionSampleCount = motionSampleCount,
+            gpsMoving = route.size > 1,
+        )
+    }
+
+    /** Vehicle vibration is smooth (peak close to RMS); walking has sharp foot-strike peaks. */
+    private fun smoothMotion(features: TransportFeatures): Boolean {
+        val noPeakRecorded = features.peakMotionMps2 <= 0f
+        val smooth = features.peakMotionMps2 <= features.averageMotionMps2 * MAX_SMOOTH_PEAK_RATIO
+        return noPeakRecorded || smooth
+    }
+
+    private const val MILLIS_PER_MINUTE = 60_000L
+    private const val MAX_SMOOTH_PEAK_RATIO = 1.6f
+}

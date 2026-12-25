@@ -39,6 +39,7 @@ class LapMeasureEngine(
     private var liveDistanceMeters = 0f
     private var speedKmh = 0f
     private var totalPoints = 0
+    private var beforeLastAccepted: RoutePoint? = null
     private var lastAccepted: RoutePoint? = null
     private var lastFixAtMs = nowMs
     private var lastResult: Result? = null
@@ -67,7 +68,7 @@ class LapMeasureEngine(
         accuracyMeters: Float,
     ): Boolean =
         if (correctionEnabled) {
-            RouteCorrection.isPlausible(lastAccepted, candidate, config)
+            RouteCorrection.isPlausible(beforeLastAccepted, lastAccepted, candidate, config)
         } else {
             accuracyMeters <= FALLBACK_MAX_ACCURACY_METERS
         }
@@ -107,6 +108,7 @@ class LapMeasureEngine(
             speedKmh = 0f
         }
         segment += candidate
+        beforeLastAccepted = previous
         lastAccepted = candidate
         totalPoints++
         lastFixAtMs = nowMs
@@ -119,6 +121,7 @@ class LapMeasureEngine(
         activeElapsedMs = elapsedAt(nowMs)
         paused = true
         speedKmh = 0f
+        beforeLastAccepted = null
         lastAccepted = null
         currentSegment = null
     }

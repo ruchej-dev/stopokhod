@@ -10,17 +10,20 @@ object RouteKml {
     private const val LINE_COLOR = "ff1aa316"
     private const val LINE_WIDTH = 4
 
-    @Suppress("UNUSED_PARAMETER")
     fun format(
         route: List<RoutePoint>,
         name: String,
         startedAtEpochMs: Long,
+        stops: List<RouteStop> = emptyList(),
     ): String {
         val trackName = escape(name.trim().ifEmpty { DEFAULT_NAME })
-        val coordinates =
-            route.joinToString(separator = " ") { point ->
+        val segments = RouteGeometry.splitSegments(route).filter { it.isNotEmpty() }
+
+        fun coordinates(segment: List<RoutePoint>): String =
+            segment.joinToString(separator = " ") { point ->
                 String.format(java.util.Locale.US, "%.7f,%.7f,0", point.longitude, point.latitude)
             }
+
         return buildString {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
             appendLine("""<kml xmlns="http://www.opengis.net/kml/2.2">""")
@@ -32,11 +35,32 @@ object RouteKml {
             appendLine("    <Placemark>")
             appendLine("      <name>$trackName</name>")
             appendLine("      <styleUrl>#route</styleUrl>")
-            appendLine("      <LineString>")
-            appendLine("        <tessellate>1</tessellate>")
-            appendLine("        <coordinates>$coordinates</coordinates>")
-            appendLine("      </LineString>")
+            if (segments.size <= 1) {
+                appendLine("      <LineString>")
+                appendLine("        <tessellate>1</tessellate>")
+                appendLine("        <coordinates>${coordinates(segments.firstOrNull().orEmpty())}</coordinates>")
+                appendLine("      </LineString>")
+            } else {
+                appendLine("      <MultiGeometry>")
+                segments.forEach { segment ->
+                    appendLine("        <LineString>")
+                    appendLine("          <tessellate>1</tessellate>")
+                    appendLine("          <coordinates>${coordinates(segment)}</coordinates>")
+                    appendLine("        </LineString>")
+                }
+                appendLine("      </MultiGeometry>")
+            }
             appendLine("    </Placemark>")
+            stops.forEachIndexed { index, stop ->
+                val minutes = (stop.durationMs / MILLIS_PER_MINUTE).coerceAtLeast(1L)
+                appendLine("    <Placemark>")
+                appendLine("      <name>${escape("Stop ${index + 1}")}</name>")
+                appendLine("      <description>${escape("Dwell $minutes min")}</description>")
+                appendLine("      <Point>")
+                appendLine("        <coordinates>${coordinates(stop.longitude, stop.latitude)}</coordinates>")
+                appendLine("      </Point>")
+                appendLine("    </Placemark>")
+            }
             appendLine("  </Document>")
             appendLine("</kml>")
         }
@@ -57,6 +81,11 @@ object RouteKml {
         return "stopokhod-${slug.ifEmpty { "route" }}.kml"
     }
 
+    private fun coordinates(
+        longitude: Double,
+        latitude: Double,
+    ): String = String.format(java.util.Locale.US, "%.7f,%.7f,0", longitude, latitude)
+
     private fun escape(value: String): String =
         value
             .replace("&", "&amp;")
@@ -66,4 +95,6 @@ object RouteKml {
             .replace("'", "&apos;")
 
     private const val MAX_SLUG_LENGTH = 48
+
+    private const val MILLIS_PER_MINUTE = 60_000L
 }

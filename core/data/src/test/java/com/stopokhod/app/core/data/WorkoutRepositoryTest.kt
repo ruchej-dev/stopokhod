@@ -6,6 +6,8 @@ import com.stopokhod.app.core.data.local.StopokhodDatabase
 import com.stopokhod.app.core.data.local.WorkoutDao
 import com.stopokhod.app.core.model.Clock
 import com.stopokhod.app.core.model.RoutePoint
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutLap
@@ -79,6 +81,8 @@ class WorkoutRepositoryTest {
             assertEquals(null, observed.deletedAtEpochMs)
             assertEquals(listOf(1, 2), observed.laps.map { it.index })
             assertEquals(listOf(0L, 5_000L), observed.samples.map { it.elapsedMs })
+            assertEquals(0f, observed.samples[0].motionMps2, 0.001f)
+            assertEquals(1.25f, observed.samples[1].motionMps2, 0.001f)
         }
 
     @Test
@@ -284,6 +288,107 @@ class WorkoutRepositoryTest {
             assertTrue(repository.observeSession(oldId).first() == null)
         }
 
+    @Test
+    @Suppress("LongMethod")
+    fun `motion validation transport stops and peak aggregates round trip`() =
+        runTest {
+            val repository = repository()
+            val session =
+                sampleSession().copy(
+                    route =
+                        listOf(
+                            RoutePoint(55.75, 37.60, 0L, 5f, motionConfirmed = true, motionConfidence = 0.9f),
+                            RoutePoint(55.76, 37.63, 60_000L, 7f, motionConfirmed = false, motionConfidence = 0.8f),
+                        ),
+                    samples =
+                        listOf(
+                            WorkoutSample(
+                                elapsedMs = 5_000L,
+                                distanceMeters = 0.75f,
+                                speedKmh = 0.54f,
+                                steps = 1,
+                                motionMps2 = 1.25f,
+                                peakMotionMps2 = 2.4f,
+                                motionPeakCount = 3,
+                                lateralPeakMps2 = 0.8f,
+                                motionSampleCount = 50,
+                            ),
+                        ),
+                    stops =
+                        listOf(
+                            RouteStop(
+                                startElapsedMs = 10_000L,
+                                endElapsedMs = 220_000L,
+                                durationMs = 210_000L,
+                                steps = 120,
+                                distanceMeters = 85f,
+                                latitude = 55.751,
+                                longitude = 37.601,
+                                radiusMeters = 50f,
+                            ),
+                        ),
+                    routeTransport = RouteTransport.CAR,
+                    routeTransportConfidence = 0.9f,
+                    motionValidated = true,
+                    motionConfirmedDistanceMeters = 20f,
+                    motionUnconfirmedDistanceMeters = 5f,
+                    motionGapConfirmedMs = 30_000L,
+                    motionGapUnconfirmedMs = 10_000L,
+                )
+
+            val id = repository.save(session).getOrThrow()
+            val observed = repository.observeSession(id).first { it != null }!!
+
+            assertEquals(RouteTransport.CAR, observed.routeTransport)
+            assertEquals(0.9f, observed.routeTransportConfidence, 0.001f)
+            assertTrue(observed.motionValidated)
+            assertEquals(20f, observed.motionConfirmedDistanceMeters, 0.001f)
+            assertEquals(5f, observed.motionUnconfirmedDistanceMeters, 0.001f)
+            assertEquals(30_000L, observed.motionGapConfirmedMs)
+            assertEquals(10_000L, observed.motionGapUnconfirmedMs)
+            assertEquals(true, observed.route.first().motionConfirmed)
+            assertEquals(0.9f, observed.route.first().motionConfidence ?: 0f, 0.001f)
+            val stop = observed.stops.single()
+            assertEquals(210_000L, stop.durationMs)
+            assertEquals(120, stop.steps)
+            assertEquals(50f, stop.radiusMeters, 0.001f)
+            val sample = observed.samples.single()
+            assertEquals(2.4f, sample.peakMotionMps2, 0.001f)
+            assertEquals(3, sample.motionPeakCount)
+            assertEquals(0.8f, sample.lateralPeakMps2, 0.001f)
+            assertEquals(50, sample.motionSampleCount)
+        }
+
+    @Test
+    fun `deleting all and purging trash remove stops too`() =
+        runTest {
+            val repository = repository()
+            val id =
+                repository
+                    .save(
+                        sampleSession().copy(
+                            stops =
+                                listOf(
+                                    RouteStop(
+                                        startElapsedMs = 0L,
+                                        endElapsedMs = 200_000L,
+                                        durationMs = 200_000L,
+                                        steps = 10,
+                                        distanceMeters = 20f,
+                                        latitude = 55.75,
+                                        longitude = 37.60,
+                                        radiusMeters = 50f,
+                                    ),
+                                ),
+                        ),
+                    ).getOrThrow()
+            repository.moveToTrash(id)
+            repository.trash.first { it.size == 1 }
+
+            assertTrue(repository.emptyTrash().isSuccess)
+            assertTrue(repository.trash.first { it.isEmpty() }.isEmpty())
+        }
+
     private class FixedClock : Clock {
         var nowMs: Long = BASE_NOW
 
@@ -320,7 +425,7 @@ class WorkoutRepositoryTest {
             samples =
                 listOf(
                     WorkoutSample(0L, 0f, 0f, 0),
-                    WorkoutSample(5_000L, 0.75f, 0.54f, 1),
+                    WorkoutSample(5_000L, 0.75f, 0.54f, 1, motionMps2 = 1.25f),
                 ),
         )
 

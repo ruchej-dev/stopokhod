@@ -149,6 +149,71 @@ class DatabaseMigrationTest {
         migrated.close()
     }
 
+    @Test
+    fun `migration from version 6 adds default zero motion to workout samples`() {
+        val v6 = helper.createDatabase(TEST_DB, 6)
+        v6.execSQL(
+            "INSERT INTO workout_sample (session_id, elapsed_ms, distance_m, speed_kmh, steps) " +
+                "VALUES (1, 5000, 7.5, 5.4, 10)",
+        )
+        v6.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
+
+        migrated.query("SELECT distance_m, motion_mps2 FROM workout_sample").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(7.5f, cursor.getFloat(0), 0.01f)
+            assertEquals(0f, cursor.getFloat(1), 0.001f)
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun `migration from version 7 adds stop table and motion fields`() {
+        val v7 = helper.createDatabase(TEST_DB, 7)
+        v7.execSQL(
+            "INSERT INTO workout_session " +
+                "(started_at_ms, ended_at_ms, active_duration_ms, steps, distance_m, " +
+                "average_speed_kmh, max_speed_kmh, step_length_cm, sensor_source) " +
+                "VALUES (1000, 2000, 1000, 10, 7.5, 27.0, 30.0, 75.0, 'STEP_COUNTER')",
+        )
+        v7.execSQL(
+            "INSERT INTO workout_sample (session_id, elapsed_ms, distance_m, speed_kmh, steps, motion_mps2) " +
+                "VALUES (1, 5000, 7.5, 5.4, 10, 1.25)",
+        )
+        v7.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(TEST_DB, StopokhodDatabase.VERSION, true, *DatabaseMigrations.ALL)
+
+        migrated
+            .query(
+                "SELECT route_transport, motion_validated, motion_confirmed_distance_m " +
+                    "FROM workout_session",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+                assertEquals(0, cursor.getInt(1))
+                assertEquals(0f, cursor.getFloat(2), 0.001f)
+            }
+        migrated
+            .query("SELECT motion_mps2, peak_motion_mps2, motion_peak_count, motion_sample_count FROM workout_sample")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1.25f, cursor.getFloat(0), 0.01f)
+                assertEquals(0f, cursor.getFloat(1), 0.001f)
+                assertEquals(0, cursor.getInt(2))
+                assertEquals(0, cursor.getInt(3))
+            }
+        migrated
+            .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workout_stop'")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+            }
+        migrated.close()
+    }
+
     private companion object {
         const val TEST_DB = "migration-test.db"
     }

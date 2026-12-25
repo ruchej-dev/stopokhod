@@ -29,6 +29,7 @@ Declare the following under **Data accessed** (not collected, not shared):
 |---|---|---|---|
 | Health and fitness | Activity / fitness (step counts) | App functionality | Stored locally in Room for 365 days; exportable as CSV by the user; deleted by "Delete all data" |
 | Location | Precise / approximate location (optional workout route) | App functionality | Only when the user enables "Record route (GPS)" before a workout; points stay in the local Room database, are never uploaded, and are deleted by "Delete all data"; used on-device to draw the route map and, if enabled, to compute GPS distance/speed |
+| Activity | Other fitness data (accelerometer motion aggregates, automatic stops, transport type) | App functionality | Recorded only during an active workout when the accelerometer switch is on; 5-second aggregates only (no raw sensor stream), kept locally in Room, deleted by "Delete all data", and optionally exported as JSON/GPX/KML by the user |
 | App activity | Other app actions (tracking start/stop, report opened, app opened) | Analytics (optional, local) | Off by default, opt-in in Settings → Diagnostics; only local logcat event names, never transmitted |
 | Health and fitness | Steps shared with Health Connect | App functionality | Only after an explicit opt-in in Settings → Health Connect and the Health Connect permission dialog; import fills missing past days, export writes the app's own steps to Health Connect on the device; nothing is transmitted to the developer |
 

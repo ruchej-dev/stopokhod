@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -78,7 +79,9 @@ import com.stopokhod.app.core.designsystem.theme.Dimensions
 import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.titleRes
 import com.stopokhod.app.core.model.DistanceUnit
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.TrackingFailure
+import com.stopokhod.app.core.model.WorkoutAdvisory
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutPlanSpec
 import java.util.Locale
@@ -309,6 +312,11 @@ private fun LazyListScope.activeItems(
     actions: WorkoutActions,
     distanceUnit: DistanceUnit,
 ) {
+    active.advisory?.let { advisory ->
+        item(key = "active_advisory") {
+            WorkoutAdvisoryCard(advisory = advisory, onPause = actions.onPause)
+        }
+    }
     item(key = "active_metrics") { ActiveWorkoutCard(active, distanceUnit, onOpenLiveRoute = actions.onOpenLiveRoute) }
     item(key = "active_lap") { CurrentLapCard(active, onLap = actions.onLap, distanceUnit = distanceUnit) }
     item(key = "active_chart") {
@@ -319,7 +327,14 @@ private fun LazyListScope.activeItems(
     if (active.laps.isNotEmpty()) {
         item(key = "active_laps_header") {
             Text(
-                text = stringResource(R.string.workout_laps_title),
+                text =
+                    stringResource(
+                        if (active.kind == WorkoutKind.FREE) {
+                            R.string.workout_stages_title
+                        } else {
+                            R.string.workout_laps_title
+                        },
+                    ),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag("workout_laps"),
             )
@@ -329,7 +344,34 @@ private fun LazyListScope.activeItems(
             key = { "active_lap_${it.index}" },
             contentType = { "active_lap" },
         ) { lap ->
-            LapCardRow(lap = lap, distanceUnit = distanceUnit)
+            LapCardRow(lap = lap, distanceUnit = distanceUnit, kind = active.kind)
+        }
+    }
+}
+
+@Composable
+private fun WorkoutAdvisoryCard(
+    advisory: WorkoutAdvisory,
+    onPause: () -> Unit,
+) {
+    val rest = advisory == WorkoutAdvisory.REST_OFFER_PAUSE
+    SectionCard(modifier = Modifier.testTag(if (rest) "workout_advisory_rest" else "workout_advisory_sensor")) {
+        Text(
+            text =
+                stringResource(
+                    if (rest) R.string.workout_rest_warning else R.string.workout_sensor_silent_warning,
+                ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (rest) {
+            Spacer(Modifier.height(Spacing.sm))
+            Button(
+                onClick = onPause,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("workout_advisory_pause"),
+            ) {
+                Text(stringResource(R.string.workout_pause))
+            }
         }
     }
 }
@@ -516,6 +558,7 @@ private fun modeSummary(
         stringResource(R.string.workout_mode_free)
     }
 
+@Suppress("LongMethod")
 @Composable
 private fun CurrentLapCard(
     active: ActiveWorkoutUi,
@@ -524,7 +567,15 @@ private fun CurrentLapCard(
 ) {
     val locale = currentLocale()
     SectionCard(
-        title = stringResource(R.string.workout_current_lap, active.currentLapIndex),
+        title =
+            stringResource(
+                if (active.kind == WorkoutKind.FREE) {
+                    R.string.workout_current_stage
+                } else {
+                    R.string.workout_current_lap
+                },
+                active.currentLapIndex,
+            ),
         modifier = Modifier.testTag("workout_current_lap"),
     ) {
         active.goalLaps?.let { goal ->
@@ -563,7 +614,15 @@ private fun CurrentLapCard(
             enabled = !active.paused,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("workout_lap_button"),
         ) {
-            Text(stringResource(R.string.workout_lap_button))
+            Text(
+                stringResource(
+                    if (active.kind == WorkoutKind.FREE) {
+                        R.string.workout_stage_button
+                    } else {
+                        R.string.workout_lap_button
+                    },
+                ),
+            )
         }
     }
 }
@@ -745,20 +804,7 @@ internal fun HistoryCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(
-                    text =
-                        if (summary.name != null) {
-                            stringResource(
-                                R.string.workout_route_summary_pair,
-                                formatShortDateTime(summary.startedAtEpochMs, locale),
-                                modeSummary(summary.kind, summary.lapLengthMeters, locale),
-                            )
-                        } else {
-                            modeSummary(summary.kind, summary.lapLengthMeters, locale)
-                        },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                HistorySubtitle(item = item, locale = locale)
                 Spacer(Modifier.height(6.dp))
                 HistoryNumbers(summary = summary, distanceUnit = distanceUnit, locale = locale)
             }
@@ -770,6 +816,48 @@ internal fun HistoryCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HistorySubtitle(
+    item: HistoryWorkoutUi,
+    locale: Locale,
+) {
+    val summary = item.summary
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (summary.vehicleSuspected || summary.transport == RouteTransport.CAR) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_vehicle),
+                contentDescription = stringResource(R.string.workout_vehicle_suspected),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp).testTag("workout_history_vehicle_${item.id}"),
+            )
+        } else if (summary.transport == RouteTransport.BIKE) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_bicycle),
+                contentDescription = stringResource(R.string.workout_transport_bike),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp).testTag("workout_history_bicycle_${item.id}"),
+            )
+        }
+        Text(
+            text =
+                if (summary.name != null) {
+                    stringResource(
+                        R.string.workout_route_summary_pair,
+                        formatShortDateTime(summary.startedAtEpochMs, locale),
+                        modeSummary(summary.kind, summary.lapLengthMeters, locale),
+                    )
+                } else {
+                    modeSummary(summary.kind, summary.lapLengthMeters, locale)
+                },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -802,7 +890,7 @@ private fun RoutePreviewThumbnail(
             points.forEachIndexed { index, point ->
                 val x = point.x * size.width
                 val y = point.y * size.height
-                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                if (index == 0 || point.startsNewSegment) path.moveTo(x, y) else path.lineTo(x, y)
             }
             drawPath(
                 path = path,
@@ -861,7 +949,11 @@ private fun HistoryNumbers(
         Text(
             text =
                 pluralStringResource(
-                    R.plurals.workout_laps_count,
+                    if (summary.kind == WorkoutKind.FREE) {
+                        R.plurals.workout_stages_count
+                    } else {
+                        R.plurals.workout_laps_count
+                    },
                     summary.lapsCount,
                     formatInt(summary.lapsCount, locale),
                 ),
@@ -877,6 +969,7 @@ internal fun LapCardRow(
     lap: WorkoutLapUi,
     speedUnit: SpeedUnit = SpeedUnit.KMH,
     distanceUnit: DistanceUnit = DistanceUnit.KM,
+    kind: WorkoutKind = WorkoutKind.LAPS,
 ) {
     val locale = currentLocale()
     val speedText =
@@ -891,7 +984,15 @@ internal fun LapCardRow(
         }
     SectionCard(modifier = Modifier.testTag("workout_lap_${lap.index}")) {
         InfoRow(
-            title = stringResource(R.string.workout_current_lap, lap.index),
+            title =
+                stringResource(
+                    if (kind == WorkoutKind.FREE) {
+                        R.string.workout_current_stage
+                    } else {
+                        R.string.workout_current_lap
+                    },
+                    lap.index,
+                ),
             value =
                 stringResource(
                     R.string.workout_lap_summary,

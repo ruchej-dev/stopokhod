@@ -30,6 +30,20 @@ class RouteGpxTest {
     }
 
     @Test
+    fun `a missing GPS gap splits the track into separate trkseg elements`() {
+        val startLat = 50.6610
+        val route =
+            listOf(
+                RoutePoint(startLat, 36.1830, 0L, 3f),
+                RoutePoint(startLat + 0.001, 36.1830, 2_000L, 3f),
+                RoutePoint(startLat + 0.15, 36.1830, 1_465_000L, 3f),
+                RoutePoint(startLat + 0.151, 36.1830, 1_467_000L, 3f),
+            )
+        val gpx = RouteGpx.format(route, "Gap", 0L)
+        assertEquals(2, Regex("<trkseg>").findAll(gpx).count())
+    }
+
+    @Test
     fun `file name is a safe gpx slug`() {
         assertEquals("stopokhod-morning-loop.gpx", RouteGpx.fileName(" Morning loop! "))
         assertEquals("stopokhod-route.gpx", RouteGpx.fileName("   "))

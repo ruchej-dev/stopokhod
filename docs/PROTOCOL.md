@@ -33,6 +33,9 @@ model lives in `core:model` (`DataProtocol.kt`, `DataProtocolCodec`).
     "mapProvider": "OPEN_STREET_MAP",
     "routeDetail": "NORMAL",
     "routeCorrectionEnabled": true,
+    "recordAccelerometer": true,
+    "workoutRemindersEnabled": true,
+    "highFrequencyMotionEnabled": false,
     "onboardingCompleted": true,
     "showEmptyDays": false,
     "healthConnectEnabled": false,
@@ -56,10 +59,54 @@ model lives in `core:model` (`DataProtocol.kt`, `DataProtocolCodec`).
       "kind": "FREE",
       "usesGpsDistance": true,
       "laps": [],
-      "samples": [],
-      "route": [
-        { "latitude": 50.6617, "longitude": 36.1831, "elapsedMs": 1665, "accuracyMeters": 4.5 }
+      "samples": [
+        {
+          "elapsedMs": 5000,
+          "distanceMeters": 12.0,
+          "speedKmh": 5.4,
+          "steps": 16,
+          "motionMps2": 1.1,
+          "peakMotionMps2": 2.4,
+          "motionPeakCount": 3,
+          "lateralPeakMps2": 0.7,
+          "motionSampleCount": 50
+        }
       ],
+      "route": [
+        {
+          "latitude": 50.6617,
+          "longitude": 36.1831,
+          "elapsedMs": 1665,
+          "accuracyMeters": 4.5,
+          "motionConfirmed": true,
+          "motionConfidence": 0.9
+        }
+      ],
+      "stops": [
+        {
+          "startElapsedMs": 20000,
+          "endElapsedMs": 200000,
+          "durationMs": 180000,
+          "steps": 120,
+          "distanceMeters": 85.0,
+          "latitude": 50.6620,
+          "longitude": 36.1835,
+          "radiusMeters": 50.0
+        }
+      ],
+      "routeTransport": "WALK",
+      "routeTransportConfidence": 0.9,
+      "motion": {
+        "averageMps2": 1.1,
+        "peakMps2": 2.4,
+        "peakCount": 9,
+        "lateralPeakMps2": 0.7,
+        "validated": true,
+        "confirmedDistanceMeters": 2890.0,
+        "unconfirmedDistanceMeters": 2.0,
+        "confirmedGapMs": 15000,
+        "unconfirmedGapMs": 0
+      },
       "correctedRoute": [
         { "latitude": 50.6617, "longitude": 36.1831, "elapsedMs": 1665, "accuracyMeters": 4.5 }
       ],
@@ -82,12 +129,33 @@ Notes:
   automatic laps on, goal 10, route off and GPS distance off.
 - `route` is the raw recorded track; `correctedRoute` and `routeCorrection` are always computed
   for routes with 2+ points, regardless of the current toggle, so analysis tools can compare.
+  `rejectedSpeed` counts points rejected by the kinematic acceleration/turn gate (the field name
+  is kept for protocol compatibility).
 - Optional sections appear only when selected (`DataSelection` in `core:data`): all data by
   default, or a subset of sections, routes, date range and workout ids for "selected data"
   exports (also usable from PC tooling). `dateRange` is an inclusive calendar-day window for
   steps and workouts; `includeRoutes = false` omits route points and correction stats.
 - API keys for map providers are **never** exported.
 - Unknown fields must be ignored by readers; breaking changes bump `protocolVersion`.
+- `samples[].motionMps2` is the optional RMS dynamic acceleration (m/s²) of the interval and
+  `settings.recordAccelerometer` the accelerometer recording toggle (both default to
+  `0` / `true` for older bundles); the setting is added to protocol v1 additively.
+- `samples[].peakMotionMps2`, `motionPeakCount`, `lateralPeakMps2` and `motionSampleCount` are
+  additive accelerometer aggregates (R8.5). Only aggregates are exported; the raw 10–50 Hz
+  accelerometer stream never leaves the sensor loop and is never stored or exported.
+- `stops` lists automatic stops detected inside a workout: dwell time, steps and distance inside
+  the stop, its center coordinate and detection radius (R8.3). `routeTransport` (`WALK`, `BIKE`,
+  `CAR`, `UNKNOWN`) and `routeTransportConfidence` are stored independently of `kind`
+  (`FREE`/`LAPS`) (R8.2).
+- `motion` carries the aggregate accelerometer statistics and GPS validation summary (R8.1):
+  `validated` is true when motion samples were available; `confirmedDistanceMeters` is reliable
+  GPS distance supported by motion and `unconfirmedDistanceMeters` is "ghost" GPS movement
+  contradicted by accelerometer rest; `confirmedGapMs`/`unconfirmedGapMs` describe missing-GPS
+  gaps. `route[].motionConfirmed`/`motionConfidence` are optional per-point flags; raw points are
+  never deleted.
+- `settings.workoutRemindersEnabled` (rest pause suggestion and silent step sensor warning, R8.6)
+  and `settings.highFrequencyMotionEnabled` (50 Hz instead of 10 Hz, R8.5) are additive settings;
+  missing values default to `true` and `false`.
 - Timestamps are epoch milliseconds; `elapsedMs` is active workout time (pauses excluded).
   `accuracyMeters` is the provider-reported horizontal accuracy.
 - `lapLengthMeters` is the corrected lap length pre-filled into the Laps plan (default 400 m);
@@ -108,6 +176,8 @@ a preview (step days, workouts, routes, whether settings are present). After con
 ## 3. Other export formats
 
 - **Single route GPX / KML** — workout → Show route → Save (corrected when the setting is on).
+  Automatic stops are written as GPX `<wpt>` waypoints and KML `<Placemark>` points with their
+  dwell time; raw accelerometer samples are never included.
 - **Route edits protocol** (`stopokhod.route-edits`, v1) — optional manual corrections from the
   route review map (`tools/route_analysis/`), used to validate and tune the correction algorithm.
 - Internal CSV history/GPX helpers remain in `core:data` for compatibility and tests; the app UI

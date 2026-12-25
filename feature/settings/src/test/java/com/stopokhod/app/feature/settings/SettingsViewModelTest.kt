@@ -186,6 +186,21 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `accelerometer recording is on by default and is stored`() =
+        runTest {
+            viewModel.uiState.test {
+                assertTrue(awaitItem().recordAccelerometer)
+
+                viewModel.setRecordAccelerometer(false)
+                assertFalse(awaitItem().recordAccelerometer)
+
+                viewModel.setRecordAccelerometer(true)
+                assertTrue(awaitItem().recordAccelerometer)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `full data and routes exports update the action state`() =
         runTest {
             data.exportWorkouts = 4
@@ -451,6 +466,7 @@ class SettingsViewModelTest {
             name: String,
             route: List<RoutePoint>,
             startedAtEpochMs: Long,
+            stops: List<com.stopokhod.app.core.model.RouteStop>,
         ): Result<Unit> = Result.success(Unit)
 
         var jsonPlan: DataImportPlan? = null
@@ -588,6 +604,8 @@ class SettingsViewModelTest {
 
         override suspend fun setRouteCorrectionEnabled(enabled: Boolean) =
             write { it.copy(routeCorrectionEnabled = enabled) }
+
+        override suspend fun setRecordAccelerometer(enabled: Boolean) = write { it.copy(recordAccelerometer = enabled) }
 
         override suspend fun setAppIcon(icon: AppIcon): Result<Unit> {
             if (failIcon) return Result.failure(IllegalStateException("alias switch failed"))

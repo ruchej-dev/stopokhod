@@ -540,6 +540,22 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `accelerometer recording is enabled by default and persists`() =
+        runTest {
+            repository.initialize()
+
+            assertTrue(repository.current().recordAccelerometer)
+
+            assertTrue(repository.setRecordAccelerometer(false).isSuccess)
+            assertFalse(repository.current().recordAccelerometer)
+            assertTrue(storedFile().accelerometerRecordingDisabled)
+
+            assertTrue(repository.setRecordAccelerometer(true).isSuccess)
+            assertTrue(repository.current().recordAccelerometer)
+            assertFalse(storedFile().accelerometerRecordingDisabled)
+        }
+
+    @Test
     fun `map provider and route detail default and persist`() =
         runTest {
             repository.initialize()
@@ -605,4 +621,21 @@ class SettingsRepositoryTest {
     private companion object {
         const val SETTINGS_FILE = "settings.pb"
     }
+
+    @Test
+    fun `workout reminders default on and high frequency motion defaults off`() =
+        runTest {
+            repository.initialize()
+            assertTrue(repository.current().workoutRemindersEnabled)
+            assertFalse(repository.current().highFrequencyMotionEnabled)
+
+            assertTrue(repository.setWorkoutRemindersEnabled(false).isSuccess)
+            assertTrue(repository.setHighFrequencyMotionEnabled(true).isSuccess)
+
+            val stored = storedFile()
+            assertTrue(stored.workoutRemindersDisabled)
+            assertTrue(stored.accelerometerHighFrequencyEnabled)
+            assertFalse(repository.current().workoutRemindersEnabled)
+            assertTrue(repository.current().highFrequencyMotionEnabled)
+        }
 }

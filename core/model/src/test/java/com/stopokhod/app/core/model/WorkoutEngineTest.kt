@@ -112,12 +112,14 @@ class WorkoutEngineTest {
     }
 
     @Test
-    fun `manual lap without steps is ignored`() {
+    fun `manual lap without steps still closes an empty lap`() {
         val engine = freeEngine()
         val snapshot = engine.addLap(nowMs = 2_000L)
 
-        assertTrue(snapshot.laps.isEmpty())
-        assertEquals(1, snapshot.currentLapIndex)
+        assertEquals(1, snapshot.laps.size)
+        assertEquals(0, snapshot.laps.first().steps)
+        assertEquals(0f, snapshot.laps.first().distanceMeters, TOLERANCE)
+        assertEquals(2, snapshot.currentLapIndex)
     }
 
     @Test
@@ -234,6 +236,21 @@ class WorkoutEngineTest {
     }
 
     @Test
+    fun `acceleration samples are aggregated as RMS in the next chart sample`() {
+        val engine = freeEngine()
+        engine.onMotionSample(3f)
+        engine.onMotionSample(4f)
+        engine.onTick(nowMs = 6_000L)
+        engine.onMotionSample(0f)
+        engine.onTick(nowMs = 12_000L)
+
+        val samples = engine.finish(nowMs = 12_000L, endedAtEpochMs = WALL_START + 11_000L).samples
+        val first = samples.first { it.elapsedMs > 0L }
+        assertEquals(3.535f, first.motionMps2, 0.02f)
+        assertEquals(0f, samples.last().motionMps2, 0.001f)
+    }
+
+    @Test
     fun `finish is idempotent`() {
         val engine = freeEngine()
         engine.onSteps(3, nowMs = 2_000L, maxDelta = 5_000)
@@ -309,6 +326,46 @@ class WorkoutEngineTest {
         assertEquals(0, accumulator.onRaw(5_000f, maxDelta = 100))
         assertEquals(7, accumulator.onDelta(7, maxDelta = 100))
         assertEquals(100, accumulator.onDelta(500, maxDelta = 100))
+    }
+
+    @Test
+    fun `motion samples aggregate rms peak count and lateral acceleration`() {
+        val engine = freeEngine()
+        engine.onMotionSample(MotionReading(dynamicMps2 = 0.4f, lateralMps2 = 0.3f))
+        engine.onMotionSample(MotionReading(dynamicMps2 = 2.0f, lateralMps2 = 1.1f))
+        engine.onMotionSample(MotionReading(dynamicMps2 = 1.8f))
+        engine.onMotionSample(MotionReading(dynamicMps2 = 0.2f))
+        engine.onMotionSample(MotionReading(dynamicMps2 = 1.7f))
+        engine.onTick(nowMs = 6_000L)
+
+        val samples = engine.finish(nowMs = 6_000L, endedAtEpochMs = WALL_START + 5_000L).samples
+        val sample = samples.first { it.motionSampleCount == 5 }
+
+        assertTrue(sample.motionMps2 > 1f)
+        assertEquals(2.0f, sample.peakMotionMps2, 0.001f)
+        assertEquals(2, sample.motionPeakCount)
+        assertEquals(1.1f, sample.lateralPeakMps2, 0.001f)
+        assertEquals(5, sample.motionSampleCount)
+    }
+
+    @Test
+    fun `rest reminder is suppressed when reminders are disabled`() {
+        val engine =
+            WorkoutEngine(
+                config =
+                    WorkoutEngine.Config(
+                        stepLengthCm = 75f,
+                        source = StepSourceType.STEP_DETECTOR,
+                        remindersEnabled = false,
+                    ),
+                startedAtEpochMs = WALL_START,
+                nowMs = 0L,
+            )
+        for (elapsed in 0..150_000L step 5_000L) {
+            engine.onTick(nowMs = elapsed)
+        }
+
+        assertEquals(null, engine.snapshot(150_000L).advisory)
     }
 
     private companion object {

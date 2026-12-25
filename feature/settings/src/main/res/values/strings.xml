@@ -133,6 +133,12 @@
     <string name="settings_route_desc">How often a location point is written during a workout. Coarser intervals save battery; finer ones draw a smoother line.</string>
     <string name="settings_route_correction_title">Correct GPS errors</string>
     <string name="settings_route_correction_desc">Rejects implausible jumps and smooths the route with a Kalman filter; useful when GPS is jammed or spoofed. Enabled by default.</string>
+    <string name="settings_accelerometer_title">Record accelerometer</string>
+    <string name="settings_accelerometer_desc">Stores motion energy every 5 seconds during workouts to check GPS gaps and detect transport. Data stays on this device; enabled by default.</string>
+    <string name="settings_accelerometer_high_freq_title">High-frequency accelerometer</string>
+    <string name="settings_accelerometer_high_freq_desc">Samples motion at 50 Hz instead of 10 Hz during workouts for sharper peaks and lateral acceleration. Uses more battery; aggregates only, no raw stream is stored.</string>
+    <string name="settings_workout_reminders_title">Workout reminders</string>
+    <string name="settings_workout_reminders_desc">Suggests a pause after a long rest and warns when motion continues while the step sensor reports nothing. Suppressed in a vehicle; enabled by default.</string>
     <string name="route_detail_economy">Economical — every 10 s / 20 m</string>
     <string name="route_detail_normal">Normal — every 5 s / 10 m</string>
     <string name="route_detail_detailed">Detailed — every 2 s / 5 m</string>
@@ -203,6 +209,10 @@
     <string name="settings_json_import_success">Imported: days — %1$d, workouts — %2$d, skipped — %3$d</string>
     <string name="settings_json_import_error">The JSON file could not be imported. Check that it is a Stopokhod export.</string>
     <string name="settings_group_counting">Step counting</string>
+    <string name="settings_group_workout">Workout</string>
+    <string name="settings_section_workout">Motion and reminders</string>
+    <string name="settings_help_workout_title">Motion recording and reminders</string>
+    <string name="settings_help_workout_body">Record accelerometer stores the motion level in every workout chart sample (every 5 seconds) and is enabled by default; it lets the app check GPS gaps, confirm movement and detect transport. High-frequency mode samples at 50 Hz instead of 10 Hz for sharper peaks and lateral acceleration at a higher battery cost and stores only aggregates; it is available only while recording is on. Workout reminders suggest a pause after a long rest and warn when motion continues without steps, and stay quiet in a vehicle.</string>
     <string name="settings_section_counting">Sensitivity</string>
     <string name="settings_sensitivity_level">Sensitivity level</string>
     <string name="settings_help_counting_title">Sensitivity</string>

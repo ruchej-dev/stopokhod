@@ -33,6 +33,8 @@ sealed interface WorkoutState {
         val source: StepSourceType,
         /** Raw accepted route points of the running workout (empty when route recording is off). */
         val route: List<RoutePoint> = emptyList(),
+        /** Long-rest pause suggestion or silent-step-sensor warning, or null (R8.6). */
+        val advisory: WorkoutAdvisory? = null,
     ) : WorkoutState
 
     data class Failed(

@@ -41,6 +41,9 @@ internal fun Settings.toUserSettings(fallbackLanguage: AppLanguage = AppLanguage
         showEmptyDays = showEmptyDays,
         healthConnectEnabled = healthConnectEnabled,
         routeCorrectionEnabled = !routeCorrectionDisabled,
+        recordAccelerometer = !accelerometerRecordingDisabled,
+        workoutRemindersEnabled = !workoutRemindersDisabled,
+        highFrequencyMotionEnabled = accelerometerHighFrequencyEnabled,
         trashRetentionDays =
             if (trashRetentionDays == 0) {
                 TrashSpec.DEFAULT_RETENTION_DAYS
@@ -82,6 +85,9 @@ internal fun UserSettings.toProto(schemaVersion: Int = SettingsRepository.SCHEMA
         .setShowEmptyDays(showEmptyDays)
         .setHealthConnectEnabled(healthConnectEnabled)
         .setRouteCorrectionDisabled(!routeCorrectionEnabled)
+        .setAccelerometerRecordingDisabled(!recordAccelerometer)
+        .setWorkoutRemindersDisabled(!workoutRemindersEnabled)
+        .setAccelerometerHighFrequencyEnabled(highFrequencyMotionEnabled)
         .setTrashRetentionDays(TrashSpec.clampRetentionDays(trashRetentionDays))
         .setLapLengthM(WorkoutPlanSpec.clampLapLength(lapLengthMeters))
         .setDistanceUnit(distanceUnit.toProtoVariant())

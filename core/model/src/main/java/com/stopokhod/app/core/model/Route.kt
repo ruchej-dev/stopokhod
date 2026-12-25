@@ -48,6 +48,10 @@ data class RoutePoint(
     val longitude: Double,
     val elapsedMs: Long,
     val accuracyMeters: Float = 0f,
+    /** True when accelerometer motion confirmed this point's movement; null when unverified. */
+    val motionConfirmed: Boolean? = null,
+    /** Confidence of [motionConfirmed] in `0..1`, or null when unverified. */
+    val motionConfidence: Float? = null,
 )
 
 /** Identifies one map tile in the slippy-tile scheme. */
@@ -70,6 +74,8 @@ data class MapTilePlacement(
 data class MapPointFraction(
     val x: Float,
     val y: Float,
+    /** True when the point starts a new continuous segment after a GPS gap. */
+    val startsNewSegment: Boolean = false,
 )
 
 /** Camera of the route map: Web Mercator normalized center and zoom level. */
@@ -87,11 +93,104 @@ data class MapViewport(
 )
 
 /**
+ * Geometry helpers that treat missing-GPS gaps as breaks in the track rather than straight lines.
+ *
+ * A gap is a pair of consecutive accepted points separated by more than [GAP_SECONDS] seconds of
+ * active time and more than [MIN_GAP_DISTANCE_METERS] metres. Stationary periods and slow walking
+ * with rare fixes keep the distance small and therefore do not split the route. All route length,
+ * preview, map and export code goes through these helpers.
+ */
+object RouteGeometry {
+    const val GAP_SECONDS = 30.0
+    const val MIN_GAP_DISTANCE_METERS = 100.0
+
+    fun isGap(
+        first: RoutePoint,
+        second: RoutePoint,
+    ): Boolean {
+        val seconds = (second.elapsedMs - first.elapsedMs) / 1000.0
+        if (seconds <= GAP_SECONDS) return false
+        val distance =
+            MapProjection.distanceMeters(
+                first.latitude,
+                first.longitude,
+                second.latitude,
+                second.longitude,
+            )
+        return distance > MIN_GAP_DISTANCE_METERS
+    }
+
+    /** Splits [route] into continuous segments, breaking at every missing-GPS gap. */
+    fun splitSegments(route: List<RoutePoint>): List<List<RoutePoint>> {
+        if (route.isEmpty()) return emptyList()
+        val segments = mutableListOf<MutableList<RoutePoint>>()
+        var current = mutableListOf<RoutePoint>()
+        segments += current
+        route.forEachIndexed { index, point ->
+            if (index > 0 && isGap(route[index - 1], point)) {
+                current = mutableListOf<RoutePoint>()
+                segments += current
+            }
+            current += point
+        }
+        return segments
+    }
+
+    /** Recorded length of [route] in metres, excluding chords across missing-GPS gaps. */
+    fun lengthMeters(route: List<RoutePoint>): Float =
+        splitSegments(route)
+            .sumOf { segment ->
+                if (segment.size < 2) {
+                    0.0
+                } else {
+                    var total = 0.0
+                    for (index in 1 until segment.size) {
+                        val previous = segment[index - 1]
+                        val current = segment[index]
+                        total +=
+                            MapProjection.distanceMeters(
+                                previous.latitude,
+                                previous.longitude,
+                                current.latitude,
+                                current.longitude,
+                            )
+                    }
+                    total
+                }
+            }.toFloat()
+
+    /** Total active time lost inside missing-GPS gaps, in milliseconds. */
+    fun gapDurationMs(route: List<RoutePoint>): Long {
+        var total = 0L
+        for (index in 1 until route.size) {
+            val previous = route[index - 1]
+            val current = route[index]
+            if (isGap(previous, current)) {
+                total += (current.elapsedMs - previous.elapsedMs).coerceAtLeast(0L)
+            }
+        }
+        return total
+    }
+
+    /** Distance between two consecutive points, or zero when they are separated by a gap. */
+    fun stepMeters(
+        first: RoutePoint,
+        second: RoutePoint,
+    ): Double =
+        if (isGap(first, second)) {
+            0.0
+        } else {
+            MapProjection.distanceMeters(first.latitude, first.longitude, second.latitude, second.longitude)
+        }
+}
+
+/**
  * Pure Web Mercator projection and viewport math for the route map.
  *
  * Everything is normalized to a 0..1 world square, so the math is independent of Android and
  * unit-tested; the composable only draws tiles and the polyline from [MapViewport].
  */
+@Suppress("TooManyFunctions")
 object MapProjection {
     const val TILE_SIZE_PX = 256f
     const val MIN_ZOOM = 2.0
@@ -131,16 +230,7 @@ object MapProjection {
         return EARTH_RADIUS_METERS * atan2Sqrt(a)
     }
 
-    fun routeLengthMeters(points: List<RoutePoint>): Float {
-        if (points.size < 2) return 0f
-        var total = 0.0
-        for (index in 1 until points.size) {
-            val previous = points[index - 1]
-            val current = points[index]
-            total += distanceMeters(previous.latitude, previous.longitude, current.latitude, current.longitude)
-        }
-        return total.toFloat()
-    }
+    fun routeLengthMeters(points: List<RoutePoint>): Float = RouteGeometry.lengthMeters(points)
 
     /**
      * Normalizes a route to viewport fractions (0..1) for compact previews such as history cards.
@@ -150,36 +240,85 @@ object MapProjection {
      * centered with a margin. Returns an empty list for degenerate routes (fewer than two
      * distinct points), so callers can hide the preview instead of drawing a dot.
      */
+    @Suppress("LongMethod", "ReturnCount")
     fun routeThumbnail(
         route: List<RoutePoint>,
         maxPoints: Int = 64,
         margin: Float = 0.12f,
     ): List<MapPointFraction> {
         if (route.size < 2 || maxPoints < 2) return emptyList()
-        val sampled =
-            if (route.size <= maxPoints) {
-                route
-            } else {
-                List(maxPoints) { index -> route[index * (route.size - 1) / (maxPoints - 1)] }
-            }
-        val meanLat = sampled.sumOf { it.latitude } / sampled.size
+        val segments = RouteGeometry.splitSegments(route).filter { it.isNotEmpty() }
+        if (segments.isEmpty()) return emptyList()
+        val meanLat = route.sumOf { it.latitude } / route.size
         val lonScale = cos(Math.toRadians(meanLat))
-        val xs = sampled.map { it.longitude * lonScale }
-        val ys = sampled.map { it.latitude }
-        val minX = xs.min()
-        val maxX = xs.max()
-        val minY = ys.min()
-        val maxY = ys.max()
+        val allXs = route.map { it.longitude * lonScale }
+        val allYs = route.map { it.latitude }
+        val minX = allXs.min()
+        val maxX = allXs.max()
+        val minY = allYs.min()
+        val maxY = allYs.max()
         val span = maxOf(maxX - minX, maxY - minY)
         if (span <= 1e-12) return emptyList()
         val centerX = (minX + maxX) / 2.0
         val centerY = (minY + maxY) / 2.0
         val usable = (1f - 2f * margin.coerceIn(0f, 0.45f)).toDouble()
-        return sampled.indices.map { index ->
-            val x = 0.5 + (xs[index] - centerX) / span * usable
-            val y = 0.5 - (ys[index] - centerY) / span * usable
-            MapPointFraction(x.toFloat().coerceIn(0f, 1f), y.toFloat().coerceIn(0f, 1f))
+
+        fun project(point: RoutePoint): MapPointFraction {
+            val x = 0.5 + (point.longitude * lonScale - centerX) / span * usable
+            val y = 0.5 - (point.latitude - centerY) / span * usable
+            return MapPointFraction(x.toFloat().coerceIn(0f, 1f), y.toFloat().coerceIn(0f, 1f))
         }
+        if (segments.size == 1) {
+            val segment = segments.first()
+            if (segment.size < 2) return emptyList()
+            val sampled =
+                if (segment.size <= maxPoints) {
+                    segment
+                } else {
+                    List(maxPoints) { index -> segment[index * (segment.size - 1) / (maxPoints - 1)] }
+                }
+            return sampled.map(::project)
+        }
+        val budget = maxPoints.coerceAtLeast(segments.size)
+        val totalSize = segments.sumOf { it.size }
+        var remaining = budget - segments.size
+        val allocations =
+            segments
+                .map { segment ->
+                    val extra = if (totalSize > 0) (remaining * segment.size / totalSize) else 0
+                    1 + extra
+                }.toMutableList()
+        var leftover = budget - allocations.sum()
+        var index = 0
+        while (leftover > 0) {
+            allocations[index % allocations.size]++
+            leftover--
+            index++
+        }
+        val result = mutableListOf<MapPointFraction>()
+        segments.forEachIndexed { segmentIndex, segment ->
+            val count = allocations[segmentIndex].coerceAtMost(segment.size).coerceAtLeast(1)
+            val sampled =
+                if (count >= segment.size) {
+                    segment
+                } else if (count == 1) {
+                    listOf(segment.first())
+                } else {
+                    List(count) { pointIndex ->
+                        segment[pointIndex * (segment.size - 1) / (count - 1)]
+                    }
+                }
+            sampled.forEachIndexed { pointIndex, point ->
+                val projected = project(point)
+                result +=
+                    if (pointIndex == 0) {
+                        projected.copy(startsNewSegment = true)
+                    } else {
+                        projected
+                    }
+            }
+        }
+        return result
     }
 
     /** Fits the whole route into the viewport with a small margin. */
@@ -246,6 +385,16 @@ object MapProjection {
         )
     }
 
+    /** Projects one geo point into viewport fractions for markers and overlays. */
+    fun project(
+        latitude: Double,
+        longitude: Double,
+        camera: MapCamera,
+        widthPx: Int,
+        heightPx: Int,
+    ): MapPointFraction =
+        pointFraction(latitude, longitude, camera, widthPx.coerceAtLeast(1), heightPx.coerceAtLeast(1))
+
     fun viewport(
         camera: MapCamera,
         route: List<RoutePoint>,
@@ -257,7 +406,12 @@ object MapProjection {
         return MapViewport(
             camera = camera,
             tiles = tilePlacements(camera, width, height),
-            routePoints = route.map { pointFraction(it.latitude, it.longitude, camera, width, height) },
+            routePoints =
+                route.mapIndexed { index, point ->
+                    pointFraction(point.latitude, point.longitude, camera, width, height).copy(
+                        startsNewSegment = index == 0 || RouteGeometry.isGap(route[index - 1], point),
+                    )
+                },
         )
     }
 }

@@ -102,6 +102,12 @@ class SettingsViewModel
 
         fun setRouteCorrectionEnabled(enabled: Boolean) = save { settings.setRouteCorrectionEnabled(enabled) }
 
+        fun setRecordAccelerometer(enabled: Boolean) = save { settings.setRecordAccelerometer(enabled) }
+
+        fun setWorkoutRemindersEnabled(enabled: Boolean) = save { settings.setWorkoutRemindersEnabled(enabled) }
+
+        fun setHighFrequencyMotionEnabled(enabled: Boolean) = save { settings.setHighFrequencyMotionEnabled(enabled) }
+
         fun setCartoApiKey(key: String) = save { settings.setCartoApiKey(key) }
 
         fun setGoogleApiKey(key: String) = save { settings.setGoogleApiKey(key) }

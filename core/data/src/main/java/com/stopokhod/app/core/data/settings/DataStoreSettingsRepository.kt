@@ -77,6 +77,12 @@ class DataStoreSettingsRepository
 
         override val routeCorrectionEnabled: StateFlow<Boolean> = derived { it.routeCorrectionEnabled }
 
+        override val recordAccelerometer: StateFlow<Boolean> = derived { it.recordAccelerometer }
+
+        override val workoutRemindersEnabled: StateFlow<Boolean> = derived { it.workoutRemindersEnabled }
+
+        override val highFrequencyMotionEnabled: StateFlow<Boolean> = derived { it.highFrequencyMotionEnabled }
+
         override val trashRetentionDays: StateFlow<Int> = derived { it.trashRetentionDays }
 
         override val mapProvider: StateFlow<MapProvider> = derived { it.mapProvider }
@@ -171,6 +177,15 @@ class DataStoreSettingsRepository
 
         override suspend fun setRouteCorrectionEnabled(enabled: Boolean): Result<Unit> =
             update { it.copy(routeCorrectionEnabled = enabled) }
+
+        override suspend fun setRecordAccelerometer(enabled: Boolean): Result<Unit> =
+            update { it.copy(recordAccelerometer = enabled) }
+
+        override suspend fun setWorkoutRemindersEnabled(enabled: Boolean): Result<Unit> =
+            update { it.copy(workoutRemindersEnabled = enabled) }
+
+        override suspend fun setHighFrequencyMotionEnabled(enabled: Boolean): Result<Unit> =
+            update { it.copy(highFrequencyMotionEnabled = enabled) }
 
         override suspend fun setTrashRetentionDays(days: Int): Result<Unit> =
             update { it.copy(trashRetentionDays = TrashSpec.clampRetentionDays(days)) }

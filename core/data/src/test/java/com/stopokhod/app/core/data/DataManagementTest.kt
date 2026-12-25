@@ -17,6 +17,8 @@ import com.stopokhod.app.core.model.DataProtocolCodec
 import com.stopokhod.app.core.model.DateRange
 import com.stopokhod.app.core.model.Goal
 import com.stopokhod.app.core.model.RoutePoint
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.StepDay
 import com.stopokhod.app.core.model.StepDebugEvent
@@ -25,6 +27,7 @@ import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StorageSpec
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.Weight
+import com.stopokhod.app.core.model.WorkoutSample
 import com.stopokhod.app.core.model.WorkoutSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -202,6 +205,156 @@ class DataManagementTest {
             val gpx = target.readText()
             assertTrue(gpx.contains("<name>Morning loop</name>"))
             assertTrue(gpx.contains("""<trkpt lat="55.7558" lon="37.6173">"""))
+        }
+
+    @Test
+    fun `exportRouteGpx writes stop waypoints when stops are present`() =
+        runTest {
+            val target = File(tempFolder.root, "route-stops.gpx")
+            val route =
+                listOf(
+                    RoutePoint(55.7558, 37.6173, 0L),
+                    RoutePoint(55.7565, 37.6185, 5_000L),
+                )
+            val stops =
+                listOf(
+                    RouteStop(
+                        startElapsedMs = 1_000L,
+                        endElapsedMs = 241_000L,
+                        durationMs = 240_000L,
+                        steps = 300,
+                        distanceMeters = 200f,
+                        latitude = 55.756,
+                        longitude = 37.618,
+                        radiusMeters = 50f,
+                    ),
+                )
+
+            val result =
+                management().exportRouteGpx(
+                    documentUri = Uri.fromFile(target).toString(),
+                    name = "Shop loop",
+                    route = route,
+                    startedAtEpochMs = 1_700_000_000_000L,
+                    stops = stops,
+                )
+
+            assertTrue(result.isSuccess)
+            val gpx = target.readText()
+            assertTrue(gpx.contains("""<wpt lat="55.756" lon="37.618">"""))
+            assertTrue(gpx.contains("<desc>Stop 4 min</desc>"))
+        }
+
+    @Test
+    @Suppress("LongMethod")
+    fun `json export includes stops transport and motion aggregates`() =
+        runTest {
+            workouts.sessionsFlow.value =
+                listOf(
+                    sessionAt(7L, "2024-05-15T10:00:00Z").copy(
+                        route =
+                            listOf(
+                                RoutePoint(55.0, 37.0, 0L, 3f, motionConfirmed = true, motionConfidence = 0.9f),
+                                RoutePoint(55.001, 37.0, 5_000L, 3f, motionConfirmed = false, motionConfidence = 0.6f),
+                            ),
+                        samples =
+                            listOf(
+                                WorkoutSample(
+                                    elapsedMs = 5_000L,
+                                    distanceMeters = 5f,
+                                    speedKmh = 4f,
+                                    steps = 10,
+                                    motionMps2 = 1.2f,
+                                    peakMotionMps2 = 2.5f,
+                                    motionPeakCount = 4,
+                                    lateralPeakMps2 = 0.7f,
+                                    motionSampleCount = 50,
+                                ),
+                            ),
+                        stops =
+                            listOf(
+                                RouteStop(
+                                    startElapsedMs = 1_000L,
+                                    endElapsedMs = 181_000L,
+                                    durationMs = 180_000L,
+                                    steps = 100,
+                                    distanceMeters = 50f,
+                                    latitude = 55.0,
+                                    longitude = 37.0,
+                                    radiusMeters = 50f,
+                                ),
+                            ),
+                        routeTransport = RouteTransport.BIKE,
+                        routeTransportConfidence = 0.8f,
+                        motionValidated = true,
+                        motionConfirmedDistanceMeters = 20f,
+                        motionUnconfirmedDistanceMeters = 3f,
+                        motionGapConfirmedMs = 15_000L,
+                        motionGapUnconfirmedMs = 2_000L,
+                    ),
+                )
+            val target = File(tempFolder.root, "export-motion.json")
+
+            management().exportDataJson(Uri.fromFile(target).toString()).getOrThrow()
+            val workout =
+                DataProtocolCodec
+                    .decode(target.readText())
+                    .getOrThrow()
+                    .workouts
+                    ?.single()
+
+            assertEquals("BIKE", workout?.routeTransport)
+            assertEquals(0.8f, workout?.routeTransportConfidence ?: 0f, 0.001f)
+            assertEquals(1, workout?.stops?.size)
+            assertEquals(180_000L, workout?.stops?.single()?.durationMs)
+            assertEquals(true, workout?.motion?.validated)
+            assertEquals(20f, workout?.motion?.confirmedDistanceMeters ?: 0f, 0.001f)
+            assertEquals(2.5f, workout?.motion?.peakMps2 ?: 0f, 0.001f)
+            assertEquals(4, workout?.motion?.peakCount)
+            assertEquals(true, workout?.route?.first()?.motionConfirmed)
+            assertEquals(false, workout?.route?.last()?.motionConfirmed)
+            assertEquals(50, workout?.samples?.single()?.motionSampleCount)
+        }
+
+    @Test
+    fun `json import carries stops transport and motion validation`() =
+        runTest {
+            workouts.sessionsFlow.value =
+                listOf(
+                    sessionAt(7L, "2024-05-15T10:00:00Z").copy(
+                        route = listOf(RoutePoint(55.0, 37.0, 0L), RoutePoint(55.001, 37.0, 5_000L)),
+                        stops =
+                            listOf(
+                                RouteStop(
+                                    startElapsedMs = 0L,
+                                    endElapsedMs = 180_000L,
+                                    durationMs = 180_000L,
+                                    steps = 50,
+                                    distanceMeters = 30f,
+                                    latitude = 55.0,
+                                    longitude = 37.0,
+                                    radiusMeters = 50f,
+                                ),
+                            ),
+                        routeTransport = RouteTransport.CAR,
+                        routeTransportConfidence = 0.9f,
+                        motionValidated = true,
+                        motionConfirmedDistanceMeters = 10f,
+                        motionUnconfirmedDistanceMeters = 1f,
+                    ),
+                )
+            val target = File(tempFolder.root, "export-import-motion.json")
+            management().exportDataJson(Uri.fromFile(target).toString()).getOrThrow()
+
+            val plan = management().readDataJson(Uri.fromFile(target).toString()).getOrThrow()
+            val imported = plan.workouts.single()
+
+            assertEquals(RouteTransport.CAR, imported.routeTransport)
+            assertEquals(1, imported.stops.size)
+            assertEquals(180_000L, imported.stops.single().durationMs)
+            assertTrue(imported.motionValidated)
+            assertEquals(10f, imported.motionConfirmedDistanceMeters, 0.001f)
+            assertEquals(1f, imported.motionUnconfirmedDistanceMeters, 0.001f)
         }
 
     @Test

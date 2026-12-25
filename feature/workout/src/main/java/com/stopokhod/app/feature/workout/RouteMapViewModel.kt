@@ -14,9 +14,15 @@ import com.stopokhod.app.core.model.MapProjection
 import com.stopokhod.app.core.model.MapProvider
 import com.stopokhod.app.core.model.MapTileRef
 import com.stopokhod.app.core.model.RouteCorrection
+import com.stopokhod.app.core.model.RouteGeometry
 import com.stopokhod.app.core.model.RouteGpx
 import com.stopokhod.app.core.model.RouteKml
+import com.stopokhod.app.core.model.RouteMotionValidation
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.StopDetector
+import com.stopokhod.app.core.model.TransportClassifier
 import com.stopokhod.app.core.model.UserSettings
+import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -211,6 +217,7 @@ class RouteMapViewModel
                         name = trimmed,
                         route = route,
                         startedAtEpochMs = session.startedAtEpochMs,
+                        stops = session.stops,
                     )
                 local.update {
                     it.copy(
@@ -236,6 +243,7 @@ class RouteMapViewModel
                         name = trimmed,
                         route = route,
                         startedAtEpochMs = session.startedAtEpochMs,
+                        stops = session.stops,
                     )
                 local.update {
                     it.copy(
@@ -353,6 +361,70 @@ class RouteMapViewModel
                     tileUi.isNotEmpty() &&
                     tileUi.all { it.bitmap == null } &&
                     resources.all { TileKey(provider, it.tile) in state.failed }
+            val motionAnalysis =
+                if (session != null && route.size > 1) {
+                    RouteMotionValidation.analyze(route, session.samples)
+                } else {
+                    null
+                }
+            val motionValidated = session?.motionValidated == true || motionAnalysis?.validated == true
+            val confirmedDistance =
+                if (session?.motionValidated == true) {
+                    session.motionConfirmedDistanceMeters
+                } else {
+                    motionAnalysis?.confirmedDistanceMeters ?: 0f
+                }
+            val unconfirmedDistance =
+                if (session?.motionValidated == true) {
+                    session.motionUnconfirmedDistanceMeters
+                } else {
+                    motionAnalysis?.unconfirmedDistanceMeters ?: 0f
+                }
+            val confirmedGapMs =
+                if (session?.motionValidated == true) {
+                    session.motionGapConfirmedMs
+                } else {
+                    motionAnalysis?.confirmedGapMs ?: 0L
+                }
+            val hasViewport = state.widthPx > 0 && state.heightPx > 0
+            val stops =
+                if (session != null && camera != null && hasViewport) {
+                    val detected =
+                        if (session.stops.isNotEmpty()) {
+                            session.stops
+                        } else if (session.route.size > 1) {
+                            StopDetector.detect(session.route, session.samples)
+                        } else {
+                            emptyList()
+                        }
+                    detected
+                        .mapIndexed { index, stop ->
+                            val projected =
+                                MapProjection.project(
+                                    latitude = stop.latitude,
+                                    longitude = stop.longitude,
+                                    camera = camera,
+                                    widthPx = state.widthPx,
+                                    heightPx = state.heightPx,
+                                )
+                            RouteStopUi(
+                                index = index + 1,
+                                x = projected.x,
+                                y = projected.y,
+                                durationMs = stop.durationMs,
+                            )
+                        }.toImmutableList()
+                } else {
+                    persistentListOf()
+                }
+            val transport =
+                session?.let { loaded ->
+                    if (loaded.routeTransport != com.stopokhod.app.core.model.RouteTransport.UNKNOWN) {
+                        loaded.routeTransport
+                    } else {
+                        TransportClassifier.classify(TransportClassifier.featuresOf(loaded)).transport
+                    }
+                } ?: com.stopokhod.app.core.model.RouteTransport.UNKNOWN
             return RouteMapUiState(
                 sessionLoaded = session != null,
                 hasRoute = route.size > 1,
@@ -368,11 +440,21 @@ class RouteMapViewModel
                                 y = point.y,
                                 lapIndex =
                                     session?.laps?.let { lapIndexAt(route.getOrNull(index)?.elapsedMs ?: 0L, it) } ?: 0,
+                                startsNewSegment = point.startsNewSegment,
+                                motionConfirmed =
+                                    motionAnalysis?.pointVerification?.getOrNull(index)?.let { verification ->
+                                        when (verification) {
+                                            com.stopokhod.app.core.model.MotionVerification.CONFIRMED -> true
+                                            com.stopokhod.app.core.model.MotionVerification.UNCONFIRMED -> false
+                                            else -> null
+                                        }
+                                    },
                             )
                         }.toImmutableList(),
                 provider = provider,
                 routeLengthKm = MapProjection.routeLengthMeters(route) / METERS_PER_KM,
                 routeLengthMeters = MapProjection.routeLengthMeters(route),
+                gapDurationMs = RouteGeometry.gapDurationMs(route),
                 durationMs = session?.activeDurationMs ?: 0L,
                 distanceUnit = userSettings.distanceUnit,
                 loadingTiles = loading,
@@ -393,6 +475,13 @@ class RouteMapViewModel
                         persistentListOf()
                     },
                 hiddenLaps = state.hiddenLaps,
+                usesStages = session?.kind == WorkoutKind.FREE,
+                stops = stops,
+                motionValidated = motionValidated,
+                motionConfirmedDistanceMeters = confirmedDistance,
+                motionUnconfirmedDistanceMeters = unconfirmedDistance,
+                motionConfirmedGapMs = confirmedGapMs,
+                transport = transport,
             )
         }
 

@@ -9,8 +9,16 @@ import kotlin.math.sqrt
 data class RouteCorrectionConfig(
     /** Fixes with reported horizontal accuracy worse than this are discarded. */
     val maxAccuracyMeters: Double = 20.0,
-    /** Upper bound of a plausible pedestrian speed (6.5 m/s is a fast run). */
-    val maxSpeedMps: Double = 6.5,
+    /**
+     * Upper bound of plausible acceleration (m/s²). Outliers are detected by a sudden change of
+     * velocity (a sideways jump or a sharp turn at high speed), not by an absolute speed cap, so
+     * walking, cycling and driving tracks use the same filter.
+     */
+    val maxAccelerationMps2: Double = 9.0,
+    /** Upper bound of the lateral (perpendicular) share of that acceleration. */
+    val maxLateralAccelerationMps2: Double = 6.0,
+    /** Window used to sanity-check the first segment when no previous velocity is known yet. */
+    val initialAccelerationWindowSeconds: Double = 6.0,
     /** Short intervals are normalized to this window so sub-second jitter is not amplified. */
     val minSpeedWindowSeconds: Double = 1.0,
     /** Measurement noise floor: reported accuracy is optimistic on cheap GNSS receivers. */
@@ -27,15 +35,17 @@ data class RouteCorrectionResult(
     val inputPoints: Int,
     val acceptedPoints: Int,
     val rejectedAccuracy: Int,
+    /** Points rejected by the kinematic plausibility gate (sharp acceleration/turn jump). */
     val rejectedSpeed: Int,
     val rejectedInnovation: Int,
 )
 
 /**
- * Pure GPS route correction for pedestrian tracks.
+ * Pure GPS route correction for recorded tracks.
  *
- * The pipeline starts with a hard accuracy gate and a kinematic gate (a pedestrian cannot jump
- * faster than [RouteCorrectionConfig.maxSpeedMps]), then runs a constant-velocity Kalman filter
+ * The pipeline starts with a hard accuracy gate and a kinematic gate (a sudden change of
+ * velocity/heading above [RouteCorrectionConfig.maxAccelerationMps2], no absolute speed cap),
+ * then runs a constant-velocity Kalman filter
  * with a Mahalanobis innovation gate and a Rauch-Tung-Striebel backward smoother. The result is
  * a jitter-free, physically plausible track that preserves the accepted timestamps.
  *
@@ -50,6 +60,7 @@ object RouteCorrection {
     private const val MIN_SIGMA_VELOCITY = 5.0
     private const val INITIAL_POSITION_VARIANCE = 4.0
     private const val INITIAL_VELOCITY_VARIANCE = 25.0
+    private const val MIN_HEADING_SPEED_MPS = 0.5
     private const val ZERO_THRESHOLD = 1e-12
 
     /** A single accepted point for the Kalman model. */
@@ -69,54 +80,85 @@ object RouteCorrection {
     )
 
     /**
-     * Checks whether [candidate] can follow [lastAccepted] without breaking pedestrian physics.
-     * Used online by the workout session before a point reaches distance or storage.
+     * Checks whether [candidate] can follow [previous] (and [beforePrevious]) without a sharp
+     * jump in velocity. Used online by the workout session before a point reaches distance or
+     * storage.
      */
+    @Suppress("ReturnCount")
     fun isPlausible(
-        lastAccepted: RoutePoint?,
+        beforePrevious: RoutePoint?,
+        previous: RoutePoint?,
         candidate: RoutePoint,
         config: RouteCorrectionConfig = RouteCorrectionConfig(),
     ): Boolean {
         val validCoordinates = candidate.latitude.isFinite() && candidate.longitude.isFinite()
         val accuracyOk = candidate.accuracyMeters.toDouble() <= config.maxAccuracyMeters
-        val previous = lastAccepted
-        return validCoordinates &&
-            accuracyOk &&
-            (previous == null || isReachable(previous, candidate, config))
-    }
-
-    private fun isReachable(
-        previous: RoutePoint,
-        candidate: RoutePoint,
-        config: RouteCorrectionConfig,
-    ): Boolean {
-        val dtSeconds = (candidate.elapsedMs - previous.elapsedMs) / MILLIS_PER_SECOND
+        if (!validCoordinates || !accuracyOk) return false
+        if (previous == null) return true
+        // A missing-GPS gap is handled as a segment break, not as a kinematic jump.
+        if (RouteGeometry.isGap(previous, candidate)) return true
+        val dtSeconds = (candidate.elapsedMs - previous.elapsedMs) / 1000.0
         if (dtSeconds <= 0.0) return false
-        val distance =
-            MapProjection.distanceMeters(
-                previous.latitude,
-                previous.longitude,
-                candidate.latitude,
-                candidate.longitude,
-            )
-        val window = max(dtSeconds, config.minSpeedWindowSeconds)
-        return distance <= config.maxSpeedMps * window
+        val (east, north) = offsetMeters(previous, candidate)
+        val distance = sqrt(east * east + north * north)
+        if (beforePrevious == null) {
+            val window = max(dtSeconds, config.initialAccelerationWindowSeconds)
+            val speed = distance / max(dtSeconds, config.minSpeedWindowSeconds)
+            return speed / window <= config.maxAccelerationMps2
+        }
+        val dtPrevious = (previous.elapsedMs - beforePrevious.elapsedMs) / 1000.0
+        if (dtPrevious <= 0.0) return false
+        val (previousEast, previousNorth) = offsetMeters(beforePrevious, previous)
+        val previousWindow = max(dtPrevious, config.minSpeedWindowSeconds)
+        val currentWindow = max(dtSeconds, config.minSpeedWindowSeconds)
+        val vx1 = previousEast / previousWindow
+        val vy1 = previousNorth / previousWindow
+        val vx2 = east / currentWindow
+        val vy2 = north / currentWindow
+        val dvx = vx2 - vx1
+        val dvy = vy2 - vy1
+        val accelSeconds = max((dtPrevious + dtSeconds) / 2.0, config.minSpeedWindowSeconds)
+        val acceleration = sqrt(dvx * dvx + dvy * dvy) / accelSeconds
+        if (acceleration > config.maxAccelerationMps2) return false
+        val speed1 = sqrt(vx1 * vx1 + vy1 * vy1)
+        if (speed1 > MIN_HEADING_SPEED_MPS) {
+            val ux = vx1 / speed1
+            val uy = vy1 / speed1
+            val perpendicular = abs(dvx * -uy + dvy * ux)
+            if (perpendicular / accelSeconds > config.maxLateralAccelerationMps2) return false
+        }
+        return true
     }
 
-    /** Stateful online filter that keeps the last accepted point and applies [isPlausible]. */
+    private fun offsetMeters(
+        from: RoutePoint,
+        to: RoutePoint,
+    ): Pair<Double, Double> {
+        val north = (to.latitude - from.latitude) * METERS_PER_DEGREE_LAT
+        val east =
+            (to.longitude - from.longitude) *
+                METERS_PER_DEGREE_LON *
+                cos(Math.toRadians(from.latitude))
+        return east to north
+    }
+
+    /** Stateful online filter that keeps the last two accepted points and applies [isPlausible]. */
     class OnlineGate(
         private val config: RouteCorrectionConfig = RouteCorrectionConfig(),
     ) {
+        private var beforeLastAccepted: RoutePoint? = null
         private var lastAccepted: RoutePoint? = null
 
         /** Returns true when the point is plausible and becomes the new reference. */
         fun accept(point: RoutePoint): Boolean {
-            if (!isPlausible(lastAccepted, point, config)) return false
+            if (!isPlausible(beforeLastAccepted, lastAccepted, point, config)) return false
+            beforeLastAccepted = lastAccepted
             lastAccepted = point
             return true
         }
 
         fun reset() {
+            beforeLastAccepted = null
             lastAccepted = null
         }
     }
@@ -126,45 +168,54 @@ object RouteCorrection {
         route: List<RoutePoint>,
         config: RouteCorrectionConfig = RouteCorrectionConfig(),
     ): RouteCorrectionResult {
-        val accepted = mutableListOf<RoutePoint>()
         var rejectedAccuracy = 0
-        var rejectedSpeed = 0
+        val accurate = ArrayList<RoutePoint>(route.size)
         route.forEach { point ->
             when {
                 !point.latitude.isFinite() || !point.longitude.isFinite() -> rejectedAccuracy++
                 point.accuracyMeters.toDouble() > config.maxAccuracyMeters -> rejectedAccuracy++
-                !isPlausible(accepted.lastOrNull(), point, config) -> rejectedSpeed++
-                else -> accepted += point
+                else -> accurate += point
             }
         }
-        if (accepted.isEmpty()) {
-            return RouteCorrectionResult(
-                route = emptyList(),
-                inputPoints = route.size,
-                acceptedPoints = 0,
-                rejectedAccuracy = rejectedAccuracy,
-                rejectedSpeed = rejectedSpeed,
-                rejectedInnovation = 0,
-            )
+        var rejectedSpeed = 0
+        var acceptedPoints = 0
+        var rejectedInnovation = 0
+        val corrected = mutableListOf<RoutePoint>()
+        RouteGeometry.splitSegments(accurate).forEach { segment ->
+            val accepted = mutableListOf<RoutePoint>()
+            segment.forEach { point ->
+                val beforePrevious = accepted.getOrNull(accepted.size - 2)
+                val previous = accepted.lastOrNull()
+                if (!isPlausible(beforePrevious, previous, point, config)) {
+                    rejectedSpeed++
+                } else {
+                    accepted += point
+                }
+            }
+            acceptedPoints += accepted.size
+            when (accepted.size) {
+                0 -> {
+                    Unit
+                }
+
+                1 -> {
+                    corrected += accepted
+                }
+
+                else -> {
+                    val smoothed = smooth(accepted, config)
+                    rejectedInnovation += smoothed.rejectedInnovation
+                    corrected += smoothed.points
+                }
+            }
         }
-        if (accepted.size == 1) {
-            return RouteCorrectionResult(
-                route = accepted,
-                inputPoints = route.size,
-                acceptedPoints = 1,
-                rejectedAccuracy = rejectedAccuracy,
-                rejectedSpeed = rejectedSpeed,
-                rejectedInnovation = 0,
-            )
-        }
-        val smoothed = smooth(accepted, config)
         return RouteCorrectionResult(
-            route = smoothed.points,
+            route = corrected,
             inputPoints = route.size,
-            acceptedPoints = accepted.size,
+            acceptedPoints = acceptedPoints,
             rejectedAccuracy = rejectedAccuracy,
             rejectedSpeed = rejectedSpeed,
-            rejectedInnovation = smoothed.rejectedInnovation,
+            rejectedInnovation = rejectedInnovation,
         )
     }
 
@@ -210,6 +261,7 @@ object RouteCorrection {
                 doubleArrayOf(0.0, 0.0, 0.0, INITIAL_VELOCITY_VARIANCE),
             )
         var rejectedInnovation = 0
+        val acceptedByInnovation = BooleanArray(fixes.size)
         var previousMs = fixes.first().point.elapsedMs
         fixes.forEachIndexed { index, fix ->
             val dtSeconds = ((fix.point.elapsedMs - previousMs).coerceAtLeast(0L)) / MILLIS_PER_SECOND
@@ -228,9 +280,11 @@ object RouteCorrection {
             val updated = update(state, covariance, fix, config)
             if (updated == null) {
                 rejectedInnovation++
+                acceptedByInnovation[index] = false
                 history.filtered += state.copyOf()
                 history.filteredCov += copyMatrix(covariance)
             } else {
+                acceptedByInnovation[index] = true
                 state = updated.first
                 covariance = updated.second
                 history.filtered += state.copyOf()
@@ -240,14 +294,18 @@ object RouteCorrection {
         }
         val smoothedStates = smoothBackward(history)
         val points =
-            fixes.mapIndexed { index, fix ->
-                val smoothed = smoothedStates[index]
-                RoutePoint(
-                    latitude = origin.latitude + smoothed[1] / METERS_PER_DEGREE_LAT,
-                    longitude = origin.longitude + smoothed[0] / metersPerDegreeLon,
-                    elapsedMs = fix.point.elapsedMs,
-                    accuracyMeters = fix.point.accuracyMeters,
-                )
+            fixes.mapIndexedNotNull { index, fix ->
+                if (!acceptedByInnovation[index]) {
+                    null
+                } else {
+                    val smoothed = smoothedStates[index]
+                    RoutePoint(
+                        latitude = origin.latitude + smoothed[1] / METERS_PER_DEGREE_LAT,
+                        longitude = origin.longitude + smoothed[0] / metersPerDegreeLon,
+                        elapsedMs = fix.point.elapsedMs,
+                        accuracyMeters = fix.point.accuracyMeters,
+                    )
+                }
             }
         return SmoothResult(points, rejectedInnovation)
     }
@@ -457,28 +515,30 @@ object RouteCorrection {
         return Array(size) { row -> DoubleArray(size) { column -> augmented[row][size + column] } }
     }
 
-    /** Speed of a polyline in km/h; used by diagnostics and tests. */
+    /** Speed of a polyline in km/h; missing-GPS gap chords are ignored. */
     fun maxSpeedKmh(
         route: List<RoutePoint>,
         config: RouteCorrectionConfig = RouteCorrectionConfig(),
     ): Double {
         if (route.size < 2) return 0.0
         var maxSpeed = 0.0
-        for (index in 1 until route.size) {
-            val previous = route[index - 1]
-            val current = route[index]
-            val dtSeconds = (current.elapsedMs - previous.elapsedMs) / MILLIS_PER_SECOND
-            if (dtSeconds <= 0.0) continue
-            val distance =
-                MapProjection.distanceMeters(
-                    previous.latitude,
-                    previous.longitude,
-                    current.latitude,
-                    current.longitude,
-                )
-            val window = max(dtSeconds, config.minSpeedWindowSeconds)
-            val speed = distance / window * MPS_TO_KMH
-            if (speed > maxSpeed) maxSpeed = speed
+        RouteGeometry.splitSegments(route).forEach { segment ->
+            for (index in 1 until segment.size) {
+                val previous = segment[index - 1]
+                val current = segment[index]
+                val dtSeconds = (current.elapsedMs - previous.elapsedMs) / MILLIS_PER_SECOND
+                if (dtSeconds <= 0.0) continue
+                val distance =
+                    MapProjection.distanceMeters(
+                        previous.latitude,
+                        previous.longitude,
+                        current.latitude,
+                        current.longitude,
+                    )
+                val window = max(dtSeconds, config.minSpeedWindowSeconds)
+                val speed = distance / window * MPS_TO_KMH
+                if (speed > maxSpeed) maxSpeed = speed
+            }
         }
         return maxSpeed
     }

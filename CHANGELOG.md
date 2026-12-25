@@ -4,6 +4,42 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-26
+
+### Added
+
+- **Accelerometer motion recording during workouts**: optional 10 Hz recording (high-frequency
+  50 Hz mode in Settings) stores per-sample RMS, peak, peak count and lateral acceleration
+  aggregates in Room v7–v8 and JSON export. Motion validates GPS movement, flags ghost segments,
+  classifies the route transport (walking/running, bike, car) and feeds workout details.
+- **Automatic stops** with dwell time in workout details, on the route map and in GPX/KML
+  waypoints; stages and stops are stored in Room and JSON export.
+- **Route transport classification** shown in history and details, including when GPS is jammed.
+- **Workout reminders**: a pause suggestion after a long rest and a warning when motion
+  continues while steps do not arrive (suppressed in transport).
+- **Workout chart cursor and zoom**: tap or drag horizontally for a point readout (time,
+  distance, speed), −/+ buttons zoom the shared time axis down to a five-minute window; chart
+  drags pan/scrub without turning the workout page.
+- **Workout settings group** in Settings → Workout → Motion and reminders: record accelerometer,
+  high-frequency mode (disabled while recording is off) and workout reminders.
+- **Block help button** restyled from a bare "?" into a quiet tonal help icon button (32 dp
+  visual, 48 dp touch target); block help texts updated.
+
+### Changed
+
+- Free-workout manual splits are called **Stages**; automatic dwell periods are **Stops**; Laps
+  mode keeps **Laps** and lap wording.
+- Workout details show stops, transport type and accelerometer motion summary/validation.
+- README, privacy/protocol docs, Data Safety, store listings and screenshots updated.
+
+### Fixed
+
+- Horizontal swipes on the workout chart no longer switch to the previous/next session.
+- RuStore publishing failed on CI with `CERTIFICATE_VERIFY_FAILED` because
+  `public-api-m.rustore.ru` chains to the Russian Trusted Root CA, which is missing from the
+  certifi bundle; `tools/rustore_publish.py` now verifies TLS against certifi plus the bundled
+  official Russian Trusted Root CA (verification stays enabled).
+
 ## [1.6.4] - 2026-12-19
 
 ### Added

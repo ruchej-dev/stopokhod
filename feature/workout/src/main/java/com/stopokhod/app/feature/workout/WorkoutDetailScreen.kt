@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -39,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,10 +52,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -75,6 +83,7 @@ import com.stopokhod.app.core.designsystem.formatShortDateTime
 import com.stopokhod.app.core.designsystem.theme.Spacing
 import com.stopokhod.app.core.designsystem.titleRes
 import com.stopokhod.app.core.model.DistanceUnit
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.WorkoutKind
 import java.util.Locale
 import kotlin.math.abs
@@ -87,6 +96,35 @@ private const val SWIPE_OUT_MS = 180
 private const val SWIPE_IN_MS = 220
 private const val HINT_MIN_PROGRESS = 0.02f
 private const val HINT_FADE_RANGE = 0.25f
+
+/** Remembers the chart bounds so horizontal drags starting on the chart never page through sessions. */
+private class ChartDragGuard {
+    private var chartBounds: Rect? = null
+    private var listCoordinates: LayoutCoordinates? = null
+    var startedInChart: Boolean = false
+        private set
+
+    fun onListPlaced(coordinates: LayoutCoordinates) {
+        listCoordinates = coordinates
+    }
+
+    fun onChartPlaced(coordinates: LayoutCoordinates) {
+        chartBounds = coordinates.boundsInRoot()
+    }
+
+    fun clearChart() {
+        chartBounds = null
+    }
+
+    fun onDragStarted(position: Offset) {
+        val root = listCoordinates?.let { it.localToRoot(position) }
+        startedInChart = root != null && chartBounds?.contains(root) == true
+    }
+
+    fun reset() {
+        startedInChart = false
+    }
+}
 
 /** Follow-finger horizontal swipe state that slides the current page out and the next one in. */
 private class DetailSwipeState {
@@ -220,7 +258,7 @@ private fun RevealHint(
 }
 
 /** Saved workout: summary numbers, distance/speed chart and the lap list. */
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 @Composable
 fun WorkoutDetailScreen(
     detail: WorkoutDetailUi,
@@ -254,7 +292,11 @@ fun WorkoutDetailScreen(
     val currentOnNext by rememberUpdatedState(onNext)
     val density = LocalDensity.current
     val commitVelocity = with(density) { SWIPE_COMMIT_VELOCITY_DP.dp.toPx() }
-    val dragState = rememberDraggableState { delta -> swipeState.onDrag(delta, currentDetail) }
+    val dragGuard = remember { ChartDragGuard() }
+    val dragState =
+        rememberDraggableState { delta ->
+            if (!dragGuard.startedInChart) swipeState.onDrag(delta, currentDetail)
+        }
     LaunchedEffect(detail.id) { swipeState.onDetailChanged() }
     val listState = rememberLazyListState()
     LaunchedEffect(detail.id) { listState.scrollToItem(0) }
@@ -292,18 +334,24 @@ fun WorkoutDetailScreen(
                             Modifier
                                 .fillMaxSize()
                                 .testTag("workout_detail")
+                                .onGloballyPositioned { dragGuard.onListPlaced(it) }
                                 .draggable(
                                     state = dragState,
                                     orientation = Orientation.Horizontal,
                                     enabled = detail.hasPrevious || detail.hasNext,
+                                    onDragStarted = { position -> dragGuard.onDragStarted(position) },
                                     onDragStopped = { velocity ->
-                                        swipeState.settle(
-                                            detail = currentDetail,
-                                            velocity = velocity,
-                                            commitVelocityPx = commitVelocity,
-                                            onPrevious = { currentOnPrevious() },
-                                            onNext = { currentOnNext() },
-                                        )
+                                        if (dragGuard.startedInChart) {
+                                            dragGuard.reset()
+                                        } else {
+                                            swipeState.settle(
+                                                detail = currentDetail,
+                                                velocity = velocity,
+                                                commitVelocityPx = commitVelocity,
+                                                onPrevious = { currentOnPrevious() },
+                                                onNext = { currentOnNext() },
+                                            )
+                                        }
                                     },
                                 ).semantics {
                                     customActions =
@@ -369,15 +417,47 @@ fun WorkoutDetailScreen(
                                 )
                             }
                         }
+                        if (detail.stops.isNotEmpty()) {
+                            item(key = "stops_header") {
+                                Text(
+                                    text = stringResource(R.string.workout_stops_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag("workout_stops"),
+                                )
+                            }
+                            items(
+                                items = detail.stops,
+                                key = { "stop_${it.index}" },
+                                contentType = { "workout_stop" },
+                            ) { stop ->
+                                WorkoutStopRow(stop = stop, distanceUnit = distanceUnit)
+                            }
+                        }
+                        if (summary.motionValidated || summary.motionAverageMps2 > 0f || summary.hasRoute) {
+                            item(key = "motion") {
+                                MotionSummaryCard(summary = summary, locale = locale, distanceUnit = distanceUnit)
+                            }
+                        }
                         item(key = "chart") {
-                            SectionCard(title = stringResource(R.string.workout_chart_title)) {
+                            DisposableEffect(Unit) { onDispose { dragGuard.clearChart() } }
+                            SectionCard(
+                                title = stringResource(R.string.workout_chart_title),
+                                modifier = Modifier.onGloballyPositioned { dragGuard.onChartPlaced(it) },
+                            ) {
                                 WorkoutChart(detail.chart, speedUnit = speedUnit, distanceUnit = distanceUnit)
                             }
                         }
                         if (detail.laps.isNotEmpty()) {
                             item(key = "laps_header") {
                                 Text(
-                                    text = stringResource(R.string.workout_laps_title),
+                                    text =
+                                        stringResource(
+                                            if (summary.kind == WorkoutKind.FREE) {
+                                                R.string.workout_stages_title
+                                            } else {
+                                                R.string.workout_laps_title
+                                            },
+                                        ),
                                     style = MaterialTheme.typography.titleSmall,
                                     modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag("workout_laps"),
                                 )
@@ -387,7 +467,12 @@ fun WorkoutDetailScreen(
                                 key = { it.index },
                                 contentType = { "workout_lap" },
                             ) { lap ->
-                                LapCardRow(lap = lap, speedUnit = speedUnit, distanceUnit = distanceUnit)
+                                LapCardRow(
+                                    lap = lap,
+                                    speedUnit = speedUnit,
+                                    distanceUnit = distanceUnit,
+                                    kind = summary.kind,
+                                )
                             }
                         }
                     }
@@ -558,6 +643,7 @@ private fun DetailSummaryCard(
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun DetailMetaRows(
     summary: WorkoutSummaryUi,
@@ -588,6 +674,141 @@ private fun DetailMetaRows(
                 formatInt(summary.steps, locale),
             ),
     )
+    if (summary.hasRoute || summary.transport != RouteTransport.UNKNOWN) {
+        InfoRow(
+            title = stringResource(R.string.workout_transport_label),
+            value = transportText(summary.transport),
+        )
+    }
+    if (summary.vehicleSuspected || summary.transport == RouteTransport.CAR) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.testTag("workout_detail_vehicle"),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_vehicle),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.workout_vehicle_suspected),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else if (summary.transport == RouteTransport.BIKE) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.testTag("workout_detail_bicycle"),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_route_bicycle),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.workout_transport_bike),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun transportText(transport: RouteTransport): String =
+    stringResource(
+        when (transport) {
+            RouteTransport.WALK -> R.string.workout_transport_walk
+            RouteTransport.BIKE -> R.string.workout_transport_bike
+            RouteTransport.CAR -> R.string.workout_transport_car
+            RouteTransport.UNKNOWN -> R.string.workout_transport_unknown
+        },
+    )
+
+@Composable
+private fun WorkoutStopRow(
+    stop: WorkoutStopUi,
+    distanceUnit: DistanceUnit,
+) {
+    val locale = currentLocale()
+    SectionCard(modifier = Modifier.testTag("workout_stop_${stop.index}")) {
+        InfoRow(
+            title = stringResource(R.string.workout_stop_summary, formatDuration(stop.durationMs)),
+            value =
+                stringResource(
+                    R.string.workout_route_summary_pair,
+                    pluralStringResource(
+                        DesignR.plurals.steps_count,
+                        stop.steps,
+                        formatInt(stop.steps, locale),
+                    ),
+                    formatDistance(stop.distanceMeters, distanceUnit, locale),
+                ),
+        )
+    }
+}
+
+@Composable
+private fun MotionSummaryCard(
+    summary: WorkoutSummaryUi,
+    locale: Locale,
+    distanceUnit: DistanceUnit,
+) {
+    SectionCard(
+        title = stringResource(R.string.workout_motion_title),
+        modifier = Modifier.testTag("workout_motion"),
+    ) {
+        if (!summary.motionValidated && summary.motionAverageMps2 <= 0f && summary.motionPeakMps2 <= 0f) {
+            Text(
+                text = stringResource(R.string.workout_motion_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("workout_motion_unavailable"),
+            )
+        } else {
+            InfoRow(
+                title = stringResource(R.string.workout_motion_average),
+                value = formatDecimal(summary.motionAverageMps2, locale, decimals = 2),
+            )
+            InfoRow(
+                title = stringResource(R.string.workout_motion_peak),
+                value = formatDecimal(summary.motionPeakMps2, locale, decimals = 2),
+            )
+            InfoRow(
+                title = stringResource(R.string.workout_motion_peaks),
+                value = formatInt(summary.motionPeakCount, locale),
+            )
+            if (summary.motionLateralPeakMps2 > 0f) {
+                InfoRow(
+                    title = stringResource(R.string.workout_motion_lateral),
+                    value = formatDecimal(summary.motionLateralPeakMps2, locale, decimals = 2),
+                )
+            }
+            if (summary.motionValidated) {
+                InfoRow(
+                    title = stringResource(R.string.workout_gps_motion_confirmed_title),
+                    value = formatDistance(summary.motionConfirmedDistanceMeters, distanceUnit, locale),
+                )
+                if (summary.motionUnconfirmedDistanceMeters > 0f) {
+                    InfoRow(
+                        title = stringResource(R.string.workout_gps_motion_unconfirmed_title),
+                        value = formatDistance(summary.motionUnconfirmedDistanceMeters, distanceUnit, locale),
+                    )
+                }
+                if (summary.motionConfirmedGapMs > 0L) {
+                    InfoRow(
+                        title = stringResource(R.string.workout_gps_gap_confirmed_title),
+                        value = formatDuration(summary.motionConfirmedGapMs),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -680,12 +901,23 @@ private fun DetailResultRows(
     if (summary.lapsCount > 0 || summary.goalLaps != null) {
         val completedLaps =
             pluralStringResource(
-                R.plurals.workout_laps_count,
+                if (summary.kind == WorkoutKind.FREE) {
+                    R.plurals.workout_stages_count
+                } else {
+                    R.plurals.workout_laps_count
+                },
                 summary.lapsCount,
                 formatInt(summary.lapsCount, locale),
             )
         InfoRow(
-            title = stringResource(R.string.workout_metric_laps),
+            title =
+                stringResource(
+                    if (summary.kind == WorkoutKind.FREE) {
+                        R.string.workout_metric_stages
+                    } else {
+                        R.string.workout_metric_laps
+                    },
+                ),
             value =
                 if (summary.goalLaps != null) {
                     stringResource(

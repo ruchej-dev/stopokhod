@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.cos
 
 /** GPS route correction: accuracy/speed gates, Kalman/RTS smoothing and speed sanity. */
@@ -83,6 +84,163 @@ class RouteCorrectionTest {
                 )
             }
         assertTrue("Smoothing shifted the path by $maxShift m", maxShift < 3.0)
+    }
+
+    @Test
+    fun `a car route at highway speed is preserved`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val metersPerDegreeLon = 111_320.0 * cos(Math.toRadians(startLat))
+        val speedMps = 25.0 // 90 km/h
+        val route =
+            (0..60).map { index ->
+                val metersNorth = index * speedMps * 2.0 // one fix every 2 s
+                val metersEast = index * 6.0
+                RoutePoint(
+                    latitude = startLat + metersNorth / metersPerDegreeLat,
+                    longitude = startLon + metersEast / metersPerDegreeLon,
+                    elapsedMs = index * 2_000L,
+                    accuracyMeters = 3f,
+                )
+            }
+
+        val result = RouteCorrection.correct(route)
+
+        assertEquals(route.size, result.route.size)
+        assertEquals(0, result.rejectedSpeed)
+        assertEquals(0, result.rejectedInnovation)
+        val speedKmh = RouteCorrection.maxSpeedKmh(result.route)
+        assertTrue("Expected highway speed, was $speedKmh km/h", speedKmh in 85.0..95.0)
+
+        val gate = RouteCorrection.OnlineGate()
+        assertTrue(route.all(gate::accept))
+    }
+
+    @Test
+    fun `a car route with acceleration, a turn and a stop is preserved`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val metersPerDegreeLon = 111_320.0 * cos(Math.toRadians(startLat))
+        var north = 0.0
+        var east = 0.0
+        var headingRad = 0.0 // north
+        val route = mutableListOf<RoutePoint>()
+        for (index in 0..100) {
+            val t = index * 2.0
+            // Accelerate to 25 m/s (90 km/h), cruise, then brake to a stop.
+            val speed =
+                when {
+                    t < 10.0 -> 2.5 * t
+                    t < 60.0 -> 25.0
+                    t < 70.0 -> 25.0 - 2.5 * (t - 60.0)
+                    else -> 0.0
+                }
+            if (index > 0) {
+                if (t in 20.0..32.0) headingRad += Math.toRadians(90.0) / 6.0
+                val step = speed * 2.0
+                north += step * Math.cos(headingRad)
+                east += step * Math.sin(headingRad)
+            }
+            route +=
+                RoutePoint(
+                    latitude = startLat + north / metersPerDegreeLat,
+                    longitude = startLon + east / metersPerDegreeLon,
+                    elapsedMs = index * 2_000L,
+                    accuracyMeters = 3f,
+                )
+        }
+
+        val result = RouteCorrection.correct(route)
+
+        assertEquals(0, result.rejectedSpeed)
+        assertTrue(
+            "Innovation gate dropped ${result.rejectedInnovation} points of a car route",
+            result.rejectedInnovation <= 2,
+        )
+        assertTrue(
+            "Expected most of the car route, got ${result.route.size} of ${route.size}",
+            result.route.size >= route.size - 2,
+        )
+        val length = MapProjection.routeLengthMeters(result.route)
+        val expected = MapProjection.routeLengthMeters(route)
+        assertTrue(
+            "Smoothed length $length m differed from $expected m",
+            abs(length - expected) / expected < 0.03f,
+        )
+    }
+
+    @Test
+    fun `a very fast straight car route is preserved without a speed cap`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val metersPerDegreeLon = 111_320.0 * cos(Math.toRadians(startLat))
+        val speedMps = 44.44 // 160 km/h
+        val route =
+            (0..40).map { index ->
+                RoutePoint(
+                    latitude = startLat + index * speedMps * 2.0 / metersPerDegreeLat,
+                    longitude = startLon + index * 1.0 / metersPerDegreeLon,
+                    elapsedMs = index * 2_000L,
+                    accuracyMeters = 3f,
+                )
+            }
+
+        val result = RouteCorrection.correct(route)
+
+        assertEquals(route.size, result.route.size)
+        assertEquals(0, result.rejectedSpeed)
+        val speedKmh = RouteCorrection.maxSpeedKmh(result.route)
+        assertTrue("Expected ~160 km/h, was $speedKmh km/h", speedKmh in 150.0..170.0)
+    }
+
+    @Test
+    fun `a sharp sideways jump at vehicle speed is rejected`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val metersPerDegreeLon = 111_320.0 * cos(Math.toRadians(startLat))
+        val speedMps = 25.0 // 90 km/h
+        val route =
+            (0..20)
+                .map { index ->
+                    RoutePoint(
+                        latitude = startLat + index * speedMps * 2.0 / metersPerDegreeLat,
+                        longitude = startLon,
+                        elapsedMs = index * 2_000L,
+                        accuracyMeters = 3f,
+                    )
+                }.toMutableList()
+        route[10] =
+            route[10].copy(longitude = route[10].longitude + 40.0 / metersPerDegreeLon)
+
+        val result = RouteCorrection.correct(route)
+
+        assertEquals(route.size - 1, result.route.size)
+        assertEquals(1, result.rejectedSpeed)
+    }
+
+    @Test
+    fun `missing GPS gap is not counted as route length`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val route =
+            listOf(
+                RoutePoint(startLat, startLon, 0L, 3f),
+                RoutePoint(startLat + 100.0 / metersPerDegreeLat, startLon, 2_000L, 3f),
+                RoutePoint(startLat + 16_000.0 / metersPerDegreeLat, startLon, 1_465_000L, 3f),
+                RoutePoint(startLat + 16_100.0 / metersPerDegreeLat, startLon, 1_467_000L, 3f),
+            )
+
+        val corrected = RouteCorrection.correct(route).route
+        val segments = RouteGeometry.splitSegments(corrected)
+
+        assertEquals(2, segments.size)
+        assertEquals(200.0f, MapProjection.routeLengthMeters(corrected), 25f)
+        assertEquals(1_463_000L, RouteGeometry.gapDurationMs(corrected))
     }
 
     @Test

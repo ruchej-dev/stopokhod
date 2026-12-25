@@ -30,6 +30,8 @@ import com.stopokhod.app.core.model.RouteGpx
 import com.stopokhod.app.core.model.RouteKml
 import com.stopokhod.app.core.model.RoutePoint
 import com.stopokhod.app.core.model.RoutePointPayload
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.Sensitivity
 import com.stopokhod.app.core.model.SettingsPayload
 import com.stopokhod.app.core.model.StepDay
@@ -44,11 +46,14 @@ import com.stopokhod.app.core.model.Weight
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutLap
 import com.stopokhod.app.core.model.WorkoutLapPayload
+import com.stopokhod.app.core.model.WorkoutMotionPayload
+import com.stopokhod.app.core.model.WorkoutMotionSummary
 import com.stopokhod.app.core.model.WorkoutPayload
 import com.stopokhod.app.core.model.WorkoutPlanSpec
 import com.stopokhod.app.core.model.WorkoutSample
 import com.stopokhod.app.core.model.WorkoutSamplePayload
 import com.stopokhod.app.core.model.WorkoutSession
+import com.stopokhod.app.core.model.WorkoutStopPayload
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -119,6 +124,7 @@ interface DataManagement {
         name: String,
         route: List<RoutePoint>,
         startedAtEpochMs: Long,
+        stops: List<RouteStop> = emptyList(),
     ): Result<Unit>
 
     /** Writes a recorded route as a named KML line string into the document URI the user picked. */
@@ -127,6 +133,7 @@ interface DataManagement {
         name: String,
         route: List<RoutePoint>,
         startedAtEpochMs: Long,
+        stops: List<RouteStop> = emptyList(),
     ): Result<Unit> = Result.failure(UnsupportedOperationException("Not implemented"))
 
     /** Suggested file name for the complete JSON export. */
@@ -176,7 +183,7 @@ interface DataManagement {
  * Everything runs off the main thread; failures are logged in English and returned as [Result]
  * so the settings screen can show them instead of silently pretending the action succeeded.
  */
-@Suppress("TooGenericExceptionCaught", "TooManyFunctions")
+@Suppress("TooGenericExceptionCaught", "TooManyFunctions", "LargeClass")
 internal class RoomDataManagement(
     private val dao: StepDayDao,
     private val steps: StepRepository,
@@ -258,10 +265,11 @@ internal class RoomDataManagement(
         name: String,
         route: List<RoutePoint>,
         startedAtEpochMs: Long,
+        stops: List<RouteStop>,
     ): Result<Unit> =
         try {
             withContext(ioDispatcher) {
-                val gpx = RouteGpx.format(route, name, startedAtEpochMs)
+                val gpx = RouteGpx.format(route, name, startedAtEpochMs, stops)
                 val stream =
                     contentResolver.openOutputStream(documentUri.toUri(), "wt")
                         ?: throw IOException("Cannot open the selected document for writing")
@@ -459,6 +467,7 @@ internal class RoomDataManagement(
                             name = "Stopokhod ${session.id}",
                             startedAtEpochMs = session.startedAtEpochMs,
                             route = route,
+                            stops = session.stops,
                         )
                     }
                 }
@@ -482,10 +491,11 @@ internal class RoomDataManagement(
         name: String,
         route: List<RoutePoint>,
         startedAtEpochMs: Long,
+        stops: List<RouteStop>,
     ): Result<Unit> =
         try {
             withContext(ioDispatcher) {
-                val kml = RouteKml.format(route, name, startedAtEpochMs)
+                val kml = RouteKml.format(route, name, startedAtEpochMs, stops)
                 val stream =
                     contentResolver.openOutputStream(documentUri.toUri(), "wt")
                         ?: throw IOException("Cannot open the selected document for writing")
@@ -607,8 +617,12 @@ internal class RoomDataManagement(
             workoutGoalLaps = workoutGoalLaps,
             workoutRecordRoute = workoutRecordRoute,
             workoutUseGpsDistance = workoutUseGpsDistance,
+            recordAccelerometer = recordAccelerometer,
+            workoutRemindersEnabled = workoutRemindersEnabled,
+            highFrequencyMotionEnabled = highFrequencyMotionEnabled,
         )
 
+    @Suppress("LongMethod")
     private fun WorkoutSession.toPayload(includeRoutes: Boolean = true): WorkoutPayload {
         val correction = if (includeRoutes && route.size > 1) RouteCorrection.correct(route) else null
         return WorkoutPayload(
@@ -627,6 +641,35 @@ internal class RoomDataManagement(
             lapLengthMeters = lapLengthMeters,
             goalLaps = goalLaps,
             usesGpsDistance = usesGpsDistance,
+            stops =
+                stops.map {
+                    WorkoutStopPayload(
+                        startElapsedMs = it.startElapsedMs,
+                        endElapsedMs = it.endElapsedMs,
+                        durationMs = it.durationMs,
+                        steps = it.steps,
+                        distanceMeters = it.distanceMeters,
+                        latitude = it.latitude,
+                        longitude = it.longitude,
+                        radiusMeters = it.radiusMeters,
+                    )
+                },
+            routeTransport = routeTransport.name,
+            routeTransportConfidence = routeTransportConfidence,
+            motion =
+                WorkoutMotionSummary.of(samples).let { summary ->
+                    WorkoutMotionPayload(
+                        averageMps2 = summary.averageMps2,
+                        peakMps2 = summary.peakMps2,
+                        peakCount = summary.peakCount,
+                        lateralPeakMps2 = summary.lateralPeakMps2,
+                        validated = motionValidated,
+                        confirmedDistanceMeters = motionConfirmedDistanceMeters,
+                        unconfirmedDistanceMeters = motionUnconfirmedDistanceMeters,
+                        confirmedGapMs = motionGapConfirmedMs,
+                        unconfirmedGapMs = motionGapUnconfirmedMs,
+                    )
+                },
             laps =
                 laps.map {
                     WorkoutLapPayload(
@@ -644,6 +687,11 @@ internal class RoomDataManagement(
                         distanceMeters = it.distanceMeters,
                         speedKmh = it.speedKmh,
                         steps = it.steps,
+                        motionMps2 = it.motionMps2,
+                        peakMotionMps2 = it.peakMotionMps2,
+                        motionPeakCount = it.motionPeakCount,
+                        lateralPeakMps2 = it.lateralPeakMps2,
+                        motionSampleCount = it.motionSampleCount,
                     )
                 },
             route = if (includeRoutes) route.map { it.toPayload() } else emptyList(),
@@ -685,8 +733,12 @@ internal class RoomDataManagement(
             workoutGoalLaps = workoutGoalLaps,
             workoutRecordRoute = workoutRecordRoute,
             workoutUseGpsDistance = workoutUseGpsDistance,
+            recordAccelerometer = recordAccelerometer,
+            workoutRemindersEnabled = workoutRemindersEnabled,
+            highFrequencyMotionEnabled = highFrequencyMotionEnabled,
         )
 
+    @Suppress("LongMethod")
     private fun WorkoutPayload.toDomain(): WorkoutSession =
         WorkoutSession(
             id = 0,
@@ -711,6 +763,8 @@ internal class RoomDataManagement(
                         longitude = it.longitude,
                         elapsedMs = it.elapsedMs,
                         accuracyMeters = it.accuracyMeters,
+                        motionConfirmed = it.motionConfirmed,
+                        motionConfidence = it.motionConfidence,
                     )
                 },
             laps =
@@ -730,8 +784,33 @@ internal class RoomDataManagement(
                         distanceMeters = it.distanceMeters,
                         speedKmh = it.speedKmh,
                         steps = it.steps,
+                        motionMps2 = it.motionMps2,
+                        peakMotionMps2 = it.peakMotionMps2,
+                        motionPeakCount = it.motionPeakCount,
+                        lateralPeakMps2 = it.lateralPeakMps2,
+                        motionSampleCount = it.motionSampleCount,
                     )
                 },
+            stops =
+                stops.map {
+                    RouteStop(
+                        startElapsedMs = it.startElapsedMs,
+                        endElapsedMs = it.endElapsedMs,
+                        durationMs = it.durationMs,
+                        steps = it.steps,
+                        distanceMeters = it.distanceMeters,
+                        latitude = it.latitude,
+                        longitude = it.longitude,
+                        radiusMeters = it.radiusMeters,
+                    )
+                },
+            routeTransport = RouteTransport.entries.firstOrNull { it.name == routeTransport } ?: RouteTransport.UNKNOWN,
+            routeTransportConfidence = routeTransportConfidence ?: 0f,
+            motionValidated = motion?.validated ?: false,
+            motionConfirmedDistanceMeters = motion?.confirmedDistanceMeters ?: 0f,
+            motionUnconfirmedDistanceMeters = motion?.unconfirmedDistanceMeters ?: 0f,
+            motionGapConfirmedMs = motion?.confirmedGapMs ?: 0L,
+            motionGapUnconfirmedMs = motion?.unconfirmedGapMs ?: 0L,
         )
 
     private fun DateRange.epochBounds(): Pair<Long, Long> {
@@ -759,6 +838,8 @@ internal class RoomDataManagement(
             longitude = longitude,
             elapsedMs = elapsedMs,
             accuracyMeters = accuracyMeters,
+            motionConfirmed = motionConfirmed,
+            motionConfidence = motionConfidence,
         )
 
     private companion object {

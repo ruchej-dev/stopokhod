@@ -361,6 +361,7 @@ class DataDeletionViewModelTest {
             name: String,
             route: List<RoutePoint>,
             startedAtEpochMs: Long,
+            stops: List<com.stopokhod.app.core.model.RouteStop>,
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun deleteAllData(): Result<Unit> {

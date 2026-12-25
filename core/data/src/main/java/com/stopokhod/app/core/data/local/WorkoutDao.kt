@@ -21,6 +21,9 @@ internal interface WorkoutDao {
     @Insert
     suspend fun insertTrackPoints(points: List<WorkoutTrackPointEntity>)
 
+    @Insert
+    suspend fun insertStops(stops: List<WorkoutStopEntity>)
+
     @Transaction
     @Query("SELECT * FROM workout_session WHERE deleted_at_ms IS NULL ORDER BY started_at_ms DESC")
     fun observeSessions(): Flow<List<WorkoutSessionWithDetails>>
@@ -110,6 +113,12 @@ internal interface WorkoutDao {
     )
     suspend fun purgeLaps(cutoffMs: Long)
 
+    @Query(
+        "DELETE FROM workout_stop WHERE session_id IN " +
+            "(SELECT id FROM workout_session WHERE deleted_at_ms IS NOT NULL AND deleted_at_ms <= :cutoffMs)",
+    )
+    suspend fun purgeStops(cutoffMs: Long)
+
     @Query("DELETE FROM workout_session WHERE deleted_at_ms IS NOT NULL AND deleted_at_ms <= :cutoffMs")
     suspend fun purgeSessions(cutoffMs: Long): Int
 
@@ -140,6 +149,15 @@ internal interface WorkoutDao {
         toMs: Long,
     )
 
+    @Query(
+        "DELETE FROM workout_stop WHERE session_id IN " +
+            "(SELECT id FROM workout_session WHERE started_at_ms BETWEEN :fromMs AND :toMs)",
+    )
+    suspend fun deleteStopsInRange(
+        fromMs: Long,
+        toMs: Long,
+    )
+
     @Query("DELETE FROM workout_session WHERE started_at_ms BETWEEN :fromMs AND :toMs")
     suspend fun deleteSessionsInRange(
         fromMs: Long,
@@ -154,6 +172,9 @@ internal interface WorkoutDao {
 
     @Query("DELETE FROM workout_lap")
     suspend fun deleteLaps()
+
+    @Query("DELETE FROM workout_stop")
+    suspend fun deleteStops()
 
     @Query("DELETE FROM workout_session")
     suspend fun deleteSessions()

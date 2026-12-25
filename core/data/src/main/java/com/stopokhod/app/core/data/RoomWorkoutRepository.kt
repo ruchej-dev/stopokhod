@@ -77,6 +77,9 @@ class RoomWorkoutRepository
                         dao.insertTrackPoints(
                             session.route.mapIndexed { index, point -> point.toEntity(sessionId, index) },
                         )
+                        dao.insertStops(
+                            session.stops.mapIndexed { index, stop -> stop.toEntity(sessionId, index) },
+                        )
                         sessionId
                     }
                 Result.success(id)
@@ -136,6 +139,7 @@ class RoomWorkoutRepository
                         dao.deleteTrackPointsInRange(fromEpochMs, toEpochMs)
                         dao.deleteSamplesInRange(fromEpochMs, toEpochMs)
                         dao.deleteLapsInRange(fromEpochMs, toEpochMs)
+                        dao.deleteStopsInRange(fromEpochMs, toEpochMs)
                         dao.deleteSessionsInRange(fromEpochMs, toEpochMs)
                     }
                 Result.success(deleted)
@@ -251,6 +255,7 @@ class RoomWorkoutRepository
                     dao.deleteTrackPoints()
                     dao.deleteSamples()
                     dao.deleteLaps()
+                    dao.deleteStops()
                     dao.deleteSessions()
                 }
                 Result.success(Unit)
@@ -265,6 +270,7 @@ class RoomWorkoutRepository
             dao.purgeTrackPoints(cutoffMs)
             dao.purgeSamples(cutoffMs)
             dao.purgeLaps(cutoffMs)
+            dao.purgeStops(cutoffMs)
             return dao.purgeSessions(cutoffMs)
         }
 

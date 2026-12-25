@@ -14,13 +14,15 @@ object RouteGpx {
         route: List<RoutePoint>,
         name: String,
         startedAtEpochMs: Long,
-    ): String = formatMultiple(listOf(Track(name, startedAtEpochMs, route)))
+        stops: List<RouteStop> = emptyList(),
+    ): String = formatMultiple(listOf(Track(name, startedAtEpochMs, route, stops)))
 
     /** One named track in a multi-track GPX file. */
     data class Track(
         val name: String,
         val startedAtEpochMs: Long,
         val route: List<RoutePoint>,
+        val stops: List<RouteStop> = emptyList(),
     )
 
     /** Serializes several routes as separate `<trk>` elements of one GPX 1.1 file. */
@@ -29,18 +31,34 @@ object RouteGpx {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
             appendLine("""<gpx version="1.1" creator="Stopokhod" xmlns="http://www.topografix.com/GPX/1/1">""")
             appendLine("  <metadata><name>$DEFAULT_NAME</name></metadata>")
+            tracks.forEachIndexed { trackIndex, track ->
+                track.stops.forEachIndexed { stopIndex, stop ->
+                    val time = Instant.ofEpochMilli(track.startedAtEpochMs + stop.startElapsedMs).toString()
+                    val minutes = (stop.durationMs / MILLIS_PER_MINUTE).coerceAtLeast(1L)
+                    appendLine("""  <wpt lat="${stop.latitude}" lon="${stop.longitude}">""")
+                    appendLine("    <name>Stop ${trackIndex + 1}.${stopIndex + 1}</name>")
+                    appendLine("    <desc>Stop $minutes min</desc>")
+                    appendLine("    <time>$time</time>")
+                    appendLine("  </wpt>")
+                }
+            }
             tracks.forEach { track ->
                 val trackName = escape(track.name.trim().ifEmpty { DEFAULT_NAME })
-                val points =
-                    track.route.joinToString(separator = "\n") { point ->
-                        val time = Instant.ofEpochMilli(track.startedAtEpochMs + point.elapsedMs).toString()
-                        """      <trkpt lat="${point.latitude}" lon="${point.longitude}"><time>$time</time></trkpt>"""
-                    }
                 appendLine("  <trk>")
                 appendLine("    <name>$trackName</name>")
-                appendLine("    <trkseg>")
-                if (points.isNotEmpty()) appendLine(points)
-                appendLine("    </trkseg>")
+                RouteGeometry
+                    .splitSegments(track.route)
+                    .filter { it.isNotEmpty() }
+                    .forEach { segment ->
+                        val points =
+                            segment.joinToString(separator = "\n") { point ->
+                                val time = Instant.ofEpochMilli(track.startedAtEpochMs + point.elapsedMs).toString()
+                                """      <trkpt lat="${point.latitude}" lon="${point.longitude}"><time>$time</time></trkpt>"""
+                            }
+                        appendLine("    <trkseg>")
+                        appendLine(points)
+                        appendLine("    </trkseg>")
+                    }
                 appendLine("  </trk>")
             }
             appendLine("</gpx>")
@@ -70,4 +88,6 @@ object RouteGpx {
             .replace("'", "&apos;")
 
     private const val MAX_SLUG_LENGTH = 48
+
+    private const val MILLIS_PER_MINUTE = 60_000L
 }

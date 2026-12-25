@@ -43,6 +43,12 @@ data class UserSettings(
     val healthConnectEnabled: Boolean = false,
     /** Rejects GPS jumps and smooths recorded routes; enabled by default. */
     val routeCorrectionEnabled: Boolean = true,
+    /** Records accelerometer motion per chart sample during workouts; enabled by default. */
+    val recordAccelerometer: Boolean = true,
+    /** Offers a pause after a long rest and warns about a silent step sensor; enabled by default. */
+    val workoutRemindersEnabled: Boolean = true,
+    /** Samples the accelerometer at 50 Hz instead of 10 Hz during workouts; off by default. */
+    val highFrequencyMotionEnabled: Boolean = false,
     /** Days a deleted workout stays in the trash before it is purged; capped at 7 days. */
     val trashRetentionDays: Int = TrashSpec.DEFAULT_RETENTION_DAYS,
     /** Last corrected lap length of a circle, pre-filled into the Laps workout plan. */

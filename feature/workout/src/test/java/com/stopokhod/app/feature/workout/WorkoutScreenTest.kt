@@ -21,8 +21,11 @@ import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import com.stopokhod.app.core.designsystem.theme.StopokhodTheme
 import com.stopokhod.app.core.model.DistanceUnit
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.StepSourceType
 import com.stopokhod.app.core.model.TrackingFailure
+import com.stopokhod.app.core.model.WorkoutAdvisory
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutLap
 import com.stopokhod.app.core.model.WorkoutSample
@@ -156,6 +159,22 @@ class WorkoutScreenTest {
         rule.onNodeWithTag("workout_history_delete_1").assertDoesNotExist()
         rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
         rule.onNodeWithTag("workout_history_1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a vehicle-suspected history card shows the car icon`() {
+        val base = sampleSession(1).toHistoryUi()
+        setState(
+            WorkoutUiState(
+                history =
+                    persistentListOf(
+                        base.copy(summary = base.summary.copy(vehicleSuspected = true)),
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
+        rule.onNodeWithTag("workout_history_vehicle_1", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -546,12 +565,109 @@ class WorkoutScreenTest {
     }
 
     @Test
-    fun `an empty chart shows the placeholder`() {
+    fun `free workouts call manual marks stages while laps keep laps`() {
+        setState(WorkoutUiState(active = active(paused = false, kind = WorkoutKind.FREE)))
+
+        rule.onNodeWithTag("workout_current_lap").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.workout_current_stage, 2)).assertIsDisplayed()
+        rule.onNodeWithTag("workout_lap_button").assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.workout_stage_button)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a long rest advisory offers pause and reaches the callback`() {
+        setState(
+            WorkoutUiState(
+                active =
+                    active(paused = false, kind = WorkoutKind.FREE).copy(
+                        advisory = WorkoutAdvisory.REST_OFFER_PAUSE,
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_advisory_rest").assertIsDisplayed()
+        rule.onNodeWithTag("workout_advisory_pause").performClick()
+        assertEquals(1, paused)
+    }
+
+    @Test
+    fun `silent step sensor advisory is shown without a pause button`() {
+        setState(
+            WorkoutUiState(
+                active =
+                    active(paused = false, kind = WorkoutKind.FREE).copy(
+                        advisory = WorkoutAdvisory.STEP_SENSOR_SILENT,
+                    ),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_advisory_sensor").assertIsDisplayed()
+        rule.onNodeWithTag("workout_advisory_pause").assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.workout_sensor_silent_warning)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `history shows the bicycle icon for a bike route`() {
+        val base = sampleSession(1).toHistoryUi()
+        setState(
+            WorkoutUiState(
+                history = persistentListOf(base.copy(summary = base.summary.copy(transport = RouteTransport.BIKE))),
+            ),
+        )
+
+        rule.onNodeWithTag("workout_screen").performScrollToNode(hasTestTag("workout_history_1"))
+        rule.onNodeWithTag("workout_history_bicycle_1", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `detail shows stops motion aggregates and transport`() {
+        val session =
+            sampleSession(1).copy(
+                routeTransport = RouteTransport.BIKE,
+                routeTransportConfidence = 0.8f,
+                motionValidated = true,
+                motionConfirmedDistanceMeters = 500f,
+                motionUnconfirmedDistanceMeters = 25f,
+                samples =
+                    listOf(
+                        WorkoutSample(
+                            elapsedMs = 5_000L,
+                            distanceMeters = 10f,
+                            speedKmh = 5f,
+                            steps = 10,
+                            motionMps2 = 1.1f,
+                            peakMotionMps2 = 2.5f,
+                            motionPeakCount = 4,
+                            lateralPeakMps2 = 0.7f,
+                            motionSampleCount = 50,
+                        ),
+                    ),
+                stops =
+                    listOf(
+                        RouteStop(
+                            startElapsedMs = 10_000L,
+                            endElapsedMs = 190_000L,
+                            durationMs = 180_000L,
+                            steps = 120,
+                            distanceMeters = 60f,
+                            latitude = 55.75,
+                            longitude = 37.60,
+                            radiusMeters = 50f,
+                        ),
+                    ),
+            )
         rule.setContent {
-            StopokhodTheme { WorkoutChart(WorkoutChartUi()) }
+            StopokhodTheme {
+                WorkoutDetailScreen(detail = session.toDetailUi(), onBack = {})
+            }
         }
 
-        rule.onNodeWithTag("workout_chart_empty").assertIsDisplayed()
+        rule.onNodeWithTag("workout_detail").performScrollToNode(hasTestTag("workout_stops"))
+        rule.onNodeWithTag("workout_stops").assertIsDisplayed()
+        rule.onNodeWithTag("workout_stop_1").assertExists()
+        rule.onNodeWithTag("workout_detail").performScrollToNode(hasTestTag("workout_motion"))
+        rule.onNodeWithTag("workout_motion").assertIsDisplayed()
+        rule.onNodeWithTag("workout_detail_bicycle").assertExists()
     }
 
     private fun active(

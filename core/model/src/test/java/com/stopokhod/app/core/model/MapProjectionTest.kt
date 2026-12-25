@@ -162,6 +162,34 @@ class MapProjectionTest {
     }
 
     @Test
+    fun `gap between points is excluded from route length and starts a new map segment`() {
+        val startLat = 50.6610
+        val route =
+            listOf(
+                RoutePoint(startLat, 36.1830, 0L, 3f),
+                RoutePoint(startLat + 0.0009, 36.1830, 2_000L, 3f),
+                RoutePoint(startLat + 0.15, 36.1830, 1_465_000L, 3f),
+                RoutePoint(startLat + 0.151, 36.1830, 1_467_000L, 3f),
+            )
+
+        val segments = RouteGeometry.splitSegments(route)
+        val length = MapProjection.routeLengthMeters(route)
+        val viewport =
+            MapProjection.viewport(
+                camera = MapProjection.fitRoute(route, widthPx = 600, heightPx = 800),
+                route = route,
+                widthPx = 600,
+                heightPx = 800,
+            )
+
+        assertEquals(2, segments.size)
+        assertEquals(211f, length, 15f)
+        assertTrue(RouteGeometry.gapDurationMs(route) == 1_463_000L)
+        assertTrue(viewport.routePoints[2].startsNewSegment)
+        assertTrue(!viewport.routePoints[1].startsNewSegment)
+    }
+
+    @Test
     fun `route thumbnail is empty for degenerate and short routes`() {
         assertTrue(MapProjection.routeThumbnail(emptyList()).isEmpty())
         assertTrue(MapProjection.routeThumbnail(listOf(RoutePoint(50.65, 36.18, 0L))).isEmpty())

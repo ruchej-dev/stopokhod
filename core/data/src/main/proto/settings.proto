@@ -106,6 +106,17 @@ message Settings {
 
   // True when the GPS distance/speed switch was enabled in the last Free workout plan.
   bool workout_use_gps_distance = 26;
+
+  // Inverted flag: accelerometer motion recording is enabled by default, so proto3's scalar
+  // default false must mean "enabled" for existing installs. True disables recording.
+  bool accelerometer_recording_disabled = 27;
+
+  // Inverted flag: rest/sensor mismatch reminders are enabled by default. True disables them.
+  bool workout_reminders_disabled = 28;
+
+  // True when the accelerometer samples at 50 Hz during workouts instead of 10 Hz (R8.5).
+  // Off by default because high-frequency sampling uses noticeably more battery.
+  bool accelerometer_high_frequency_enabled = 29;
 }
 
 // Enum values are explicit so that renaming or reordering the Kotlin enum cannot alter the

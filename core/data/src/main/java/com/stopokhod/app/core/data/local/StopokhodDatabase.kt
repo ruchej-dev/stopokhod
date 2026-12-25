@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
         WorkoutLapEntity::class,
         WorkoutSampleEntity::class,
         WorkoutTrackPointEntity::class,
+        WorkoutStopEntity::class,
     ],
     version = StopokhodDatabase.VERSION,
     exportSchema = true,
@@ -23,7 +24,7 @@ internal abstract class StopokhodDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 
     companion object {
-        const val VERSION = 6
+        const val VERSION = 8
         const val NAME = "stopokhod.db"
     }
 }

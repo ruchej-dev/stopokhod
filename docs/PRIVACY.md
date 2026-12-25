@@ -10,8 +10,10 @@ provider selected in Settings → Map; everything else stays on the device.
 | Data | Where | Why |
 |---|---|---|
 | Daily step counts (last 365 days) | Room database (`steps_day`) | Today screen, weekly and monthly report |
-| Workout sessions (start/end, steps, distance, speed, laps, chart samples, optional user-given name, trash timestamp while deleted) | Room database (`workout_session`, `workout_lap`, `workout_sample`) | Workout tab history, trash and export; stays on the device |
-| Workout route points (latitude, longitude, elapsed time, accuracy), only when the user enables route recording | Room database (`workout_track_point`) | Show the route on the map; stays on the device |
+| Workout sessions (start/end, steps, distance, speed, laps, chart samples, optional user-given name, trash timestamp while deleted, inferred transport type, motion validation statistics) | Room database (`workout_session`, `workout_lap`, `workout_sample`) | Workout tab history, trash and export; stays on the device |
+| Accelerometer aggregates per 5-second chart sample (RMS, peak, peak count, lateral peak), only while the user records accelerometer motion during a workout | Room database (`workout_sample`) | GPS validation, transport detection and workout details; the raw accelerometer stream is never stored; stays on the device |
+| Workout route points (latitude, longitude, elapsed time, accuracy, optional accelerometer motion confirmation flag and confidence), only when the user enables route recording | Room database (`workout_track_point`) | Show the route on the map; stays on the device |
+| Automatic stops (time range, duration, steps/distance inside, center coordinate, radius) and stop markers | Room database (`workout_stop`) | Workout details, map, GPX/KML export; stays on the device |
 | Cached map tiles (images only) | App-private cache directory `files/map-tiles` | Offline route map; cleared by "Delete all data" |
 | Profile (goal, weight, step length, sensitivity) and Settings (icon, language, tracking pause) | Proto DataStore (`settings.pb`) | Behaviour of the app |
 | Launcher icon choice | Proto DataStore + `PackageManager` aliases | Restore the chosen icon after an update |
@@ -99,6 +101,10 @@ the Health Connect permissions for steps (`android.permission.health.READ_STEPS`
 - `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — optional workout route recording (and GPS
   distance/speed in a free workout), requested only when the user enables the route switch; the
   app works without it;
+- no additional sensor permission is needed for `TYPE_ACCELEROMETER`; accelerometer motion is
+  used only during an active workout when **Record accelerometer** is enabled (10 Hz by default,
+  50 Hz only when the user explicitly enables **High-frequency accelerometer**) and stays on the
+  device;
 - `FOREGROUND_SERVICE_LOCATION` — foreground service type `location` while a workout records the
   route.
 - `android.permission.health.READ_STEPS` / `android.permission.health.WRITE_STEPS` — optional
@@ -125,10 +131,12 @@ database (`stopokhod.db`, including recorded route points when present) and the 
 
 **Settings → Data** has one **Export data** form where the user chooses all time or a date
 range and ticks settings, step history, workouts and routes; it writes a single versioned JSON
-file (settings, steps, workout sessions with laps, chart samples, raw and corrected routes and
+file (settings, steps, workout sessions with laps, chart samples, accelerometer aggregates,
+automatic stops, transport type, raw and corrected routes, motion confirmation flags and
 correction stats — see `docs/PROTOCOL.md`). **Import data (JSON)** validates a previously
 exported JSON backup and shows a preview before anything is changed. A single recorded route
-can be saved as GPX or KML from the map screen. The app writes only to the document the user
+can be saved as GPX or KML from the map screen, including automatic stops as waypoints. Raw
+accelerometer samples are never stored or exported. The app writes only to the document the user
 selects; it has no storage permissions.
 
 Workout deletion is a soft delete: **Settings → Delete data** keeps deleted sessions in the
@@ -140,9 +148,9 @@ trash entries and the documented 365-day step-history cap.
 **Settings → Delete data → Delete all data** (with a confirmation dialog) removes:
 
 - the step history database (`steps_day` and `meta` tables);
-- the workout history (sessions, laps, chart samples, recorded route points and the trash),
-  the cached map tiles, settings (including the remembered workout plan), the launcher icon
-  choice, diagnostics and legacy files.
+- the workout history (sessions, laps, chart samples, recorded route points, automatic stops
+  and the trash), the cached map tiles, settings (including the remembered workout plan and
+  accelerometer settings), the launcher icon choice, diagnostics and legacy files.
 
 No step history or settings are shared with anyone and there is no server that receives them;
 the only outbound request is the GitHub update check described above. Uninstalling the app also

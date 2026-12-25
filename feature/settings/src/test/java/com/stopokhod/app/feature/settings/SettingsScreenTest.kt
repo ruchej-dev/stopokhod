@@ -58,6 +58,9 @@ class SettingsScreenTest {
     private var routeExports = 0
     private var sensitivityValue: Int? = null
     private var issuesOpened = 0
+    private var recordAccelerometer: Boolean? = null
+    private var highFrequencyMotion: Boolean? = null
+    private var workoutReminders: Boolean? = null
 
     private fun setState(state: SettingsUiState) {
         rule.setContent {
@@ -84,6 +87,9 @@ class SettingsScreenTest {
                     onExportDataJson = { dataJsonExports++ },
                     onExportAllRoutes = { routeExports++ },
                     onSensitivityChange = { sensitivityValue = it },
+                    onRecordAccelerometerChange = { recordAccelerometer = it },
+                    onHighFrequencyMotionEnabledChange = { highFrequencyMotion = it },
+                    onWorkoutRemindersEnabledChange = { workoutReminders = it },
                     onOpenIssues = { issuesOpened++ },
                 )
             }
@@ -97,6 +103,7 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings_screen").assertIsDisplayed()
         rule.onNodeWithTag("settings_language").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_icon_${AppIcon.DEFAULT.name}").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("settings_workout").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_data").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_map").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("settings_diagnostics").performScrollTo().assertIsDisplayed()
@@ -142,6 +149,29 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings_map_GOOGLE_MAPS").assertIsDisplayed().performClick()
 
         assertEquals(MapProvider.GOOGLE_MAPS, selectedMapProvider)
+    }
+
+    @Test
+    fun `accelerometer recording is visible without expanding the map section`() {
+        setState(SettingsUiState())
+
+        rule
+            .onNodeWithTag("settings_accelerometer")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(false, recordAccelerometer)
+        rule.onNodeWithTag("settings_accelerometer_high_freq").performScrollTo().performClick()
+        assertEquals(true, highFrequencyMotion)
+        rule.onNodeWithTag("settings_workout_reminders").performScrollTo().performClick()
+        assertEquals(false, workoutReminders)
+    }
+
+    @Test
+    fun `high frequency is disabled while accelerometer recording is off`() {
+        setState(SettingsUiState(recordAccelerometer = false))
+
+        rule.onNodeWithTag("settings_accelerometer_high_freq").performScrollTo().assertIsNotEnabled()
     }
 
     @Test

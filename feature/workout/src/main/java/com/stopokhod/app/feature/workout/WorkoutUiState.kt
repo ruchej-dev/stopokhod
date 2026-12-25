@@ -5,12 +5,21 @@ import com.stopokhod.app.core.model.DistanceUnit
 import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.MapProjection
 import com.stopokhod.app.core.model.RouteCorrection
+import com.stopokhod.app.core.model.RouteGeometry
+import com.stopokhod.app.core.model.RouteMotionValidation
 import com.stopokhod.app.core.model.RoutePoint
+import com.stopokhod.app.core.model.RouteStop
+import com.stopokhod.app.core.model.RouteTransport
 import com.stopokhod.app.core.model.StepLength
 import com.stopokhod.app.core.model.StepSourceType
+import com.stopokhod.app.core.model.StopDetector
 import com.stopokhod.app.core.model.TrackingFailure
+import com.stopokhod.app.core.model.TransportClassifier
+import com.stopokhod.app.core.model.TransportVerdict
+import com.stopokhod.app.core.model.WorkoutAdvisory
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutLap
+import com.stopokhod.app.core.model.WorkoutMotionSummary
 import com.stopokhod.app.core.model.WorkoutPlanSpec
 import com.stopokhod.app.core.model.WorkoutSample
 import com.stopokhod.app.core.model.WorkoutSession
@@ -83,6 +92,21 @@ data class WorkoutSummaryUi(
     val hasRoute: Boolean = false,
     val routeLengthKm: Float = 0f,
     val routeLengthMeters: Float = routeLengthKm * METERS_PER_KM,
+    /** True when the route speed or motion suggests a vehicle rather than walking or cycling. */
+    val vehicleSuspected: Boolean = false,
+    /** Transport inferred from steps, motion and speed, independent of workout kind (R8.2). */
+    val transport: RouteTransport = RouteTransport.UNKNOWN,
+    val transportConfidence: Float = 0f,
+    /** Accelerometer validation of GPS movement and motion aggregates (R8.1, R8.5). */
+    val motionValidated: Boolean = false,
+    val motionAverageMps2: Float = 0f,
+    val motionPeakMps2: Float = 0f,
+    val motionPeakCount: Int = 0,
+    val motionLateralPeakMps2: Float = 0f,
+    val motionConfirmedDistanceMeters: Float = 0f,
+    val motionUnconfirmedDistanceMeters: Float = 0f,
+    val motionConfirmedGapMs: Long = 0L,
+    val motionUnconfirmedGapMs: Long = 0L,
 )
 
 @Immutable
@@ -98,11 +122,24 @@ data class HistoryWorkoutUi(
 )
 
 @Immutable
+data class WorkoutStopUi(
+    val index: Int,
+    val startElapsedMs: Long,
+    val durationMs: Long,
+    val steps: Int,
+    val distanceMeters: Float,
+    val latitude: Double,
+    val longitude: Double,
+    val radiusMeters: Float,
+)
+
+@Immutable
 data class WorkoutDetailUi(
     val id: Long,
     val summary: WorkoutSummaryUi,
     val laps: ImmutableList<WorkoutLapUi>,
     val chart: WorkoutChartUi,
+    val stops: ImmutableList<WorkoutStopUi> = persistentListOf(),
     val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,
 )
@@ -149,6 +186,7 @@ data class ActiveWorkoutUi(
     val goalReached: Boolean,
     val stepLengthCm: Float,
     val source: StepSourceType,
+    val advisory: WorkoutAdvisory? = null,
 )
 
 /** State of the standalone GPS lap measurement, or null when no measurement is shown. */
@@ -250,6 +288,7 @@ internal fun WorkoutState.Active.toUi(lapsUi: ImmutableList<WorkoutLapUi>): Acti
         goalReached = goalReached,
         stepLengthCm = stepLengthCm,
         source = source,
+        advisory = advisory,
     )
 
 /**
@@ -277,13 +316,32 @@ internal class ActiveLapUiCache {
 internal fun WorkoutSession.toSummaryUi(routeCorrectionEnabled: Boolean = true): WorkoutSummaryUi =
     toSummaryUi(cleanedRoute(routeCorrectionEnabled), routeCorrectionEnabled)
 
+@Suppress("CyclomaticComplexMethod", "LongMethod")
 private fun WorkoutSession.toSummaryUi(
     cleanedRoute: List<RoutePoint>,
     routeCorrectionEnabled: Boolean,
 ): WorkoutSummaryUi {
     val usesCleanedGps = routeCorrectionEnabled && usesGpsDistance && cleanedRoute.size > 1
-    val cleanedDistanceMeters =
+    val analyzed = if (route.size > 1) RouteMotionValidation.analyze(route, samples) else null
+    val validated = motionValidated || analyzed?.validated == true
+    val confirmedDistance =
+        if (motionValidated) motionConfirmedDistanceMeters else analyzed?.confirmedDistanceMeters ?: 0f
+    val unconfirmedDistance =
+        if (motionValidated) motionUnconfirmedDistanceMeters else analyzed?.unconfirmedDistanceMeters ?: 0f
+    val confirmedGapMs = if (motionValidated) motionGapConfirmedMs else analyzed?.confirmedGapMs ?: 0L
+    val unconfirmedGapMs = if (motionValidated) motionGapUnconfirmedMs else analyzed?.unconfirmedGapMs ?: 0L
+    val rawCleanedDistance =
         if (usesCleanedGps) MapProjection.routeLengthMeters(cleanedRoute) else distanceMeters
+    // Ghost GPS movement (GPS moving while the accelerometer shows rest) is not reliable distance.
+    val totalMotionDistance = confirmedDistance + unconfirmedDistance
+    val ghostMovement = usesCleanedGps && validated && unconfirmedDistance > 0f
+    val reliableFactor =
+        if (ghostMovement && totalMotionDistance > 0f) {
+            confirmedDistance / totalMotionDistance
+        } else {
+            1f
+        }
+    val cleanedDistanceMeters = rawCleanedDistance * reliableFactor
     val cleanedAverageSpeed =
         if (usesCleanedGps && activeDurationMs > 0L) {
             cleanedDistanceMeters / (activeDurationMs / 1000f) * 3.6f
@@ -296,6 +354,15 @@ private fun WorkoutSession.toSummaryUi(
         } else {
             maxSpeedKmh
         }
+    val routeLengthMeters = MapProjection.routeLengthMeters(cleanedRoute)
+    val motionSummary = WorkoutMotionSummary.of(samples)
+    val storedVerdict =
+        if (routeTransport != RouteTransport.UNKNOWN) {
+            TransportVerdict(routeTransport, routeTransportConfidence)
+        } else {
+            TransportClassifier.classify(TransportClassifier.featuresOf(copy(route = cleanedRoute)))
+        }
+    val transport = storedVerdict.transport
     return WorkoutSummaryUi(
         name = name,
         startedAtEpochMs = startedAtEpochMs,
@@ -314,14 +381,31 @@ private fun WorkoutSession.toSummaryUi(
         goalLaps = goalLaps,
         usesGpsDistance = usesGpsDistance,
         hasRoute = cleanedRoute.size > 1,
-        routeLengthKm = MapProjection.routeLengthMeters(cleanedRoute) / METERS_PER_KM,
-        routeLengthMeters = MapProjection.routeLengthMeters(cleanedRoute),
+        routeLengthKm = routeLengthMeters / METERS_PER_KM,
+        routeLengthMeters = routeLengthMeters,
+        vehicleSuspected =
+            transport == RouteTransport.CAR ||
+                (cleanedRoute.size > 1 && cleanedMaxSpeed >= VEHICLE_SUSPECT_SPEED_KMH),
+        transport = transport,
+        transportConfidence = storedVerdict.confidence,
+        motionValidated = validated,
+        motionAverageMps2 = motionSummary.averageMps2,
+        motionPeakMps2 = motionSummary.peakMps2,
+        motionPeakCount = motionSummary.peakCount,
+        motionLateralPeakMps2 = motionSummary.lateralPeakMps2,
+        motionConfirmedDistanceMeters = confirmedDistance,
+        motionUnconfirmedDistanceMeters = unconfirmedDistance,
+        motionConfirmedGapMs = confirmedGapMs,
+        motionUnconfirmedGapMs = unconfirmedGapMs,
     )
 }
 
 internal fun WorkoutSession.toHistoryUi(routeCorrectionEnabled: Boolean = true): HistoryWorkoutUi {
     val cleanedRoute = cleanedRoute(routeCorrectionEnabled)
-    val previewPoints = MapProjection.routeThumbnail(cleanedRoute).map { MapPointUi(it.x, it.y) }
+    val previewPoints =
+        MapProjection.routeThumbnail(cleanedRoute).map {
+            MapPointUi(x = it.x, y = it.y, startsNewSegment = it.startsNewSegment)
+        }
     return HistoryWorkoutUi(
         id = id,
         summary = toSummaryUi(cleanedRoute, routeCorrectionEnabled),
@@ -337,12 +421,76 @@ internal fun WorkoutSession.toDetailUi(routeCorrectionEnabled: Boolean = true): 
         } else {
             samples
         }
+    val detailStops =
+        if (stops.isNotEmpty()) {
+            stops
+        } else if (route.size > 1) {
+            StopDetector.detect(route, samples)
+        } else {
+            emptyList()
+        }
     return WorkoutDetailUi(
         id = id,
         summary = toSummaryUi(cleanedRoute, routeCorrectionEnabled),
-        laps = laps.map { it.toUi() }.toImmutableList(),
+        laps = recomputedGpsLaps(cleanedRoute).map { it.toUi() }.toImmutableList(),
         chart = buildChart(cleanedSamples, stepLengthCm, laps.map { it.durationMs }),
+        stops = detailStops.mapIndexed { index, stop -> stop.toUi(index + 1) }.toImmutableList(),
     )
+}
+
+internal fun RouteStop.toUi(index: Int): WorkoutStopUi =
+    WorkoutStopUi(
+        index = index,
+        startElapsedMs = startElapsedMs,
+        durationMs = durationMs,
+        steps = steps,
+        distanceMeters = distanceMeters,
+        latitude = latitude,
+        longitude = longitude,
+        radiusMeters = radiusMeters,
+    )
+
+/**
+ * Recomputes GPS-distance lap values from the corrected route so historical sessions recorded
+ * while the old speed gate rejected car fixes no longer show zero distance/speed for a lap.
+ */
+private fun WorkoutSession.recomputedGpsLaps(route: List<RoutePoint>): List<WorkoutLap> {
+    if (!usesGpsDistance || route.size < 2 || laps.isEmpty()) return laps
+    val cumulative = DoubleArray(route.size)
+    for (index in 1 until route.size) {
+        cumulative[index] = cumulative[index - 1] + RouteGeometry.stepMeters(route[index - 1], route[index])
+    }
+
+    fun distanceAt(elapsedMs: Long): Double {
+        if (elapsedMs <= route.first().elapsedMs) return 0.0
+        if (elapsedMs >= route.last().elapsedMs) return cumulative.last()
+        for (index in 1 until route.size) {
+            if (elapsedMs <= route[index].elapsedMs) {
+                val span = (route[index].elapsedMs - route[index - 1].elapsedMs).coerceAtLeast(1L)
+                val fraction = (elapsedMs - route[index - 1].elapsedMs).toDouble() / span
+                return cumulative[index - 1] + (cumulative[index] - cumulative[index - 1]) * fraction
+            }
+        }
+        return cumulative.last()
+    }
+    var previousElapsedMs = 0L
+    var previousDistance = 0.0
+    return laps.map { lap ->
+        val endElapsedMs = previousElapsedMs + lap.durationMs
+        val endDistance = distanceAt(endElapsedMs)
+        val distance = (endDistance - previousDistance).coerceAtLeast(0.0).toFloat()
+        previousElapsedMs = endElapsedMs
+        previousDistance = endDistance
+        lap.copy(
+            distanceMeters = distance,
+            averageSpeedKmh =
+                if (lap.durationMs > 0L) {
+                    distance / (lap.durationMs / 1000f) * 3.6f
+                } else {
+                    0f
+                },
+        )
+    }
 }
 
 private fun WorkoutSession.cleanedRoute(routeCorrectionEnabled: Boolean): List<RoutePoint> =
@@ -356,14 +504,7 @@ private fun resampleGpsSamples(
     if (samples.isEmpty() || route.size < 2) return samples
     val cumulative = DoubleArray(route.size)
     for (index in 1 until route.size) {
-        cumulative[index] =
-            cumulative[index - 1] +
-            MapProjection.distanceMeters(
-                route[index - 1].latitude,
-                route[index - 1].longitude,
-                route[index].latitude,
-                route[index].longitude,
-            )
+        cumulative[index] = cumulative[index - 1] + RouteGeometry.stepMeters(route[index - 1], route[index])
     }
     return samples.map { sample ->
         sample.copy(
@@ -488,6 +629,7 @@ internal fun speedKmhToSpm(
     }
 
 private const val METERS_PER_KM = 1000f
+private const val VEHICLE_SUSPECT_SPEED_KMH = 45f
 private const val MINUTES_PER_HOUR = 60f
 private const val CENTIMETERS_PER_METER = 100f
 private const val MILLIS_PER_MINUTE = 60_000L

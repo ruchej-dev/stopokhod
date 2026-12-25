@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.stopokhod.app.feature.workout
 
 import android.content.res.Configuration
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -55,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -203,6 +207,60 @@ fun RouteMapScreen(
                     state = state,
                     onClick = actions.onToggleOriginalRoute,
                 )
+            }
+        }
+        if (state.gapDurationMs > 0L) {
+            Text(
+                text = stringResource(R.string.route_map_gap_notice, formatDuration(state.gapDurationMs)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp).testTag("route_map_gap_notice"),
+            )
+        }
+        if (state.motionValidated) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.workout_gps_motion_confirmed,
+                        formatDistance(state.motionConfirmedDistanceMeters, state.distanceUnit, locale),
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp).testTag("route_map_motion_confirmed"),
+            )
+            if (state.motionUnconfirmedDistanceMeters > 0f) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.workout_gps_motion_unconfirmed,
+                            formatDistance(state.motionUnconfirmedDistanceMeters, state.distanceUnit, locale),
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 20.dp, vertical = 2.dp)
+                            .testTag("route_map_motion_unconfirmed"),
+                )
+            }
+        }
+        if (state.stops.isNotEmpty()) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                state.stops.forEach { stop ->
+                    Text(
+                        text = stringResource(R.string.workout_stop_summary, formatDuration(stop.durationMs)),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("route_map_stop_${stop.index}"),
+                    )
+                }
             }
         }
         if (state.laps.size > 1) {
@@ -410,6 +468,30 @@ private fun BoxScope.MapNotices(
             modifier = Modifier.align(Alignment.Center),
         )
     }
+    if (state.loadingTiles && !state.missingApiKey) {
+        Row(
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .testTag("route_map_loading"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+            )
+            Text(
+                text = stringResource(R.string.route_map_loading),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
     if (state.offline) {
         MapNoticeCard(
             text = stringResource(R.string.route_map_offline),
@@ -449,15 +531,7 @@ private fun MapOriginalToggle(
 }
 
 @Composable
-internal fun lapPalette(): List<Color> =
-    listOf(
-        MaterialTheme.colorScheme.primary,
-        MaterialTheme.colorScheme.tertiary,
-        MaterialTheme.colorScheme.secondary,
-        MaterialTheme.extendedColors.chartDistance,
-        MaterialTheme.extendedColors.chartSpeed,
-        MaterialTheme.colorScheme.error,
-    )
+internal fun lapPalette(): List<Color> = LAP_COLORS.map { it }
 
 @Composable
 internal fun LapLegendRow(
@@ -480,7 +554,18 @@ internal fun LapLegendRow(
             FilterChip(
                 selected = visible,
                 onClick = { onToggleLap(lap.index) },
-                label = { Text(stringResource(R.string.route_map_lap_label, lap.index)) },
+                label = {
+                    Text(
+                        stringResource(
+                            if (state.usesStages) {
+                                R.string.route_map_stage_label
+                            } else {
+                                R.string.route_map_lap_label
+                            },
+                            lap.index,
+                        ),
+                    )
+                },
                 leadingIcon = {
                     Box(
                         modifier =
@@ -496,7 +581,6 @@ internal fun LapLegendRow(
     }
 }
 
-@Suppress("LongMethod")
 @Composable
 private fun MapCanvas(
     state: RouteMapUiState,
@@ -505,12 +589,13 @@ private fun MapCanvas(
     val palette = lapPalette()
     val routeColor =
         if (state.showOriginalRoute) {
-            MaterialTheme.colorScheme.error
+            ORIGINAL_ROUTE_COLOR
         } else {
             MaterialTheme.colorScheme.primary
         }
     val startColor = MaterialTheme.extendedColors.markerStart
     val finishColor = MaterialTheme.extendedColors.markerFinish
+    val unconfirmedColor = MaterialTheme.colorScheme.error
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
         state.tiles.forEach { tile ->
             val bitmap = tile.bitmap ?: return@forEach
@@ -531,30 +616,26 @@ private fun MapCanvas(
         val points = state.routePoints
         if (points.size >= 2) {
             if (state.laps.size > 1 && !state.showOriginalRoute) {
-                for (index in 1 until points.size) {
-                    val current = points[index]
-                    val previous = points[index - 1]
-                    if (current.lapIndex in state.hiddenLaps || previous.lapIndex in state.hiddenLaps) continue
-                    val color = palette[Math.floorMod(current.lapIndex - 1, palette.size)]
-                    drawLine(
-                        color = color,
-                        start = Offset(previous.x * size.width, previous.y * size.height),
-                        end = Offset(current.x * size.width, current.y * size.height),
-                        strokeWidth = 4.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
+                drawLapSegments(state, points, palette)
             } else {
-                val path = Path()
-                points.forEachIndexed { index, point ->
-                    val x = point.x * size.width
-                    val y = point.y * size.height
-                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                drawPath(
-                    path = path,
+                drawRoutePath(
+                    points = points,
                     color = routeColor,
-                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    haloColor = if (state.showOriginalRoute) Color(0xAA000000) else null,
+                )
+                drawUnconfirmedMotion(points, unconfirmedColor)
+            }
+            state.stops.forEach { stop ->
+                val center = Offset(stop.x * size.width, stop.y * size.height)
+                drawCircle(
+                    color = startColor.copy(alpha = 0.22f),
+                    radius = 12.dp.toPx(),
+                    center = center,
+                )
+                drawCircle(
+                    color = startColor,
+                    radius = 4.dp.toPx(),
+                    center = center,
                 )
             }
             val first = points.first()
@@ -563,6 +644,76 @@ private fun MapCanvas(
             drawCircle(finishColor, radius = 7.dp.toPx(), center = Offset(last.x * size.width, last.y * size.height))
         }
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawUnconfirmedMotion(
+    points: List<MapPointUi>,
+    color: Color,
+) {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
+    for (index in 1 until points.size) {
+        val previous = points[index - 1]
+        val current = points[index]
+        if (!current.startsNewSegment && current.motionConfirmed == false) {
+            drawLine(
+                color = color,
+                start = Offset(previous.x * size.width, previous.y * size.height),
+                end = Offset(current.x * size.width, current.y * size.height),
+                strokeWidth = 4.dp.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect = dash,
+            )
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLapSegments(
+    state: RouteMapUiState,
+    points: List<MapPointUi>,
+    palette: List<Color>,
+) {
+    for (index in 1 until points.size) {
+        val current = points[index]
+        val previous = points[index - 1]
+        val hidden = current.lapIndex in state.hiddenLaps || previous.lapIndex in state.hiddenLaps
+        if (current.startsNewSegment || hidden) {
+            // A GPS gap or hidden lap has no line between the two points.
+        } else {
+            val color = palette[Math.floorMod(current.lapIndex - 1, palette.size)]
+            drawLine(
+                color = color,
+                start = Offset(previous.x * size.width, previous.y * size.height),
+                end = Offset(current.x * size.width, current.y * size.height),
+                strokeWidth = 4.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRoutePath(
+    points: List<MapPointUi>,
+    color: Color,
+    haloColor: Color? = null,
+) {
+    val path = Path()
+    points.forEachIndexed { index, point ->
+        val x = point.x * size.width
+        val y = point.y * size.height
+        if (index == 0 || point.startsNewSegment) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    if (haloColor != null) {
+        drawPath(
+            path = path,
+            color = haloColor,
+            style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
 }
 
 @Composable
@@ -746,6 +897,20 @@ private fun attributionText(provider: MapProvider): String =
             stringResource(R.string.route_map_attribution_google)
         }
     }
+
+/** Slightly red colour so the original (raw) track stands out on both light and dark maps. */
+private val ORIGINAL_ROUTE_COLOR = Color(0xFFE53935)
+
+/** High-contrast lap colours visible on light OSM tiles and dark basemaps; no pink/magenta. */
+private val LAP_COLORS =
+    listOf(
+        Color(0xFFEF6C00),
+        Color(0xFF1E88E5),
+        Color(0xFF43A047),
+        Color(0xFF7B1FA2),
+        Color(0xFF00ACC1),
+        Color(0xFFD32F2F),
+    )
 
 /** Edge states of the route map for previews and design review (docs/AGENTS.md §4 rule 20). */
 class RouteMapStateProvider : androidx.compose.ui.tooling.preview.PreviewParameterProvider<RouteMapUiState> {

@@ -51,6 +51,18 @@ interface SettingsRepository {
     val routeCorrectionEnabled: StateFlow<Boolean>
         get() = DEFAULT_ROUTE_CORRECTION_ENABLED
 
+    /** True while accelerometer motion recording is enabled for workouts (default). */
+    val recordAccelerometer: StateFlow<Boolean>
+        get() = DEFAULT_ACCELEROMETER_RECORDING
+
+    /** True while rest/sensor-mismatch workout reminders are enabled (default). */
+    val workoutRemindersEnabled: StateFlow<Boolean>
+        get() = DEFAULT_WORKOUT_REMINDERS
+
+    /** True when the accelerometer samples at 50 Hz during workouts (default off). */
+    val highFrequencyMotionEnabled: StateFlow<Boolean>
+        get() = DEFAULT_HIGH_FREQUENCY_MOTION
+
     /** Days a deleted workout stays in the trash before automatic purging (1..7). */
     val trashRetentionDays: StateFlow<Int>
         get() = DEFAULT_TRASH_RETENTION_DAYS
@@ -109,6 +121,15 @@ interface SettingsRepository {
     /** Enables or disables GPS route correction. */
     suspend fun setRouteCorrectionEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
 
+    /** Enables or disables accelerometer motion recording during workouts. */
+    suspend fun setRecordAccelerometer(enabled: Boolean): Result<Unit> = Result.success(Unit)
+
+    /** Enables or disables rest/sensor-mismatch workout reminders. */
+    suspend fun setWorkoutRemindersEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
+
+    /** Enables or disables 50 Hz accelerometer sampling during workouts. */
+    suspend fun setHighFrequencyMotionEnabled(enabled: Boolean): Result<Unit> = Result.success(Unit)
+
     /** Stores the trash retention window, clamped to 1..7 days. */
     suspend fun setTrashRetentionDays(days: Int): Result<Unit> = Result.success(Unit)
 
@@ -149,6 +170,9 @@ interface SettingsRepository {
 }
 
 private val DEFAULT_ROUTE_CORRECTION_ENABLED: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
+private val DEFAULT_ACCELEROMETER_RECORDING: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
+private val DEFAULT_WORKOUT_REMINDERS: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
+private val DEFAULT_HIGH_FREQUENCY_MOTION: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val DEFAULT_TRASH_RETENTION_DAYS: StateFlow<Int> =
     kotlinx.coroutines.flow.MutableStateFlow(TrashSpec.DEFAULT_RETENTION_DAYS)
 private val DEFAULT_DISTANCE_UNIT: StateFlow<DistanceUnit> =
