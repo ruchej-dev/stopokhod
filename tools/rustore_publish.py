@@ -32,6 +32,7 @@ API_BASE = "https://public-api-m.rustore.ru"
 PACKAGE_NAME = "com.stopokhod.app"
 DEFAULT_REPOSITORY = "ruchej-dev/stopokhod"
 ROOT = Path(__file__).resolve().parents[1]
+RUSTORE_ROOT_CA = Path(__file__).resolve().parent / "certs" / "russian_trusted_root_ca.pem"
 VALID_FORMATS = ("apk", "aab")
 
 # Version statuses that mean the release is already published or being processed.
@@ -84,6 +85,20 @@ def whats_new_section(notes: str, version: str) -> str:
     return match.group(1).strip()
 
 
+def create_ca_bundle(destination: Path | None = None) -> Path:
+    """Combines the standard CA bundle with the Russian Trusted Root CA used by RuStore.
+
+    public-api-m.rustore.ru serves a chain signed by the Russian Trusted Root CA, which is not
+    part of the Mozilla/certifi bundle shipped with requests on CI runners. TLS verification stays
+    enabled: only that official public root is added.
+    """
+    bundle = destination or Path(tempfile.gettempdir()) / "stopokhod-rustore-ca.pem"
+    standard = Path(requests.certs.where()).read_bytes()
+    extra = RUSTORE_ROOT_CA.read_bytes()
+    bundle.write_bytes(standard.rstrip() + b"\n" + extra)
+    return bundle
+
+
 class RuStoreClient:
     def __init__(
         self,
@@ -97,7 +112,10 @@ class RuStoreClient:
         self.private_key = private_key
         self.package = package
         self.base_url = base_url.rstrip("/")
-        self.session = session or requests.Session()
+        if session is None:
+            session = requests.Session()
+            session.verify = str(create_ca_bundle())
+        self.session = session
         self.token: str | None = None
 
     def authenticate(self) -> str:

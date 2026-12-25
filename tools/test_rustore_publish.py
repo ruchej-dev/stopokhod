@@ -93,6 +93,16 @@ class RuStorePublishTest(unittest.TestCase):
             hashes.SHA512(),
         )
 
+    def test_ca_bundle_contains_standard_and_rustore_roots(self) -> None:
+        destination = self.root / "bundle.pem"
+        bundle = rp.create_ca_bundle(destination)
+        text = bundle.read_text(encoding="utf-8")
+        root = rp.RUSTORE_ROOT_CA.read_text(encoding="utf-8").strip()
+        self.assertIn(root, text)
+        self.assertGreater(len(text), len(root) + 1000)
+        client = rp.RuStoreClient("key-id", "private-key")
+        self.assertEqual(client.session.verify, str(rp.create_ca_bundle()))
+
     def test_publishes_new_version(self) -> None:
         client = FakeClient()
         result = rp.publish(client, "9.9.9", 99, self.artifact, "apk", root=self.root)

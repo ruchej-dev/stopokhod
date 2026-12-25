@@ -110,6 +110,9 @@ Publishing to RuStore is automated after a successful GitHub release. One-time s
 After that, every successful `release` job runs the `rustore` job in `.github/workflows/release.yml`:
 
 - generates a JWE token from `RUSTORE_PRIVATE_KEY` via `POST /public/auth/` (valid 900 s);
+  the API host `public-api-m.rustore.ru` uses a certificate chain from the Russian Trusted Root CA
+  (not in the default certifi bundle), so `tools/rustore_publish.py` verifies TLS against a bundle
+  built from certifi plus `tools/certs/russian_trusted_root_ca.pem` — never disable verification;
 - skips the run when the same `versionCode` is already active or under moderation, or reuses an
   existing `DRAFT` (idempotent on re-runs);
 - creates a draft with `whatsNew` from `docs/play/release-notes-ru.md` and `publishType:
