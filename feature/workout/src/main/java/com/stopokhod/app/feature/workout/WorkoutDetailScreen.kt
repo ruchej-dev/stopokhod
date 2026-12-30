@@ -1,5 +1,6 @@
 package com.stopokhod.app.feature.workout
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -731,6 +732,22 @@ internal fun transportText(transport: RouteTransport): String =
     )
 
 @Composable
+private fun MotionValueRow(
+    @StringRes titleRes: Int,
+    value: Float,
+    locale: Locale,
+) {
+    InfoRow(
+        title = stringResource(titleRes),
+        value =
+            stringResource(
+                R.string.workout_unit_mps2,
+                formatDecimal(value, locale, decimals = 2),
+            ),
+    )
+}
+
+@Composable
 private fun WorkoutStopRow(
     stop: WorkoutStopUi,
     distanceUnit: DistanceUnit,
@@ -771,22 +788,25 @@ private fun MotionSummaryCard(
                 modifier = Modifier.testTag("workout_motion_unavailable"),
             )
         } else {
-            InfoRow(
-                title = stringResource(R.string.workout_motion_average),
-                value = formatDecimal(summary.motionAverageMps2, locale, decimals = 2),
+            MotionValueRow(
+                titleRes = R.string.workout_motion_average,
+                value = summary.motionAverageMps2,
+                locale = locale,
             )
-            InfoRow(
-                title = stringResource(R.string.workout_motion_peak),
-                value = formatDecimal(summary.motionPeakMps2, locale, decimals = 2),
+            MotionValueRow(
+                titleRes = R.string.workout_motion_peak,
+                value = summary.motionPeakMps2,
+                locale = locale,
             )
             InfoRow(
                 title = stringResource(R.string.workout_motion_peaks),
                 value = formatInt(summary.motionPeakCount, locale),
             )
             if (summary.motionLateralPeakMps2 > 0f) {
-                InfoRow(
-                    title = stringResource(R.string.workout_motion_lateral),
-                    value = formatDecimal(summary.motionLateralPeakMps2, locale, decimals = 2),
+                MotionValueRow(
+                    titleRes = R.string.workout_motion_lateral,
+                    value = summary.motionLateralPeakMps2,
+                    locale = locale,
                 )
             }
             if (summary.motionValidated) {

@@ -104,7 +104,7 @@ class WorkoutStoreScreenshotTest {
     fun `rustore workout active ru`() =
         capture("rustore_workout_active_ru") {
             WorkoutScreen(
-                state = WorkoutUiState(active = StoreWorkoutFixtures.activeLapsState()),
+                state = WorkoutUiState(active = StoreWorkoutFixtures.activeFreeState()),
                 actions = WorkoutActions(),
                 showDebugRoutes = false,
             )

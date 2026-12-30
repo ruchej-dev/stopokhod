@@ -356,11 +356,18 @@ private fun WorkoutSession.toSummaryUi(
         }
     val routeLengthMeters = MapProjection.routeLengthMeters(cleanedRoute)
     val motionSummary = WorkoutMotionSummary.of(samples)
+    val recomputedVerdict by lazy {
+        TransportClassifier.classify(TransportClassifier.featuresOf(copy(route = cleanedRoute)))
+    }
     val storedVerdict =
-        if (routeTransport != RouteTransport.UNKNOWN) {
+        if (routeTransport != RouteTransport.UNKNOWN &&
+            !(routeTransport == RouteTransport.CAR && recomputedVerdict.transport != RouteTransport.CAR)
+        ) {
             TransportVerdict(routeTransport, routeTransportConfidence)
         } else {
-            TransportClassifier.classify(TransportClassifier.featuresOf(copy(route = cleanedRoute)))
+            // Older builds classified raw, inaccurate GPS points; revalidate a stored CAR verdict
+            // against the cleaned route so a GPS reacquisition spike does not stay a vehicle.
+            recomputedVerdict
         }
     val transport = storedVerdict.transport
     return WorkoutSummaryUi(
@@ -383,9 +390,7 @@ private fun WorkoutSession.toSummaryUi(
         hasRoute = cleanedRoute.size > 1,
         routeLengthKm = routeLengthMeters / METERS_PER_KM,
         routeLengthMeters = routeLengthMeters,
-        vehicleSuspected =
-            transport == RouteTransport.CAR ||
-                (cleanedRoute.size > 1 && cleanedMaxSpeed >= VEHICLE_SUSPECT_SPEED_KMH),
+        vehicleSuspected = transport == RouteTransport.CAR,
         transport = transport,
         transportConfidence = storedVerdict.confidence,
         motionValidated = validated,
@@ -629,7 +634,6 @@ internal fun speedKmhToSpm(
     }
 
 private const val METERS_PER_KM = 1000f
-private const val VEHICLE_SUSPECT_SPEED_KMH = 45f
 private const val MINUTES_PER_HOUR = 60f
 private const val CENTIMETERS_PER_METER = 100f
 private const val MILLIS_PER_MINUTE = 60_000L

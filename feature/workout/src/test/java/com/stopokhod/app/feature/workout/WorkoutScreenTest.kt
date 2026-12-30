@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -565,7 +566,7 @@ class WorkoutScreenTest {
     }
 
     @Test
-    fun `free workouts call manual marks stages while laps keep laps`() {
+    fun `free workouts call manual marks route segments while laps keep laps`() {
         setState(WorkoutUiState(active = active(paused = false, kind = WorkoutKind.FREE)))
 
         rule.onNodeWithTag("workout_current_lap").assertIsDisplayed()
@@ -667,6 +668,7 @@ class WorkoutScreenTest {
         rule.onNodeWithTag("workout_stop_1").assertExists()
         rule.onNodeWithTag("workout_detail").performScrollToNode(hasTestTag("workout_motion"))
         rule.onNodeWithTag("workout_motion").assertIsDisplayed()
+        rule.onAllNodes(hasText("%1\$s", substring = true)).assertCountEquals(0)
         rule.onNodeWithTag("workout_detail_bicycle").assertExists()
     }
 

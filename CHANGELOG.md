@@ -4,6 +4,30 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.2] - 2026-12-30
+
+### Changed
+
+- Free-workout manual splits are renamed from "Stages" / «Этапы» to **Route segments** /
+  **«Участки маршрута»**: the full-width button is **New route segment** /
+  **«Новый участок маршрута»**, the current card is **Segment N** / «Участок N», and lists,
+  details, map legend, help and plurals use «Участки маршрута». Laps mode keeps «Круг/Круги».
+- README, store listings, reference and RuStore screenshots and the VK Stories clip were
+  updated for the new terminology.
+
+## [1.7.1] - 2026-12-30
+
+### Fixed
+
+- Automatic stops are detected during long indoor stays without GPS fixes when accelerometer
+  samples show rest; inaccurate fixes no longer affect stop detection, while GPS jamming during
+  real movement still does not create a false stop.
+- Route transport is classified from the corrected route instead of raw inaccurate GPS fixes;
+  a vehicle verdict by speed now requires sustained speed (at least 10 s and 100 m), legacy
+  stored vehicle verdicts are revalidated, and the separate max-speed vehicle icon fallback is
+  gone.
+- Workout motion details show formatted values with units instead of the raw `%1$s` placeholder.
+
 ## [1.7.0] - 2026-12-26
 
 ### Added

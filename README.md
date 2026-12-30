@@ -66,7 +66,7 @@ on your device.
   (steps/min) and distance/speed charts (tap or drag horizontally for a point readout, −/+
   zoom the time axis down to a five-minute window). In Laps mode **Measure lap length (GPS)**
   measures the real circle with pause/resume and applies the result as the corrected lap length.
-  In Free mode manual splits are **Stages**; automatic pauses with dwell time are **Stops**.
+  In Free mode manual splits are **Route segments** (button **New route segment**); automatic pauses with dwell time are **Stops**.
   With **Record accelerometer** on (Settings → Workout → Motion and reminders, enabled by
   default) every chart sample stores motion aggregates used to confirm GPS movement, mark GPS
   ghosts, classify the route transport (walking/running, bike, car) and detect automatic stops;

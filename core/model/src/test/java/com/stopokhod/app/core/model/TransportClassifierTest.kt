@@ -1,6 +1,7 @@
 package com.stopokhod.app.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** R8.2: transport classification from steps, motion and GPS speed. */
@@ -13,6 +14,8 @@ class TransportClassifierTest {
         averageMotionMps2: Float = 0f,
         motionSamples: Int = 50,
         gpsMoving: Boolean = true,
+        sustainedCarMs: Long = 0L,
+        fastDistanceMeters: Float = 0f,
     ) = TransportFeatures(
         steps = steps,
         activeDurationMs = durationMs,
@@ -22,6 +25,8 @@ class TransportClassifierTest {
         peakMotionMps2 = averageMotionMps2 + 0.5f,
         motionSampleCount = motionSamples,
         gpsMoving = gpsMoving,
+        sustainedCarMs = sustainedCarMs,
+        fastDistanceMeters = fastDistanceMeters,
     )
 
     @Test
@@ -52,6 +57,86 @@ class TransportClassifierTest {
             )
 
         assertEquals(RouteTransport.CAR, verdict.transport)
+    }
+
+    @Test
+    fun `a single gps spike during a long walk and rest is not a car`() {
+        val verdict =
+            TransportClassifier.classify(
+                features(
+                    steps = 1_000,
+                    durationMs = 3_600_000L,
+                    averageSpeedKmh = 1.5f,
+                    maxSpeedKmh = 103f,
+                    averageMotionMps2 = 0.1f,
+                    sustainedCarMs = 2_000L,
+                    fastDistanceMeters = 20f,
+                ),
+            )
+
+        assertEquals(RouteTransport.WALK, verdict.transport)
+        assertFalse(verdict.transport == RouteTransport.CAR)
+    }
+
+    @Test
+    fun `sustained fast speed classifies as car even with noisy steps`() {
+        val verdict =
+            TransportClassifier.classify(
+                features(
+                    steps = 200,
+                    durationMs = 600_000L,
+                    averageSpeedKmh = 20f,
+                    maxSpeedKmh = 55f,
+                    averageMotionMps2 = 1.1f,
+                    sustainedCarMs = 12_000L,
+                    fastDistanceMeters = 150f,
+                ),
+            )
+
+        assertEquals(RouteTransport.CAR, verdict.transport)
+    }
+
+    @Test
+    fun `features of a raw route with an inaccurate spike stay walking`() {
+        val startLat = 50.6610
+        val metersPerDegreeLat = 110_540.0
+        val route = mutableListOf<RoutePoint>()
+        for (index in 0..20) {
+            if (index == 10) {
+                route +=
+                    RoutePoint(
+                        latitude = startLat + 60.0 / metersPerDegreeLat,
+                        longitude = 36.1830,
+                        elapsedMs = index * 5_000L,
+                        accuracyMeters = 40f,
+                    )
+            }
+            route +=
+                RoutePoint(
+                    latitude = startLat + index * 5.0 / metersPerDegreeLat,
+                    longitude = 36.1830,
+                    elapsedMs = index * 5_000L,
+                    accuracyMeters = 3f,
+                )
+        }
+        val session =
+            WorkoutSession(
+                startedAtEpochMs = 0L,
+                endedAtEpochMs = 100_000L,
+                activeDurationMs = 100_000L,
+                steps = 200,
+                distanceMeters = 100f,
+                averageSpeedKmh = 3.6f,
+                maxSpeedKmh = 72f,
+                stepLengthCm = 75f,
+                source = null,
+                usesGpsDistance = true,
+                route = route,
+            )
+
+        val verdict = TransportClassifier.classify(TransportClassifier.featuresOf(session))
+
+        assertEquals(RouteTransport.WALK, verdict.transport)
     }
 
     @Test

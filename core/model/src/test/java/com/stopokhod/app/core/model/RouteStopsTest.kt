@@ -97,6 +97,34 @@ class RouteStopsTest {
     }
 
     @Test
+    fun `quiet gps blackout indoors is a stop`() {
+        val route =
+            listOf(
+                point(0.0, 0.0, 0L),
+                point(1.0, 1.0, 10_000L),
+                // GPS disappears inside the building for six minutes.
+                point(2.0, 2.0, 370_000L),
+                point(3.0, 3.0, 380_000L),
+            )
+        val samples =
+            (0..380_000L step 5_000L).map { elapsed ->
+                WorkoutSample(
+                    elapsedMs = elapsed,
+                    distanceMeters = 0f,
+                    speedKmh = 0f,
+                    steps = 0,
+                    motionMps2 = 0.02f,
+                    motionSampleCount = 50,
+                )
+            }
+
+        val stops = StopDetector.detect(route, samples)
+
+        assertEquals(1, stops.size)
+        assertEquals(380_000L, stops.single().durationMs)
+    }
+
+    @Test
     fun `walking across the radius is not a stop`() {
         val route =
             (0..60).map { index ->

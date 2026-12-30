@@ -164,7 +164,7 @@ internal object StoreWorkoutFixtures {
 
     fun allSessions(): List<WorkoutSession> = listOf(walkSession(), loopSession(), eveningSession(), squareSession())
 
-    fun activeLapsState(): ActiveWorkoutUi {
+    fun activeFreeState(): ActiveWorkoutUi {
         val totalDurationMs = 2_052_000L
         val totalDistance = 4_120f
         val totalSteps = 3_860
@@ -197,10 +197,10 @@ internal object StoreWorkoutFixtures {
             currentLapDurationMs = 70_000L,
             laps = laps,
             chart = buildChart(samples(totalDurationMs, totalDistance, totalSteps)),
-            kind = WorkoutKind.LAPS,
-            lapLengthMeters = 400f,
-            autoLap = true,
-            goalLaps = 12,
+            kind = WorkoutKind.FREE,
+            lapLengthMeters = null,
+            autoLap = false,
+            goalLaps = null,
             goalReached = false,
             stepLengthCm = 75f,
             source = StepSourceType.STEP_COUNTER,

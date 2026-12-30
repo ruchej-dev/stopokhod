@@ -10,6 +10,10 @@ data class TransportFeatures(
     val peakMotionMps2: Float,
     val motionSampleCount: Int,
     val gpsMoving: Boolean,
+    /** Longest continuous run at or above [TransportClassifier.CAR_SPEED_KMH], in milliseconds. */
+    val sustainedCarMs: Long = 0L,
+    /** Distance covered during that fastest sustained run, in metres. */
+    val fastDistanceMeters: Float = 0f,
 )
 
 /** Classified transport and its confidence in `0..1`. */
@@ -34,11 +38,13 @@ object TransportClassifier {
     const val RUNNING_CADENCE_SPM = 140
     const val WALK_CADENCE_SPM = 25
     const val CAR_VIBRATION_MPS2 = 0.9f
+    const val CAR_MIN_SUSTAINED_MS = 10_000L
+    const val CAR_MIN_FAST_DISTANCE_METERS = 100f
 
     fun classify(features: TransportFeatures): TransportVerdict {
         val metrics = Metrics.of(features)
         return when {
-            isCarBySpeed(metrics) -> TransportVerdict(RouteTransport.CAR, 0.95f)
+            isCarBySpeed(metrics, features) -> TransportVerdict(RouteTransport.CAR, 0.95f)
             isCarByVibration(metrics, features) -> TransportVerdict(RouteTransport.CAR, 0.7f)
             isBike(metrics, features) -> TransportVerdict(RouteTransport.BIKE, 0.8f)
             isWalkByCadence(metrics) -> TransportVerdict(RouteTransport.WALK, 0.9f)
@@ -70,11 +76,17 @@ object TransportClassifier {
         }
     }
 
-    private fun isCarBySpeed(metrics: Metrics): Boolean {
-        val fast = metrics.maxSpeed >= CAR_SPEED_KMH
-        val brisk = metrics.averageSpeed >= CAR_AVERAGE_SPEED_KMH
+    private fun isCarBySpeed(
+        metrics: Metrics,
+        features: TransportFeatures,
+    ): Boolean {
         val lowCadence = metrics.cadence < WALK_CADENCE_SPM
-        return fast || (brisk && lowCadence)
+        val sustainedFast =
+            metrics.maxSpeed >= CAR_SPEED_KMH &&
+                features.sustainedCarMs >= CAR_MIN_SUSTAINED_MS &&
+                features.fastDistanceMeters >= CAR_MIN_FAST_DISTANCE_METERS
+        val brisk = metrics.averageSpeed >= CAR_AVERAGE_SPEED_KMH && lowCadence
+        return sustainedFast || brisk
     }
 
     private fun isCarByVibration(
@@ -110,9 +122,15 @@ object TransportClassifier {
     private fun hasMotorVibration(features: TransportFeatures): Boolean =
         features.motionSampleCount > 0 && features.averageMotionMps2 >= CAR_VIBRATION_MPS2
 
-    /** Builds classifier features from a finished session (route is optional). */
+    /** Builds classifier features from a finished session using the accuracy-filtered route. */
     fun featuresOf(session: WorkoutSession): TransportFeatures {
-        val route = session.route
+        val rawRoute = session.route
+        val route =
+            if (rawRoute.size > 1) {
+                RouteCorrection.correctRoute(rawRoute)
+            } else {
+                rawRoute
+            }
         val routeLength = if (route.size > 1) RouteGeometry.lengthMeters(route) else 0f
         val gpsAverageSpeed =
             if (route.size > 1 && session.activeDurationMs > 0L) {
@@ -126,6 +144,7 @@ object TransportClassifier {
             } else {
                 session.maxSpeedKmh
             }
+        val fastRun = sustainedFastRun(route)
         val motion = WorkoutMotionSummary.of(session.samples)
         val motionSampleCount = session.samples.sumOf { it.motionSampleCount }
         return TransportFeatures(
@@ -137,7 +156,55 @@ object TransportClassifier {
             peakMotionMps2 = motion.peakMps2,
             motionSampleCount = motionSampleCount,
             gpsMoving = route.size > 1,
+            sustainedCarMs = fastRun.durationMs,
+            fastDistanceMeters = fastRun.distanceMeters,
         )
+    }
+
+    private data class FastRun(
+        val durationMs: Long,
+        val distanceMeters: Float,
+    )
+
+    private fun sustainedFastRun(route: List<RoutePoint>): FastRun {
+        var best = FastRun(0L, 0f)
+        RouteGeometry.splitSegments(route).forEach { segment ->
+            var runMs = 0L
+            var runDistance = 0f
+            for (index in 1 until segment.size) {
+                val previous = segment[index - 1]
+                val current = segment[index]
+                val dtMs = current.elapsedMs - previous.elapsedMs
+                if (dtMs <= 0L) {
+                    runMs = 0L
+                    runDistance = 0f
+                    continue
+                }
+                val distance =
+                    MapProjection
+                        .distanceMeters(
+                            previous.latitude,
+                            previous.longitude,
+                            current.latitude,
+                            current.longitude,
+                        ).toFloat()
+                val speedKmh =
+                    distance / (maxOf(dtMs, MIN_SPEED_WINDOW_MS) / MILLIS_PER_SECOND) * MPS_TO_KMH
+                if (speedKmh >= CAR_SPEED_KMH) {
+                    runMs += dtMs
+                    runDistance += distance
+                    if (runMs > best.durationMs ||
+                        (runMs == best.durationMs && runDistance > best.distanceMeters)
+                    ) {
+                        best = FastRun(runMs, runDistance)
+                    }
+                } else {
+                    runMs = 0L
+                    runDistance = 0f
+                }
+            }
+        }
+        return best
     }
 
     /** Vehicle vibration is smooth (peak close to RMS); walking has sharp foot-strike peaks. */
@@ -148,5 +215,8 @@ object TransportClassifier {
     }
 
     private const val MILLIS_PER_MINUTE = 60_000L
+    private const val MILLIS_PER_SECOND = 1_000f
+    private const val MIN_SPEED_WINDOW_MS = 1_000L
+    private const val MPS_TO_KMH = 3.6f
     private const val MAX_SMOOTH_PEAK_RATIO = 1.6f
 }

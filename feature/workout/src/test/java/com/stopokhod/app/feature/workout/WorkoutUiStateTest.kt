@@ -166,6 +166,44 @@ class WorkoutUiStateTest {
     }
 
     @Test
+    fun `legacy car verdict from raw inaccurate points is revalidated on the cleaned route`() {
+        val startLat = 50.6610
+        val metersPerDegreeLat = 110_540.0
+        val route = mutableListOf<RoutePoint>()
+        for (index in 0..20) {
+            if (index == 10) {
+                route +=
+                    RoutePoint(
+                        latitude = startLat + 60.0 / metersPerDegreeLat,
+                        longitude = 36.1830,
+                        elapsedMs = index * 5_000L,
+                        accuracyMeters = 40f,
+                    )
+            }
+            route +=
+                RoutePoint(
+                    latitude = startLat + index * 5.0 / metersPerDegreeLat,
+                    longitude = 36.1830,
+                    elapsedMs = index * 5_000L,
+                    accuracyMeters = 3f,
+                )
+        }
+        val session =
+            sampleSession(1).copy(
+                usesGpsDistance = true,
+                route = route,
+                routeTransport = RouteTransport.CAR,
+                routeTransportConfidence = 0.95f,
+            )
+
+        val summary = session.toDetailUi().summary
+
+        assertEquals(RouteTransport.WALK, summary.transport)
+        assertFalse(summary.vehicleSuspected)
+        assertTrue(summary.maxSpeedKmh < 45f)
+    }
+
+    @Test
     fun `gps laps are recomputed from the corrected route instead of stale zero values`() {
         val startLat = 50.6610
         val metersPerDegreeLat = 110_540.0
