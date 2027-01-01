@@ -4,6 +4,20 @@ All notable changes to Stopokhod are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.3] - 2027-01-01
+
+### Fixed
+
+- Coarse GPS tracks (for example network-only location during a car trip) keep a multi-point
+  corrected route instead of collapsing to one point and showing zero distance/speed: the strict
+  20 m accuracy gate stays for clean tracks, while tracks with fewer than three reliable fixes
+  use an adaptive gate derived from their median accuracy (capped at 150 m).
+- Legacy `WALK` transport verdicts are revalidated against the cleaned route, so a car trip with
+  sustained road speed shows the vehicle type in details and on the route map; slow GPS fixes no
+  longer hide sustained vehicle vibration.
+- Live workout GPS distance accepts coarse fixes up to 150 m instead of staying at zero when GPS
+  accuracy is poor.
+
 ## [1.7.2] - 2026-12-30
 
 ### Changed
