@@ -20,7 +20,6 @@ import com.stopokhod.app.core.model.RouteKml
 import com.stopokhod.app.core.model.RouteMotionValidation
 import com.stopokhod.app.core.model.RouteStop
 import com.stopokhod.app.core.model.StopDetector
-import com.stopokhod.app.core.model.TransportClassifier
 import com.stopokhod.app.core.model.UserSettings
 import com.stopokhod.app.core.model.WorkoutKind
 import com.stopokhod.app.core.model.WorkoutSession
@@ -417,13 +416,18 @@ class RouteMapViewModel
                 } else {
                     persistentListOf()
                 }
+            val cleanedRoute =
+                session
+                    ?.let { loaded ->
+                        if (userSettings.routeCorrectionEnabled && loaded.route.size > 1) {
+                            RouteCorrection.correctRoute(loaded.route)
+                        } else {
+                            loaded.route
+                        }
+                    }.orEmpty()
             val transport =
                 session?.let { loaded ->
-                    if (loaded.routeTransport != com.stopokhod.app.core.model.RouteTransport.UNKNOWN) {
-                        loaded.routeTransport
-                    } else {
-                        TransportClassifier.classify(TransportClassifier.featuresOf(loaded)).transport
-                    }
+                    resolveTransport(loaded, cleanedRoute).transport
                 } ?: com.stopokhod.app.core.model.RouteTransport.UNKNOWN
             return RouteMapUiState(
                 sessionLoaded = session != null,

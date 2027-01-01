@@ -10,6 +10,7 @@ import com.stopokhod.app.core.model.LapMeasureEngine
 import com.stopokhod.app.core.model.LapMeasureState
 import com.stopokhod.app.core.model.MapProjection
 import com.stopokhod.app.core.model.RouteCorrection
+import com.stopokhod.app.core.model.RouteCorrectionConfig
 import com.stopokhod.app.core.model.RouteGeometry
 import com.stopokhod.app.core.model.RouteMotionValidation
 import com.stopokhod.app.core.model.RoutePoint
@@ -572,7 +573,9 @@ internal class WorkoutSession(
         previous: RoutePoint?,
     ): Boolean {
         if (routeCorrectionEnabled) {
-            if (!RouteCorrection.isPlausible(beforeLastLocation, previous, candidate)) return false
+            if (!RouteCorrection.isPlausible(beforeLastLocation, previous, candidate, LIVE_CORRECTION_CONFIG)) {
+                return false
+            }
         } else if (fix.accuracyMeters > MAX_GPS_ACCURACY_METERS) {
             return false
         }
@@ -654,7 +657,9 @@ internal class WorkoutSession(
         const val TAG = "WorkoutSession"
         const val TICK_INTERVAL_MS = 500L
         const val NOTIFY_INTERVAL_MS = 1_000L
-        const val MAX_GPS_ACCURACY_METERS = 80f
+        const val MAX_GPS_ACCURACY_METERS = 150f
         const val MIN_GPS_POINT_DISTANCE_METERS = 1f
+        val LIVE_CORRECTION_CONFIG =
+            RouteCorrectionConfig(maxAccuracyMeters = MAX_GPS_ACCURACY_METERS.toDouble())
     }
 }

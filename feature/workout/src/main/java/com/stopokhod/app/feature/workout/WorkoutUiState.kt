@@ -356,19 +356,7 @@ private fun WorkoutSession.toSummaryUi(
         }
     val routeLengthMeters = MapProjection.routeLengthMeters(cleanedRoute)
     val motionSummary = WorkoutMotionSummary.of(samples)
-    val recomputedVerdict by lazy {
-        TransportClassifier.classify(TransportClassifier.featuresOf(copy(route = cleanedRoute)))
-    }
-    val storedVerdict =
-        if (routeTransport != RouteTransport.UNKNOWN &&
-            !(routeTransport == RouteTransport.CAR && recomputedVerdict.transport != RouteTransport.CAR)
-        ) {
-            TransportVerdict(routeTransport, routeTransportConfidence)
-        } else {
-            // Older builds classified raw, inaccurate GPS points; revalidate a stored CAR verdict
-            // against the cleaned route so a GPS reacquisition spike does not stay a vehicle.
-            recomputedVerdict
-        }
+    val storedVerdict = resolveTransport(this, cleanedRoute)
     val transport = storedVerdict.transport
     return WorkoutSummaryUi(
         name = name,
@@ -403,6 +391,31 @@ private fun WorkoutSession.toSummaryUi(
         motionConfirmedGapMs = confirmedGapMs,
         motionUnconfirmedGapMs = unconfirmedGapMs,
     )
+}
+
+/**
+ * Resolves the transport verdict for display/analysis against the cleaned route.
+ *
+ * Older builds could store a CAR verdict from raw GPS spikes or a WALK verdict from a nearly
+ * empty corrected route; both directions are revalidated. Other stored verdicts (for example
+ * BIKE) are preserved because they may reflect motion evidence not present in GPS speed.
+ */
+internal fun resolveTransport(
+    session: WorkoutSession,
+    cleanedRoute: List<RoutePoint>,
+): TransportVerdict {
+    val recomputed =
+        TransportClassifier.classify(
+            TransportClassifier.featuresOf(session.copy(route = cleanedRoute)),
+        )
+    val revalidate =
+        (session.routeTransport == RouteTransport.CAR && recomputed.transport != RouteTransport.CAR) ||
+            (session.routeTransport == RouteTransport.WALK && recomputed.transport == RouteTransport.CAR)
+    return if (session.routeTransport != RouteTransport.UNKNOWN && !revalidate) {
+        TransportVerdict(session.routeTransport, session.routeTransportConfidence)
+    } else {
+        recomputed
+    }
 }
 
 internal fun WorkoutSession.toHistoryUi(routeCorrectionEnabled: Boolean = true): HistoryWorkoutUi {

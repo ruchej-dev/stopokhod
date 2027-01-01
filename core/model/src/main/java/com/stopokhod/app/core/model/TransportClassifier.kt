@@ -94,12 +94,12 @@ object TransportClassifier {
         features: TransportFeatures,
     ): Boolean {
         val motionAvailable = features.motionSampleCount > 0
-        val stoppedGps = !features.gpsMoving
         val vibration = features.averageMotionMps2 >= CAR_VIBRATION_MPS2
         val lowCadence = metrics.cadence < WALK_CADENCE_SPM
         val slowAverage = metrics.averageSpeed < BIKE_MIN_SPEED_KMH
+        // Slow GPS fixes (traffic, coarse network location) must not hide sustained vehicle
+        // vibration, but smooth motion plus low cadence still keeps walking with foot strikes out.
         return motionAvailable &&
-            stoppedGps &&
             slowAverage &&
             vibration &&
             lowCadence &&

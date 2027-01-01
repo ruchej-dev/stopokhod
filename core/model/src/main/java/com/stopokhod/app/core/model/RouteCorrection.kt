@@ -7,8 +7,19 @@ import kotlin.math.sqrt
 
 /** Tunable limits of the GPS route correction pipeline. */
 data class RouteCorrectionConfig(
-    /** Fixes with reported horizontal accuracy worse than this are discarded. */
+    /** Fixes with reported horizontal accuracy worse than this are discarded on clean tracks. */
     val maxAccuracyMeters: Double = 20.0,
+    /**
+     * Lower bound of reliable fixes that keeps [maxAccuracyMeters] strict. When a track has fewer
+     * reliable fixes than this (for example network-only location in a car), the accuracy gate
+     * relaxes up to [maxAdaptiveAccuracyMeters] based on the track's median accuracy instead of
+     * collapsing the whole route to a single point.
+     */
+    val minReliablePoints: Int = 3,
+    /** Multiplier applied to the median accuracy when the adaptive fallback gate is active. */
+    val adaptiveAccuracyFactor: Double = 1.5,
+    /** Hard upper bound of the fallback accuracy gate, in metres. */
+    val maxAdaptiveAccuracyMeters: Double = 150.0,
     /**
      * Upper bound of plausible acceleration (m/s²). Outliers are detected by a sudden change of
      * velocity (a sideways jump or a sharp turn at high speed), not by an absolute speed cap, so
@@ -163,17 +174,51 @@ object RouteCorrection {
         }
     }
 
+    /**
+     * Effective accuracy limit for a recorded track.
+     *
+     * Clean tracks keep the strict [RouteCorrectionConfig.maxAccuracyMeters] gate. Tracks with
+     * fewer than [RouteCorrectionConfig.minReliablePoints] reliable fixes fall back to a limit
+     * derived from their median accuracy, capped by `maxAdaptiveAccuracyMeters`, so coarse
+     * city/network fixes are not rejected wholesale while extreme outliers still are.
+     */
+    fun accuracyLimit(
+        route: List<RoutePoint>,
+        config: RouteCorrectionConfig = RouteCorrectionConfig(),
+    ): Double {
+        val finite =
+            route.filter { point ->
+                point.latitude.isFinite() &&
+                    point.longitude.isFinite() &&
+                    point.accuracyMeters.isFinite() &&
+                    point.accuracyMeters >= 0f
+            }
+        val reliable = finite.count { it.accuracyMeters.toDouble() <= config.maxAccuracyMeters }
+        if (reliable >= config.minReliablePoints || finite.isEmpty()) return config.maxAccuracyMeters
+        val accuracies = finite.map { it.accuracyMeters.toDouble() }.sorted()
+        val median =
+            if (accuracies.size % 2 == 1) {
+                accuracies[accuracies.size / 2]
+            } else {
+                (accuracies[accuracies.size / 2 - 1] + accuracies[accuracies.size / 2]) / 2.0
+            }
+        val upper = max(config.maxAccuracyMeters, config.maxAdaptiveAccuracyMeters)
+        return (median * config.adaptiveAccuracyFactor).coerceIn(config.maxAccuracyMeters, upper)
+    }
+
     /** Corrects a recorded [route] and reports the rejection counters. */
     fun correct(
         route: List<RoutePoint>,
         config: RouteCorrectionConfig = RouteCorrectionConfig(),
     ): RouteCorrectionResult {
+        val effectiveConfig =
+            config.copy(maxAccuracyMeters = accuracyLimit(route, config))
         var rejectedAccuracy = 0
         val accurate = ArrayList<RoutePoint>(route.size)
         route.forEach { point ->
             when {
                 !point.latitude.isFinite() || !point.longitude.isFinite() -> rejectedAccuracy++
-                point.accuracyMeters.toDouble() > config.maxAccuracyMeters -> rejectedAccuracy++
+                point.accuracyMeters.toDouble() > effectiveConfig.maxAccuracyMeters -> rejectedAccuracy++
                 else -> accurate += point
             }
         }
@@ -186,7 +231,7 @@ object RouteCorrection {
             segment.forEach { point ->
                 val beforePrevious = accepted.getOrNull(accepted.size - 2)
                 val previous = accepted.lastOrNull()
-                if (!isPlausible(beforePrevious, previous, point, config)) {
+                if (!isPlausible(beforePrevious, previous, point, effectiveConfig)) {
                     rejectedSpeed++
                 } else {
                     accepted += point
@@ -203,7 +248,7 @@ object RouteCorrection {
                 }
 
                 else -> {
-                    val smoothed = smooth(accepted, config)
+                    val smoothed = smooth(accepted, effectiveConfig)
                     rejectedInnovation += smoothed.rejectedInnovation
                     corrected += smoothed.points
                 }

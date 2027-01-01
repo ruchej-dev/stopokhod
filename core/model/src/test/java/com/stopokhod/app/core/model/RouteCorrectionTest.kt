@@ -251,6 +251,38 @@ class RouteCorrectionTest {
     }
 
     @Test
+    fun `coarse but coherent city track is not collapsed to one point`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val metersPerDegreeLon = 111_320.0 * cos(Math.toRadians(startLat))
+        val accuracies = listOf(35f, 60f, 90f, 120f)
+        val route =
+            (0..19)
+                .map { index ->
+                    RoutePoint(
+                        latitude = startLat + index * 30.0 / metersPerDegreeLat,
+                        longitude = startLon + index * 8.0 / metersPerDegreeLon,
+                        elapsedMs = index * 20_000L,
+                        accuracyMeters = accuracies[index % accuracies.size],
+                    )
+                }.toMutableList()
+        route[6] = route[6].copy(latitude = route[6].latitude + 0.05, accuracyMeters = 900f)
+        route[13] = route[13].copy(longitude = route[13].longitude + 0.08, accuracyMeters = 4_500f)
+
+        assertTrue(RouteCorrection.accuracyLimit(route) > 20.0)
+        val result = RouteCorrection.correct(route)
+
+        assertEquals(2, result.rejectedAccuracy)
+        assertEquals(18, result.acceptedPoints)
+        assertEquals(18, result.route.size)
+        assertTrue(
+            "Expected a non-zero route length, got ${MapProjection.routeLengthMeters(result.route)} m",
+            MapProjection.routeLengthMeters(result.route) > 400f,
+        )
+    }
+
+    @Test
     fun `max speed is reported in kilometres per hour`() {
         val route =
             listOf(

@@ -156,6 +156,23 @@ class TransportClassifierTest {
     }
 
     @Test
+    fun `slow gps with smooth vehicle vibration classifies as car`() {
+        val verdict =
+            TransportClassifier.classify(
+                features(
+                    steps = 1,
+                    durationMs = 2_700_000L,
+                    averageSpeedKmh = 8f,
+                    maxSpeedKmh = 10f,
+                    averageMotionMps2 = 1.1f,
+                    gpsMoving = true,
+                ),
+            )
+
+        assertEquals(RouteTransport.CAR, verdict.transport)
+    }
+
+    @Test
     fun `silent gps and no movement is unknown`() {
         val verdict =
             TransportClassifier.classify(

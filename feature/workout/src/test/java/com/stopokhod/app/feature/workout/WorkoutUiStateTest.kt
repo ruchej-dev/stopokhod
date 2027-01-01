@@ -204,6 +204,44 @@ class WorkoutUiStateTest {
     }
 
     @Test
+    fun `legacy walk verdict is revalidated as car for a coarse city route`() {
+        val startLat = 50.6610
+        val startLon = 36.1830
+        val metersPerDegreeLat = 110_540.0
+        val metersPerDegreeLon = 111_320.0 * kotlin.math.cos(Math.toRadians(startLat))
+        val accuracies = listOf(60f, 80f, 100f)
+        val route =
+            (0..11).map { index ->
+                RoutePoint(
+                    latitude = startLat + index * 300.0 / metersPerDegreeLat,
+                    longitude = startLon,
+                    elapsedMs = index * 20_000L,
+                    accuracyMeters = accuracies[index % accuracies.size],
+                )
+            }
+        val session =
+            sampleSession(1).copy(
+                usesGpsDistance = true,
+                activeDurationMs = 220_000L,
+                steps = 1,
+                distanceMeters = 0f,
+                averageSpeedKmh = 0f,
+                maxSpeedKmh = 0f,
+                route = route,
+                routeTransport = RouteTransport.WALK,
+                routeTransportConfidence = 0.6f,
+                samples = emptyList(),
+            )
+
+        val summary = session.toDetailUi().summary
+
+        assertEquals(RouteTransport.CAR, summary.transport)
+        assertTrue(summary.vehicleSuspected)
+        assertTrue("Expected cleaned GPS distance, got ${summary.distanceMeters}", summary.distanceMeters > 1_000f)
+        assertTrue("Expected car speed, got ${summary.maxSpeedKmh}", summary.maxSpeedKmh > 45f)
+    }
+
+    @Test
     fun `gps laps are recomputed from the corrected route instead of stale zero values`() {
         val startLat = 50.6610
         val metersPerDegreeLat = 110_540.0
